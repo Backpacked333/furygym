@@ -80,7 +80,7 @@ export function importContent(input: { text: string; photo: string | null; libra
 
 /** "Back Squats" and "back-squat" are the same movement; "Front Squat" is not. */
 const nameKey = (name: string) =>
-  name.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map((w) => (w.length > 3 && !w.endsWith("ss") ? w.replace(/s$/, "") : w)).join(" ");
+  name.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).map((w) => (w.length > 3 && !w.endsWith("ss") ? w.replace(/s$/, "") : w)).join(" ");
 
 /**
  * Turns the AI's answer into blocks the editor can save. Anything the editor would refuse is left

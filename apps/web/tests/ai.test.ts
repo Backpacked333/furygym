@@ -31,6 +31,11 @@ describe("turning an answer into blocks", () => {
     expect(notes).toEqual(["Not in your exercise library, so added as custom blocks: Front Squat, Sled Push."]);
   });
 
+  it("does not confuse movements written in another alphabet", () => {
+    const { items } = toBlocks(reply({ title: "Pull", movement: "Подтягивание" }), [{ ...library[0], name: "Приседание" }]);
+    expect(items[0].exercise_id).toBeNull();
+  });
+
   it.each([
     ["an AMRAP with no length", { clock: "amrap" }],
     ["an EMOM with no rounds", { clock: "emom", clock_seconds: 60 }],
