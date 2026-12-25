@@ -86,3 +86,20 @@ export function titleCase(value: string): string {
 }
 
 export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+export type LogEntry = { load: number | null; load_unit: string; reps: number | null; sets: number | null; time_seconds: number | null; distance_m: number | null; rpe: number | null };
+
+/** One logged set or result in a line: "225 lb · 5 reps · RPE 8". */
+export function describeEntry(e: LogEntry): string {
+  const parts: string[] = [];
+  if (e.load != null) parts.push(`${e.load} ${e.load_unit}`);
+  if (e.sets != null) parts.push(`${e.sets} sets`);
+  if (e.reps != null) parts.push(`${e.reps} reps`);
+  if (e.time_seconds != null) {
+    const seconds = Math.round(e.time_seconds);
+    parts.push(`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`);
+  }
+  if (e.distance_m != null) parts.push(`${e.distance_m} m`);
+  if (e.rpe != null) parts.push(`RPE ${e.rpe}`);
+  return parts.join(" · ");
+}

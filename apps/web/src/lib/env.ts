@@ -25,6 +25,12 @@ export const env = {
   get stripeAutomaticTax() {
     return process.env.STRIPE_AUTOMATIC_TAX === "true";
   },
+  get anthropicApiKey() {
+    return process.env.ANTHROPIC_API_KEY || null;
+  },
+  get anthropicModel() {
+    return process.env.ANTHROPIC_MODEL || null;
+  },
   get iosAppScheme() {
     return process.env.IOS_APP_SCHEME || "furyco";
   },

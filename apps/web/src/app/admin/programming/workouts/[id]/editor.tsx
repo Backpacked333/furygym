@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Icon } from "@/components/icons";
 import { Badge, Button, Field, Input, Select, Textarea, cx } from "@/components/ui";
 import { parseDuration, formatClock, METRICS, METRIC_LABELS, TIMER_FIELDS, TIMER_KINDS, TIMER_LABELS, describeClockAndTargets, type Metric, type TimerKind, type WorkoutInput, type WorkoutItemInput } from "@/lib/workouts";
+import type { ImportedWorkout } from "@/lib/ai/import";
 import { saveWorkout } from "../../actions";
+import { ImportPanel } from "./import-panel";
 
 type Exercise = { id: string; name: string; category: string | null; default_metrics: Metric[]; video_url: string | null };
 type Track = { id: string; name: string; kind: string };
@@ -133,24 +135,51 @@ function ClockAndTargets({ item, onChange }: { item: Item; onChange: (patch: Par
 }
 
 /** The workout builder: exercise library, lettered blocks, and the logging inspector for the selected block. */
-export function WorkoutEditor({ initial, tracks, exercises, programLabel, defaultPublishTime }: {
+export function WorkoutEditor({ initial, tracks, exercises, programLabel, defaultPublishTime, canImport }: {
   initial: WorkoutInput;
   tracks: Track[];
   exercises: Exercise[];
   programLabel: string | null;
   defaultPublishTime: string;
+  /** AI is set up, so a workout can be imported from text or a photo. */
+  canImport: boolean;
 }) {
   const [workout, setWorkout] = useState(initial);
   const [items, setItems] = useState<Item[]>(() => initial.items.map((i) => ({ ...i, key: newKey() })));
   const [selectedKey, setSelectedKey] = useState<string | null>(() => null);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
+  // Imported blocks the coach has not edited yet. Saving leaves the page, which clears it.
+  const [unchecked, setUnchecked] = useState<ReadonlySet<string>>(new Set());
+  // An import takes a while and the coach can keep typing, so it reads the workout as it is when it lands.
+  const latest = useRef(workout);
+  useEffect(() => {
+    latest.current = workout;
+  }, [workout]);
 
   const selected = items.find((i) => i.key === selectedKey) ?? items[0] ?? null;
   const selectedIndex = selected ? items.findIndex((i) => i.key === selected.key) : -1;
 
   const set = <K extends keyof WorkoutInput>(key: K, value: WorkoutInput[K]) => setWorkout((w) => ({ ...w, [key]: value }));
-  const setItem = (key: string, patch: Partial<Item>) => setItems((list) => list.map((i) => (i.key === key ? { ...i, ...patch } : i)));
+  const setItem = (key: string, patch: Partial<Item>) => {
+    setItems((list) => list.map((i) => (i.key === key ? { ...i, ...patch } : i)));
+    setUnchecked((keys) => (keys.has(key) ? new Set([...keys].filter((k) => k !== key)) : keys));
+  };
+  /** Adds imported blocks after the coach's own. The title and overview are filled in only where empty; anything not used is returned as a note. */
+  const addImported = (imported: ImportedWorkout): string[] => {
+    const added = imported.items.map((item) => ({ ...item, key: newKey() }));
+    setItems((list) => [...list, ...added]);
+    setUnchecked((keys) => new Set([...keys, ...added.map((i) => i.key)]));
+    setSelectedKey(added[0]?.key ?? null);
+    const kept: string[] = [];
+    for (const [field, label, text] of [["title", "title", imported.title], ["description", "overview", imported.overview]] as const) {
+      const current = latest.current[field]?.trim();
+      if (!text || current === text) continue;
+      if (current) kept.push(`Your ${label} was kept. The imported one was “${text}”`);
+      else set(field, text);
+    }
+    return kept;
+  };
   const move = (index: number, by: number) =>
     setItems((list) => {
       const next = [...list];
@@ -188,6 +217,8 @@ export function WorkoutEditor({ initial, tracks, exercises, programLabel, defaul
   const loggingFields = items.reduce((n, i) => n + i.metrics.length, 0);
 
   return (
+    <>
+    {canImport ? <ImportPanel onImport={addImported} /> : null}
     <ActionForm action={saveWorkout} resetOnSuccess={false}>
       <input type="hidden" name="payload" value={payload} />
       <div className="grid gap-4 xl:grid-cols-[270px_minmax(0,1fr)_320px]">
@@ -258,6 +289,7 @@ export function WorkoutEditor({ initial, tracks, exercises, programLabel, defaul
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[17px] font-semibold leading-tight">{item.title || "New block"}</p>
                     <p className="flex flex-wrap gap-1 pt-1">
+                      {unchecked.has(item.key) ? <Badge tone="warn">Check this</Badge> : null}
                       {item.metrics.length ? item.metrics.map((m) => <Badge key={m}>{METRIC_LABELS[m]}</Badge>) : <span className="text-xs text-warn">No logging fields yet</span>}
                       {describeClockAndTargets(item).map((text) => <Badge key={text} tone="accent">{text}</Badge>)}
                     </p>
@@ -367,5 +399,6 @@ export function WorkoutEditor({ initial, tracks, exercises, programLabel, defaul
         </aside>
       </div>
     </ActionForm>
+    </>
   );
 }

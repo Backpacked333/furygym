@@ -68,6 +68,8 @@ test("a new gym can be set up from an empty database", async ({ page, browser, r
   // --- waiver and first plan ----------------------------------------------------------------------
   await page.goto("/admin/plans", { waitUntil: "networkidle" });
   await expect(page.getByText("No waiver is published.")).toBeVisible();
+  await expect(page.getByText("AI is not connected")).toBeVisible();
+  await expect(page.getByLabel(/Let coaches draft replies/)).not.toBeChecked();
   page.on("dialog", (d) => d.accept());
   await page.getByLabel("Agreement text").fill("I understand that training carries a risk of injury and I take part at my own risk.");
   await page.getByRole("button", { name: "Publish new version" }).click();
@@ -103,6 +105,8 @@ test("a new gym can be set up from an empty database", async ({ page, browser, r
 
   await page.goto(`/admin/programming/workouts/new?date=${today}`, { waitUntil: "networkidle" });
   await page.getByLabel("Title").first().fill("First Session");
+  // No AI account is connected, so there is no import to offer.
+  await expect(page.getByRole("heading", { name: "Import a workout" })).toHaveCount(0);
   await page.getByLabel("Track").selectOption({ label: "Strength" });
   await page.getByLabel("Search exercises").fill("squat");
   await page.getByRole("button", { name: /Back Squat/ }).click();

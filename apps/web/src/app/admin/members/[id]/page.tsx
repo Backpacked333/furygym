@@ -2,27 +2,19 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton, ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, Card, Empty, Field, Input, LinkButton, PageHeader, Select, Stat, StatusBadge, Table, Td } from "@/components/ui";
+import { aiReady } from "@/lib/ai/client";
 import { requireStaff } from "@/lib/auth";
-import { addDays, formatDate, formatDateTime, money, titleCase, todayInZone } from "@/lib/format";
-import { addFeedback, grantMembership, refundPayment, setRole, updateMembership } from "../actions";
+import { addDays, describeEntry, formatDate, formatDateTime, money, titleCase, todayInZone } from "@/lib/format";
+import { grantMembership, refundPayment, setRole, updateMembership } from "../actions";
+import { FeedbackForm } from "./feedback-form";
 
 export const metadata = { title: "Member" };
-
-function describeEntry(e: { load: number | null; load_unit: string; reps: number | null; sets: number | null; time_seconds: number | null; distance_m: number | null; rpe: number | null }) {
-  const parts: string[] = [];
-  if (e.load != null) parts.push(`${e.load} ${e.load_unit}`);
-  if (e.sets != null) parts.push(`${e.sets} sets`);
-  if (e.reps != null) parts.push(`${e.reps} reps`);
-  if (e.time_seconds != null) parts.push(`${Math.floor(e.time_seconds / 60)}:${String(Math.round(e.time_seconds % 60)).padStart(2, "0")}`);
-  if (e.distance_m != null) parts.push(`${e.distance_m} m`);
-  if (e.rpe != null) parts.push(`RPE ${e.rpe}`);
-  return parts.join(" · ");
-}
 
 export default async function MemberPage({ params }: PageProps<"/admin/members/[id]">) {
   const { supabase, gym, isAdmin, user } = await requireStaff();
   const { id } = await params;
   const today = todayInZone(gym.timezone);
+  const canDraft = aiReady() && gym.ai_replies;
 
   const [{ data: member }, { data: memberships }, { data: enrollments }, { data: bookings }, { data: logs }, { data: signatures }, { data: plans }, payments, { data: records }, { count: logCount }] = await Promise.all([
     supabase.from("gym_members").select("role, status, joined_at, profiles(*)").eq("user_id", id).maybeSingle(),
@@ -206,12 +198,7 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
                   {log.coach_feedback.map((f) => (
                     <p key={f.id} className="mt-1 rounded-xl bg-raised px-3 py-1.5 text-xs">Coach: {f.body}</p>
                   ))}
-                  <ActionForm action={addFeedback} className="mt-2 flex gap-2">
-                    <input type="hidden" name="log_id" value={log.id} />
-                    <input type="hidden" name="user_id" value={id} />
-                    <Input name="body" placeholder="Send feedback on this session…" className="py-1 text-xs" />
-                    <SubmitButton small variant="secondary">Send</SubmitButton>
-                  </ActionForm>
+                  <FeedbackForm logId={log.id} userId={id} canDraft={canDraft} />
                 </li>
               ))}
             </ul>

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { ActionButton } from "@/components/forms";
 import { LinkButton, PageHeader } from "@/components/ui";
+import { aiReady } from "@/lib/ai/client";
 import { requireStaff } from "@/lib/auth";
 import { addDays, dateInZone, timeInputValue } from "@/lib/format";
 import { publishState, type Metric, type TimerKind, type WorkoutInput } from "@/lib/workouts";
@@ -134,6 +135,7 @@ export default async function WorkoutPage({ params, searchParams }: PageProps<"/
         exercises={(exercises ?? []) as { id: string; name: string; category: string | null; default_metrics: Metric[]; video_url: string | null }[]}
         programLabel={programLabel}
         defaultPublishTime="18:00"
+        canImport={aiReady()}
       />
     </>
   );

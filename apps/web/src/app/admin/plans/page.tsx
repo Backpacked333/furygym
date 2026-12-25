@@ -1,5 +1,6 @@
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, Card, Empty, Field, Input, PageHeader, Select, Textarea } from "@/components/ui";
+import { aiReady } from "@/lib/ai/client";
 import { requireAdmin } from "@/lib/auth";
 import { formatDateTime, money, titleCase } from "@/lib/format";
 import { getStripe } from "@/lib/stripe/client";
@@ -47,11 +48,12 @@ function PlanFields({ plan }: { plan?: Plan }) {
 
 export default async function PlansPage() {
   const { supabase, gym } = await requireAdmin();
-  const [{ data: plans }, { data: waivers }, { count: signed }, { data: legal }] = await Promise.all([
+  const [{ data: plans }, { data: waivers }, { count: signed }, { data: legal }, { data: aiToday }] = await Promise.all([
     supabase.from("membership_plans").select("*").order("position").order("name"),
     supabase.from("waivers").select("*").order("version", { ascending: false }),
     supabase.from("waiver_signatures").select("id", { count: "exact", head: true }),
     supabase.from("gym_legal").select("support_email, privacy_policy, terms").eq("gym_id", gym.id).maybeSingle(),
+    supabase.rpc("ai_requests_today", { p_gym: gym.id }),
   ]);
   const current = waivers?.find((w) => w.active);
   const paymentsOn = Boolean(getStripe());
@@ -118,7 +120,7 @@ export default async function PlansPage() {
         </Card>
 
         <Card title="Gym settings">
-          <ActionForm action={saveGymSettings} resetOnSuccess={false}>
+          <ActionForm action={saveGymSettings} resetOnSuccess={false} className="space-y-3">
             <Field label="Gym name"><Input name="name" defaultValue={gym.name} required /></Field>
             <Field label="Timezone" hint="Class times, workout dates and publish times all use this."><Input name="timezone" defaultValue={gym.timezone} required /></Field>
             <div className="grid grid-cols-2 gap-3">
@@ -133,6 +135,18 @@ export default async function PlansPage() {
               <input type="checkbox" name="ios_program_purchase_link" defaultChecked={gym.ios_program_purchase_link} className="mt-1" />
               <span>Show the “buy on the web” link for online programs in the iOS app<span className="block text-xs text-muted">US App Store only. Switch off if App Review objects; athletes can still buy on the website.</span></span>
             </label>
+            <div className="flex items-start gap-2 text-sm">
+              <input id="ai-replies" type="checkbox" name="ai_replies" defaultChecked={gym.ai_replies} aria-describedby="ai-replies-hint" className="mt-1" />
+              <div>
+                <label htmlFor="ai-replies">Let coaches draft replies to athletes with AI</label>
+                <p id="ai-replies-hint" className="text-xs text-muted">
+                  Sends the athlete&apos;s results and notes for that workout, and their results and records for the same lifts, to Anthropic, which may keep them for 30 days. Their name, email and phone number are taken out first, but notes are free text and may still mention injuries or other personal details. Say so in your privacy policy before you switch this on. Coaches always read, edit and send the reply themselves.
+                </p>
+              </div>
+            </div>
+            <p className="text-xs text-muted">
+              {aiReady() ? <>AI requests today: {aiToday ?? 0} of {gym.ai_daily_limit}. Importing a workout and drafting a reply each use one, even if it fails.</> : "AI is not connected, so coaches do not see its buttons yet."}
+            </p>
             <SubmitButton variant="secondary">Save settings</SubmitButton>
           </ActionForm>
         </Card>

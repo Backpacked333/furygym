@@ -35,6 +35,7 @@
 | Billing self-service (update card, invoices) | Stripe customer portal | No custom billing screens to maintain |
 | Web hosting | Vercel | Zero-ops hosting for Next.js |
 | Instruction video | Links (YouTube or any host) | No video pipeline to run in the pilot |
+| AI for coaches | Anthropic, optional | Reading a whiteboard and drafting text; hidden without a key, and never on the path of saving or sending |
 | Waiver signing | Built: typed name + timestamp + IP + device | Enough for a gym waiver; swap for an e-signature vendor if counsel requires |
 | Accounting, merchandise | Not integrated yet | CSV export covers the pilot; QuickBooks and Shopify are later phases |
 
@@ -82,6 +83,25 @@ Specific protections, each covered by a test:
 This is a product reading of Apple's guidelines, not legal advice. The rules for external purchase
 links have changed several times; confirm the current position before submission.
 
+## AI for coaches
+
+Two helpers in the web console: importing a workout (`/api/ai/import`) and drafting a reply to an
+athlete (`/api/ai/reply`). `apps/web/src/lib/ai/client.ts` is the only code that calls Anthropic.
+
+- **It fills in forms and does nothing else.** The AI has no tools and no database access. Its answer
+  is checked against a fixed format, then by the same rules as a coach's own typing, and shown for the
+  coach to edit and save or send. Pasted text, photos and athletes' notes are treated as material.
+- **What is sent.** An import sends the coach's text or photo and the names in the exercise library.
+  A reply sends one session's results and notes, what was prescribed, and up to three earlier results
+  plus records for the same lifts. The athlete's name, email and phone number are removed from all of
+  it, along with anything shaped like an email or phone number. Notes are free text, so other personal
+  details can remain; that is why replies stay off until an admin turns them on.
+- **What is kept.** `ai_usage` holds who asked, when, which helper and the token counts, never content.
+- **The limit is in the database.** `claim_ai_request` counts a request before it is made, one at a
+  time per gym, so requests that arrive together cannot pass `gyms.ai_daily_limit`.
+- **Routes, not server actions.** Next runs a page's actions one at a time, so an import run as an
+  action would hold up "Save workout" until it finished.
+
 ## Dates and time zones
 
 Workout dates, program start dates and expiry dates are calendar days on the gym's clock. They are
@@ -91,5 +111,5 @@ timezone-free date type — so an athlete travelling sees the same training day 
 ## Deferred, by design
 
 Server-sent push notifications (the app schedules local class reminders), Sign in with Apple,
-Android, QuickBooks, Shopify, AI features, the competition module, and everything about licensing
+Android, QuickBooks, Shopify, AI coaching for athletes, the competition module, and everything about licensing
 to other gyms.
