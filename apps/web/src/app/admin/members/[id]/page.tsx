@@ -31,7 +31,7 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
     supabase.from("bookings").select("id, status, late_cancel, class_sessions(id, title, starts_at)").eq("user_id", id).order("booked_at", { ascending: false }).limit(12),
     supabase
       .from("workout_logs")
-      .select("id, performed_on, notes, rpe, workouts(title), workout_log_entries(id, set_index, load, load_unit, reps, sets, time_seconds, distance_m, rpe, is_pr, workout_items(title)), coach_feedback(id, body, created_at)")
+      .select("id, performed_on, notes, rpe, tier, duration_seconds, workouts(title), workout_log_entries(id, set_index, load, load_unit, reps, sets, time_seconds, distance_m, rpe, is_pr, workout_items(title)), coach_feedback(id, body, created_at)")
       .eq("user_id", id)
       .order("performed_on", { ascending: false })
       .limit(8),
@@ -195,7 +195,7 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
                 <li key={log.id} className="text-sm">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium">{log.workouts?.title}</span>
-                    <span className="text-xs text-muted">{formatDate(log.performed_on)}{log.rpe != null ? ` · RPE ${log.rpe}` : ""}</span>
+                    <span className="text-xs text-muted">{formatDate(log.performed_on)}{log.tier ? ` · ${log.tier === "rx" ? "Rx" : "Scaled"}` : ""}{log.duration_seconds ? ` · ${Math.max(1, Math.round(log.duration_seconds / 60))} min` : ""}{log.rpe != null ? ` · RPE ${log.rpe}` : ""}</span>
                   </div>
                   <ul className="mt-1 space-y-0.5 text-xs text-muted">
                     {log.workout_log_entries.slice().sort((a, b) => a.set_index - b.set_index).map((e) => (

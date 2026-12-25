@@ -707,14 +707,14 @@ isOneToOne: false
                   ]
                 },"workout_items": {
                   Row: {
-                    "benchmark_name": string | null,"created_at": string,"exercise_id": string | null,"id": string,"metrics": (Database["public"]['Enums']["workout_metric"])[],"notes": string | null,"position": number,"prescription": string | null,"scaling": string | null,"section": string | null,"title": string,"video_url": string | null,"workout_id": string
+                    "benchmark_name": string | null,"created_at": string,"exercise_id": string | null,"id": string,"metrics": (Database["public"]['Enums']["workout_metric"])[],"notes": string | null,"position": number,"prescription": string | null,"rest_seconds": number | null,"scaling": string | null,"section": string | null,"target_percent_high": number | null,"target_percent_low": number | null,"target_reps": number | null,"target_sets": number | null,"timer_kind": string | null,"timer_rest_seconds": number | null,"timer_rounds": number | null,"timer_seconds": number | null,"title": string,"video_url": string | null,"workout_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "benchmark_name"?: string | null,"created_at"?: string,"exercise_id"?: string | null,"id"?: string,"metrics"?: (Database["public"]['Enums']["workout_metric"])[],"notes"?: string | null,"position"?: number,"prescription"?: string | null,"scaling"?: string | null,"section"?: string | null,"title": string,"video_url"?: string | null,"workout_id": string
+                    "benchmark_name"?: string | null,"created_at"?: string,"exercise_id"?: string | null,"id"?: string,"metrics"?: (Database["public"]['Enums']["workout_metric"])[],"notes"?: string | null,"position"?: number,"prescription"?: string | null,"rest_seconds"?: number | null,"scaling"?: string | null,"section"?: string | null,"target_percent_high"?: number | null,"target_percent_low"?: number | null,"target_reps"?: number | null,"target_sets"?: number | null,"timer_kind"?: string | null,"timer_rest_seconds"?: number | null,"timer_rounds"?: number | null,"timer_seconds"?: number | null,"title": string,"video_url"?: string | null,"workout_id": string
                   }
                   Update: {
-                    "benchmark_name"?: string | null,"created_at"?: string,"exercise_id"?: string | null,"id"?: string,"metrics"?: (Database["public"]['Enums']["workout_metric"])[],"notes"?: string | null,"position"?: number,"prescription"?: string | null,"scaling"?: string | null,"section"?: string | null,"title"?: string,"video_url"?: string | null,"workout_id"?: string
+                    "benchmark_name"?: string | null,"created_at"?: string,"exercise_id"?: string | null,"id"?: string,"metrics"?: (Database["public"]['Enums']["workout_metric"])[],"notes"?: string | null,"position"?: number,"prescription"?: string | null,"rest_seconds"?: number | null,"scaling"?: string | null,"section"?: string | null,"target_percent_high"?: number | null,"target_percent_low"?: number | null,"target_reps"?: number | null,"target_sets"?: number | null,"timer_kind"?: string | null,"timer_rest_seconds"?: number | null,"timer_rounds"?: number | null,"timer_seconds"?: number | null,"title"?: string,"video_url"?: string | null,"workout_id"?: string
                   }
                   Relationships: [
                     {
@@ -771,14 +771,14 @@ isOneToOne: false
                   ]
                 },"workout_logs": {
                   Row: {
-                    "created_at": string,"duration_seconds": number | null,"enrollment_id": string | null,"gym_id": string,"id": string,"notes": string | null,"performed_on": string,"rpe": number | null,"updated_at": string,"user_id": string,"workout_id": string
+                    "created_at": string,"duration_seconds": number | null,"enrollment_id": string | null,"gym_id": string,"id": string,"notes": string | null,"performed_on": string,"rpe": number | null,"tier": string | null,"updated_at": string,"user_id": string,"workout_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"duration_seconds"?: number | null,"enrollment_id"?: string | null,"gym_id": string,"id"?: string,"notes"?: string | null,"performed_on": string,"rpe"?: number | null,"updated_at"?: string,"user_id": string,"workout_id": string
+                    "created_at"?: string,"duration_seconds"?: number | null,"enrollment_id"?: string | null,"gym_id": string,"id"?: string,"notes"?: string | null,"performed_on": string,"rpe"?: number | null,"tier"?: string | null,"updated_at"?: string,"user_id": string,"workout_id": string
                   }
                   Update: {
-                    "created_at"?: string,"duration_seconds"?: number | null,"enrollment_id"?: string | null,"gym_id"?: string,"id"?: string,"notes"?: string | null,"performed_on"?: string,"rpe"?: number | null,"updated_at"?: string,"user_id"?: string,"workout_id"?: string
+                    "created_at"?: string,"duration_seconds"?: number | null,"enrollment_id"?: string | null,"gym_id"?: string,"id"?: string,"notes"?: string | null,"performed_on"?: string,"rpe"?: number | null,"tier"?: string | null,"updated_at"?: string,"user_id"?: string,"workout_id"?: string
                   }
                   Relationships: [
                     {
@@ -1141,7 +1141,7 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "submit_workout_log":
-{ Args: { "p_duration_seconds"?: number,"p_enrollment"?: string,"p_entries": Json,"p_notes"?: string,"p_performed_on": string,"p_rpe"?: number,"p_workout": string }; Returns: Json
+{ Args: { "p_duration_seconds"?: number,"p_enrollment"?: string,"p_entries": Json,"p_notes"?: string,"p_performed_on": string,"p_rpe"?: number,"p_tier"?: string,"p_workout": string }; Returns: Json
                            }
           }
           Enums: {

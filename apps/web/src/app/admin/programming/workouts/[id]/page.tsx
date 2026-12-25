@@ -3,7 +3,7 @@ import { ActionButton } from "@/components/forms";
 import { LinkButton, PageHeader } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { addDays, dateInZone, timeInputValue } from "@/lib/format";
-import { publishState, type Metric, type WorkoutInput } from "@/lib/workouts";
+import { publishState, type Metric, type TimerKind, type WorkoutInput } from "@/lib/workouts";
 import { deleteWorkout } from "../../actions";
 import { WorkoutEditor } from "./editor";
 
@@ -64,6 +64,15 @@ export default async function WorkoutPage({ params, searchParams }: PageProps<"/
           video_url: item.video_url,
           metrics: item.metrics as Metric[],
           benchmark_name: item.benchmark_name,
+          timer_kind: item.timer_kind as TimerKind | null,
+          timer_seconds: item.timer_seconds,
+          timer_rounds: item.timer_rounds,
+          timer_rest_seconds: item.timer_rest_seconds,
+          target_sets: item.target_sets,
+          target_reps: item.target_reps,
+          target_percent_low: item.target_percent_low,
+          target_percent_high: item.target_percent_high,
+          rest_seconds: item.rest_seconds,
         })),
     };
     if (!copying && placement) {

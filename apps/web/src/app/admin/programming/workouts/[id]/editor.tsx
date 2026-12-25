@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Icon } from "@/components/icons";
 import { Badge, Button, Field, Input, Select, Textarea, cx } from "@/components/ui";
-import { METRICS, METRIC_LABELS, type Metric, type WorkoutInput, type WorkoutItemInput } from "@/lib/workouts";
+import { parseDuration, formatClock, METRICS, METRIC_LABELS, TIMER_FIELDS, TIMER_KINDS, TIMER_LABELS, describeClockAndTargets, type Metric, type TimerKind, type WorkoutInput, type WorkoutItemInput } from "@/lib/workouts";
 import { saveWorkout } from "../../actions";
 
 type Exercise = { id: string; name: string; category: string | null; default_metrics: Metric[]; video_url: string | null };
@@ -30,6 +30,102 @@ function Switch({ label, hint, on, onChange }: { label: string; hint?: string; o
       >
         <span className={cx("absolute top-0.5 size-[27px] rounded-full bg-white shadow transition-[left]", on ? "left-[22px]" : "left-0.5")} />
       </button>
+    </div>
+  );
+}
+
+const TIMER_HINTS: Record<TimerKind, string> = {
+  amrap: "Counts down. Athletes enter their reps when it ends.",
+  emom: "A new round starts every interval.",
+  for_time: "Counts up. The athlete’s finish time is logged when Time is one of the logging fields.",
+  intervals: "Alternates work and rest.",
+};
+
+/** A small box for a number or a length of time. The browser refuses to save while what is typed cannot be read. */
+function NumberBox({ label, value, onChange, duration, required, placeholder, suffix }: {
+  label: string;
+  value: number | null | undefined;
+  onChange: (value: number | null) => void;
+  duration?: boolean;
+  required?: boolean;
+  placeholder?: string;
+  suffix?: string;
+}) {
+  const [typed, setTyped] = useState(value == null ? "" : duration ? formatClock(value) : String(value));
+  return (
+    <label className="block min-w-0">
+      <span className="mb-1 block text-xs text-muted">{label}</span>
+      <span className="flex items-center gap-1.5 rounded-2xl bg-raised px-3 focus-within:shadow-[0_0_0_2px_var(--color-accent)]">
+        <input
+          value={typed}
+          inputMode={duration ? "text" : "decimal"}
+          placeholder={placeholder}
+          required={required}
+          onChange={(e) => {
+            const text = e.target.value;
+            setTyped(text);
+            const parsed = text.trim() === "" ? null : duration ? parseDuration(text) : Number(text);
+            const bad = text.trim() !== "" && (parsed == null || !Number.isFinite(parsed));
+            e.target.setCustomValidity(bad ? (duration ? "Enter minutes and seconds, like 1:30." : "Enter a number.") : "");
+            if (!bad) onChange(parsed);
+          }}
+          className="w-full min-w-0 bg-transparent py-2 text-[15px] tabular-nums outline-none placeholder:text-faint"
+        />
+        {suffix ? <span className="text-sm text-muted">{suffix}</span> : null}
+      </span>
+    </label>
+  );
+}
+
+/** What the app's live workout uses: the clock it runs, and the sets, weight and rest it suggests. */
+function ClockAndTargets({ item, onChange }: { item: Item; onChange: (patch: Partial<Item>) => void }) {
+  const kind = item.timer_kind ?? null;
+  const fields = kind ? TIMER_FIELDS[kind] : null;
+  const summary = describeClockAndTargets(item);
+  return (
+    <div data-testid="clock-and-targets">
+      <p className="mb-3 text-[13px] text-muted">Optional. Runs the clock and suggests weights in the app’s live workout.</p>
+      <div role="radiogroup" aria-label="Clock" className="flex flex-wrap gap-1.5">
+        {([null, ...TIMER_KINDS] as const).map((k) => (
+          <button
+            key={k ?? "none"}
+            type="button"
+            role="radio"
+            aria-checked={kind === k}
+            // An EMOM is nearly always by the minute, so start there.
+            onClick={() => onChange({ timer_kind: k, timer_seconds: k === "emom" ? 60 : null, timer_rounds: null, timer_rest_seconds: null })}
+            className={cx("h-8 rounded-full px-3 text-xs font-semibold", kind === k ? "bg-accent-fill text-white" : "bg-fill text-white/85")}
+          >
+            {k ? TIMER_LABELS[k] : "No clock"}
+          </button>
+        ))}
+      </div>
+      {kind && fields ? (
+        <>
+          <p className="mt-2 text-xs text-muted">{TIMER_HINTS[kind]}</p>
+          <div key={kind} className="mt-2 grid grid-cols-3 gap-2">
+            <NumberBox
+              label={kind === "for_time" ? "Time cap" : kind === "emom" ? "Every" : kind === "intervals" ? "Work" : "Length"}
+              duration
+              required={fields.seconds === "required"}
+              value={item.timer_seconds}
+              onChange={(v) => onChange({ timer_seconds: v })}
+              placeholder={kind === "for_time" ? "No cap" : kind === "amrap" ? "12:00" : "0:40"}
+            />
+            {fields.rest ? <NumberBox label="Rest" duration value={item.timer_rest_seconds} onChange={(v) => onChange({ timer_rest_seconds: v })} placeholder="0:20" /> : null}
+            {fields.rounds ? <NumberBox label="Rounds" required value={item.timer_rounds} onChange={(v) => onChange({ timer_rounds: v })} placeholder="10" /> : null}
+          </div>
+        </>
+      ) : null}
+      <div className="mt-4 grid grid-cols-3 gap-2">
+        <NumberBox label="Sets" value={item.target_sets} onChange={(v) => onChange({ target_sets: v })} placeholder="5" />
+        <NumberBox label="Reps" value={item.target_reps} onChange={(v) => onChange({ target_reps: v })} placeholder="5" />
+        <NumberBox label="Set rest" duration value={item.rest_seconds} onChange={(v) => onChange({ rest_seconds: v })} placeholder="2:00" />
+        <NumberBox label="From % of max" value={item.target_percent_low} onChange={(v) => onChange({ target_percent_low: v })} placeholder="75" suffix="%" />
+        <NumberBox label="To % (optional)" value={item.target_percent_high} onChange={(v) => onChange({ target_percent_high: v })} placeholder="80" suffix="%" />
+      </div>
+      {item.target_percent_low != null && !item.exercise_id ? <p className="mt-2 text-xs text-warn">Pick an exercise from the library so the app knows whose max to use.</p> : null}
+      {summary.length ? <p className="mt-3 text-[13px] text-white/85">{summary.join(" · ")}</p> : null}
     </div>
   );
 }
@@ -161,6 +257,7 @@ export function WorkoutEditor({ initial, tracks, exercises, programLabel, defaul
                     <p className="truncate text-[17px] font-semibold leading-tight">{item.title || "New block"}</p>
                     <p className="flex flex-wrap gap-1 pt-1">
                       {item.metrics.length ? item.metrics.map((m) => <Badge key={m}>{METRIC_LABELS[m]}</Badge>) : <span className="text-xs text-warn">No logging fields yet</span>}
+                      {describeClockAndTargets(item).map((text) => <Badge key={text} tone="accent">{text}</Badge>)}
                     </p>
                   </div>
                   <span className="flex gap-1">
@@ -228,6 +325,13 @@ export function WorkoutEditor({ initial, tracks, exercises, programLabel, defaul
               <p className="text-sm text-muted">Add a block from the library, then choose what athletes record.</p>
             )}
           </section>
+
+          {selected ? (
+            <section className="rounded-[26px] bg-surface p-5">
+              <h2 className="mb-1 text-[17px] font-semibold">Clock and targets · Block {String.fromCharCode(65 + selectedIndex)}</h2>
+              <ClockAndTargets key={selected.key} item={selected} onChange={(patch) => setItem(selected.key, patch)} />
+            </section>
+          ) : null}
 
           <section className="rounded-[26px] bg-surface p-5">
             <h2 className="mb-3 text-[17px] font-semibold">Publishing</h2>
