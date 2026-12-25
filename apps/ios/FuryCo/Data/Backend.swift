@@ -28,6 +28,18 @@ struct Backend: Sendable {
         return try JSONCoding.decoder().decode(T.self, from: response.data)
     }
 
+    /// The API returns at most 1,000 rows a request, so anything that must be complete reads page
+    /// after page. The query needs a fixed order.
+    private func everyRow<T: Decodable>(_ page: (_ from: Int, _ to: Int) -> PostgrestBuilder) async throws -> [T] {
+        let size = 1000
+        var rows: [T] = []
+        while true {
+            let next: [T] = try await fetch(page(rows.count, rows.count + size - 1))
+            rows += next
+            if next.count < size { return rows }
+        }
+    }
+
     private func run(_ builder: PostgrestBuilder) async throws {
         _ = try await execute(builder)
     }
@@ -366,27 +378,29 @@ struct Backend: Sendable {
 
     func liftSamples(exerciseID: UUID) async throws -> [LiftSample] {
         guard let userID = currentUserID else { return [] }
-        return try await fetch(
+        return try await everyRow { from, to in
             client.from("workout_log_entries")
                 .select("exercise_id,load_kg,reps,performed_on")
                 .eq("user_id", value: userID)
                 .eq("exercise_id", value: exerciseID)
                 .not("load_kg", operator: .is, value: "null")
-                .order("performed_on")
-        )
+                .order("performed_on").order("id")
+                .range(from: from, to: to)
+        }
     }
 
     /// Every loaded set the athlete has logged, for trends and the "last time" hint.
     func allLiftSamples() async throws -> [LiftSample] {
         guard let userID = currentUserID else { return [] }
-        return try await fetch(
+        return try await everyRow { from, to in
             client.from("workout_log_entries")
                 .select("exercise_id,load_kg,reps,performed_on")
                 .eq("user_id", value: userID)
                 .not("load_kg", operator: .is, value: "null")
                 .not("exercise_id", operator: .is, value: "null")
-                .order("performed_on")
-        )
+                .order("performed_on").order("id")
+                .range(from: from, to: to)
+        }
     }
 
     func payments() async throws -> [Payment] {

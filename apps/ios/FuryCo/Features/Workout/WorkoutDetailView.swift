@@ -25,7 +25,8 @@ struct WorkoutDetailView: View {
     var body: some View {
         AsyncContent(reloadKey: reload, load: load) { detail in
             let hasScaling = detail.workout.hasScaling
-            let inProgress = draft(detail)?.live != nil
+            let session = draft(detail)?.live
+            let inProgress = session != nil
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     ZStack(alignment: .bottomLeading) {
@@ -63,7 +64,7 @@ struct WorkoutDetailView: View {
             .screenBackground()
             .bottomBar {
                 if detail.log == nil {
-                    Button { start(detail) } label: { Label(inProgress ? "Resume workout" : "Start workout", systemImage: "play.fill") }
+                    Button { start(detail) } label: { Label(session?.finishedAt != nil ? "Check and save results" : inProgress ? "Resume workout" : "Start workout", systemImage: session?.finishedAt != nil ? "checkmark" : "play.fill") }
                         .buttonStyle(.fcFilled)
                     Button("Just log results") { logging = detail }
                         .font(.subheadline.weight(.semibold))

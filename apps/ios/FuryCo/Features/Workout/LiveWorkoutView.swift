@@ -11,10 +11,11 @@ struct LiveWorkoutFlow: View {
     let onSaved: () -> Void
 
     @State private var controller: LiveWorkoutController
-    @State private var reviewing = false
+    @State private var reviewing: Bool
 
     init(controller: LiveWorkoutController, route: WorkoutRoute, last: [UUID: LastPerformance], onSaved: @escaping () -> Void) {
         _controller = State(initialValue: controller)
+        _reviewing = State(initialValue: controller.draft.live?.finishedAt != nil)
         self.route = route
         self.last = last
         self.onSaved = onSaved
@@ -27,8 +28,8 @@ struct LiveWorkoutFlow: View {
                 reviewing = false
             }, onSaved: onSaved)
         } else {
-            LiveWorkoutView(controller: controller, leave: { close() }, finish: {
-                controller.finish()
+            LiveWorkoutView(controller: controller, leave: { close() }, finish: { completedAt in
+                controller.finish(completedAt: completedAt)
                 reviewing = true
             }, discard: {
                 controller.discard()
@@ -48,11 +49,13 @@ struct LiveWorkoutFlow: View {
 struct LiveWorkoutView: View {
     let controller: LiveWorkoutController
     let leave: () -> Void
-    let finish: () -> Void
+    /// With the moment a piece still being timed was completed, if it was.
+    let finish: (Date?) -> Void
     let discard: () -> Void
 
     @Environment(\.openURL) private var openURL
     @State private var confirmClose = false
+    @State private var asking: (item: WorkoutItem, at: Date)?
 
     var body: some View {
         let items = controller.workout.items
@@ -91,6 +94,14 @@ struct LiveWorkoutView: View {
         } message: {
             Text("Your sets are saved on this phone. Discarding deletes them.")
         }
+        .confirmationDialog("Did you complete \(asking?.item.title ?? "it")?", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
+                            titleVisibility: .visible, presenting: asking) { piece in
+            Button("Yes, record my time") { finish(piece.at) }
+            Button("No, finish without a time") { finish(nil) }
+            Button("Keep going", role: .cancel) {}
+        } message: { _ in
+            Text("Its clock hasn’t been stopped.")
+        }
     }
 
     private var header: some View {
@@ -109,7 +120,7 @@ struct LiveWorkoutView: View {
                         Text("Scaled").tag(WorkoutTier.scaled)
                     }
                 }
-                SoundToggle()
+                SoundToggle(changed: controller.soundChanged)
             } label: {
                 Image(systemName: "ellipsis")
                     .font(.system(size: 18, weight: .semibold))
@@ -137,7 +148,9 @@ struct LiveWorkoutView: View {
                 .buttonStyle(.fc(.tinted))
             }
             if isLast {
-                Button(action: finish) { Label("Finish workout", systemImage: "flag.checkered") }
+                Button {
+                    if let piece = controller.openPiece { asking = (piece, Date()) } else { finish(nil) }
+                } label: { Label("Finish workout", systemImage: "flag.checkered") }
                     .buttonStyle(.fc(done || items.isEmpty ? .filled : .gray))
             } else {
                 Button { withAnimation { controller.show(index + 1) } } label: {
@@ -152,8 +165,11 @@ struct LiveWorkoutView: View {
 }
 
 private struct SoundToggle: View {
+    let changed: () -> Void
     @AppStorage(WorkoutAlerts.soundKey) private var sound = true
-    var body: some View { Toggle("Timer sounds", systemImage: "speaker.wave.2.fill", isOn: $sound) }
+    var body: some View {
+        Toggle("Timer sounds", systemImage: "speaker.wave.2.fill", isOn: Binding(get: { sound }, set: { sound = $0; changed() }))
+    }
 }
 
 /// Reads the moving time on its own, so the rest of the screen is not redrawn with it.
@@ -259,7 +275,7 @@ private struct LiveBlockPage: View {
     }
 
     @ViewBuilder private var instructions: some View {
-        let scaling = controller.draft.tier == .scaled ? item.scaling.flatMap { $0.isEmpty ? nil : $0 } : nil
+        let scaling = item.scaledInstructions(for: controller.draft.tier)
         if let text = scaling ?? item.prescription, !text.isEmpty { Text(text).font(.body) }
         if scaling != nil, let prescription = item.prescription, !prescription.isEmpty {
             Text("Rx: \(prescription)").font(.footnote).foregroundStyle(FC.label2)
@@ -272,7 +288,10 @@ private struct LiveBlockPage: View {
         let percent = low == high ? "\(Format.number(low))%" : "\(Format.number(low))–\(Format.number(high))%"
         FCard(spacing: 6) {
             Eyebrow(text: "Working weight", color: FC.orange)
-            if let target = controller.targets[item.id] {
+            if item.scaledInstructions(for: controller.draft.tier) != nil {
+                Text("Your choice").font(FC.metric(24))
+                Text("\(percent) of max is for Rx. Pick a weight that fits the scaling above.").font(.footnote).foregroundStyle(FC.label2)
+            } else if let target = controller.targets[item.id] {
                 Text(target.label).font(FC.metric(30))
                 let best = Format.load(TrainingMath.displayLoad(kilograms: target.maxKg, unit: target.unit).rounded(), unit: target.unit.rawValue)
                 Text("\(percent) of your estimated \(best) max").font(.footnote).foregroundStyle(FC.label2)

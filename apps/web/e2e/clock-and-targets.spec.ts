@@ -65,3 +65,30 @@ test("a coach sets a clock and targets; they survive a reload and a copy, and re
   const { data: copy } = await db().from("workouts").select("id").eq("title", `${title} copy`).single();
   expect((await db().from("workout_items").select(COLUMNS).eq("workout_id", copy!.id)).data).toEqual([amrap]);
 });
+
+test("pressing the chosen clock again keeps its time, and a single percentage stays single", async ({ page }) => {
+  const today = await gymToday();
+  const title = `E2E Clock ${Date.now()}`;
+  await signIn(page, "coach@furyco.test");
+  await page.goto(`/admin/programming/workouts/new?date=${today}`, { waitUntil: "networkidle" });
+  await page.getByLabel("Title").first().fill(title);
+  await page.getByLabel("Search exercises").fill("dead");
+  await page.getByRole("button", { name: /Deadlift/ }).click();
+  const panel = page.getByTestId("clock-and-targets");
+  await panel.getByRole("radio", { name: "For Time" }).click();
+  await panel.getByLabel("Time cap").fill("20:00");
+  await panel.getByRole("radio", { name: "For Time" }).click();
+  await panel.getByLabel("From % of max").fill("75");
+  await page.getByRole("button", { name: "Save workout" }).click();
+  await expect(page).toHaveURL(/\/admin\/programming\?week=/);
+  const { data: workout } = await db().from("workouts").select("id").eq("title", title).single();
+  const read = async () => (await db().from("workout_items").select("timer_seconds, target_percent_low, target_percent_high").eq("workout_id", workout!.id).single()).data;
+  expect(await read()).toEqual({ timer_seconds: 1200, target_percent_low: 75, target_percent_high: 75 });
+
+  await page.goto(`/admin/programming/workouts/${workout!.id}`, { waitUntil: "networkidle" });
+  await expect(panel.getByLabel("To % (optional)")).toHaveValue("");
+  await panel.getByLabel("From % of max").fill("80");
+  await page.getByRole("button", { name: "Save workout" }).click();
+  await expect(page).toHaveURL(/\/admin\/programming\?week=/);
+  expect(await read()).toEqual({ timer_seconds: 1200, target_percent_low: 80, target_percent_high: 80 });
+});

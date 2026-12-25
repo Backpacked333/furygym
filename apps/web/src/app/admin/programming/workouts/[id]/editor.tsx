@@ -93,7 +93,9 @@ function ClockAndTargets({ item, onChange }: { item: Item; onChange: (patch: Par
             role="radio"
             aria-checked={kind === k}
             // An EMOM is nearly always by the minute, so start there.
-            onClick={() => onChange({ timer_kind: k, timer_seconds: k === "emom" ? 60 : null, timer_rounds: null, timer_rest_seconds: null })}
+            onClick={() => {
+              if (k !== kind) onChange({ timer_kind: k, timer_seconds: k === "emom" ? 60 : null, timer_rounds: null, timer_rest_seconds: null });
+            }}
             className={cx("h-8 rounded-full px-3 text-xs font-semibold", kind === k ? "bg-accent-fill text-white" : "bg-fill text-white/85")}
           >
             {k ? TIMER_LABELS[k] : "No clock"}

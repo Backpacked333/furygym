@@ -70,6 +70,28 @@ final class LiveWorkoutTests: XCTestCase {
         XCTAssertTrue(live.draft.isSetDone(squat, 0))
     }
 
+    func testAFinishedWorkoutReopensWithItsLengthKept() throws {
+        let live = controller(startedAgo: 1800)
+        live.toggleSet(squat, 0)
+        live.finish()
+        let saved = try XCTUnwrap(drafts.all().first)
+        let later = LiveWorkoutController(workout: workout, draft: saved, last: [:], samples: [], today: today, drafts: drafts, alerts: nil, now: Date().addingTimeInterval(3600))
+        XCTAssertNotNil(later.draft.live?.finishedAt)
+        XCTAssertEqual(later.draft.durationSeconds, live.draft.durationSeconds)
+    }
+
+    func testEndingTheWorkoutOnlyRecordsATimeWhenThePieceWasCompleted() {
+        let abandoned = running(1, for: 300)
+        XCTAssertEqual(abandoned.openPiece?.id, circuit.id)
+        abandoned.finish()
+        XCTAssertEqual(abandoned.draft.items[circuit.id]?.first?.time ?? "", "")
+        let completed = running(1, for: 300)
+        completed.finish(completedAt: Date())
+        XCTAssertEqual(completed.draft.items[circuit.id]?.first?.time.hasPrefix("5:00"), true)
+        XCTAssertNil(running(3, for: 60).openPiece, "an AMRAP has no finishing time")
+        XCTAssertNil(running(1, for: -5).openPiece, "still getting ready")
+    }
+
     func testTheLockScreenShowsTheMostUrgentThing() throws {
         let live = controller()
         XCTAssertEqual(WorkoutAlerts.state(live.draft, workout: workout)?.label, "In progress")
@@ -146,7 +168,7 @@ final class LiveWorkoutTests: XCTestCase {
     }
 
     private func screen(_ controller: LiveWorkoutController) -> some View {
-        LiveWorkoutView(controller: controller, leave: {}, finish: {}, discard: {})
+        LiveWorkoutView(controller: controller, leave: {}, finish: { _ in }, discard: {})
     }
 
     /// Draws a screen in a real window, attaches it to the test report, and saves it where CI collects it.

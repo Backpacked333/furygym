@@ -24,6 +24,8 @@ public struct LiveSession: Codable, Equatable, Sendable {
     public var completedSets: [UUID: Set<Int>] = [:]
     public var clocks: [UUID: ClockRun] = [:]
     public var rest: Rest?
+    /// Set once the athlete has finished and only the check of the results is left.
+    public var finishedAt: Date?
 
     public struct Rest: Codable, Equatable, Sendable {
         public var startedAt: Date
@@ -37,11 +39,24 @@ public struct LiveSession: Codable, Equatable, Sendable {
     public static let longestSession: TimeInterval = 4 * 3600
 }
 
+extension WorkoutItem {
+    /// The coach's scaled version, when the athlete is doing that instead of what is written.
+    public func scaledInstructions(for tier: WorkoutTier?) -> String? {
+        guard tier == .scaled, let scaling, !scaling.isEmpty else { return nil }
+        return scaling
+    }
+}
+
 extension LogDraft {
     /// Begins a live workout, or picks up the one already under way. Blocks with a target number of
     /// sets get that many rows; the rows stay empty until each set is done.
     public mutating func startLive(workout: Workout, now: Date) {
         if live == nil { live = LiveSession(title: workout.title, startedAt: now) }
+        // Going back to a finished workout: the time since then was not training.
+        if let finishedAt = live?.finishedAt {
+            live?.startedAt.addTimeInterval(max(now.timeIntervalSince(finishedAt), 0))
+            live?.finishedAt = nil
+        }
         durationSeconds = nil
         for item in workout.items where LogForm.allowsMultipleSets(item) {
             let wanted = min(max(item.targetSets ?? 1, 1), 50)
@@ -63,7 +78,8 @@ extension LogDraft {
         if item.metrics.contains(.load) {
             if let load = earlier?.load, !load.isEmpty {
                 suggestion.load = load
-            } else if let target, target.unit == loadUnit {
+            } else if let target, target.unit == loadUnit, item.scaledInstructions(for: tier) == nil {
+                // The coach's percentage is for the workout as written, not for the scaled version.
                 suggestion.load = Format.number(target.low)
             } else if let last, item.targetPercentLow == nil {
                 // With a percentage but no max to work from, last time's weight would be a guess.
@@ -144,16 +160,18 @@ extension LogDraft {
     }
 
     /// Stops a block's clock. Finishing a For Time piece records the time; running into the cap does
-    /// not, because the work was not finished and the cap would count as a result.
-    public mutating func stopClock(_ item: WorkoutItem, clock: WorkoutClock, now: Date) {
+    /// not, because the work was not finished and the cap would count as a result. Nor does stopping
+    /// with `finished: false`.
+    public mutating func stopClock(_ item: WorkoutItem, clock: WorkoutClock, now: Date, finished: Bool = true) {
         guard var run = live?.clocks[item.id], !run.isStopped else { return }
         run.stop(at: now, clock: clock)
         live?.clocks[item.id] = run
         let elapsed = run.elapsed(at: now)
         let capped = clock.total.map { elapsed >= $0 } ?? false
-        if clock.kind == .forTime, elapsed > 0, !capped, item.metrics.contains(.time) {
+        if finished, clock.kind == .forTime, elapsed > 0, !capped, item.metrics.contains(.time) {
             if items[item.id]?.isEmpty ?? true { items[item.id] = [SetDraft()] }
-            items[item.id]?[0].time = Format.duration(elapsed.rounded())
+            // To the tenth, rounded up: a time must never come out better than it was and take a record.
+            items[item.id]?[0].time = Format.duration((elapsed * 10 - 0.001).rounded(.up) / 10)
         }
         updatedAt = now
     }
@@ -181,6 +199,7 @@ extension LogDraft {
         let length = now.timeIntervalSince(live.startedAt)
         durationSeconds = length > 0 && length <= LiveSession.longestSession ? Int(length.rounded()) : nil
         self.live?.rest = nil
+        self.live?.finishedAt = now
         updatedAt = now
     }
 }

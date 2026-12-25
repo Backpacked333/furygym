@@ -207,6 +207,22 @@ final class LiveSessionTests: XCTestCase {
         XCTAssertTrue(draft.isBlockDone(squat))
     }
 
+    func testTheRxWeightIsNotSuggestedForTheScaledVersion() {
+        var item = squat
+        item.targetPercentLow = 75
+        var draft = started()
+        draft.tier = .scaled
+        let last = LastPerformance(loadKg: 100, reps: 3, performedOn: d("2026-12-01"))
+        XCTAssertEqual(draft.suggestedSet(for: item, index: 0, target: target(), last: last).load, "195", "no scaled version was written")
+        item.scaling = "Use a lighter bar."
+        XCTAssertEqual(draft.suggestedSet(for: item, index: 0, target: target(), last: last).load, "")
+        draft.items[item.id]![0].load = "95"
+        XCTAssertEqual(draft.suggestedSet(for: item, index: 1, target: target(), last: last).load, "95", "what they chose still carries on")
+        draft.tier = .rx
+        draft.items[item.id]![0].load = ""
+        XCTAssertEqual(draft.suggestedSet(for: item, index: 0, target: target(), last: last).load, "195")
+    }
+
     func testNoRestCountdownWhileTheBlocksClockIsRunning() {
         var draft = started()
         draft.startClock(squat, now: at(0))
@@ -248,8 +264,20 @@ final class LiveSessionTests: XCTestCase {
         var draft = started()
         draft.startClock(circuit, now: at(0))
         draft.stopClock(circuit, clock: clock, now: at(10 + 754.4))
-        XCTAssertEqual(draft.items[circuit.id]?.first?.time, "12:34")
+        XCTAssertEqual(draft.items[circuit.id]?.first?.time, "12:34.4")
         XCTAssertTrue(draft.isBlockDone(circuit))
+
+        // Rounded up, so 60.42 does not become 60.4 and beat a 60.41.
+        var close = started()
+        close.startClock(circuit, now: at(0))
+        close.stopClock(circuit, clock: clock, now: at(70.42))
+        XCTAssertEqual(close.items[circuit.id]?.first?.time, "1:00.5")
+
+        var abandoned = started()
+        abandoned.startClock(circuit, now: at(0))
+        abandoned.stopClock(circuit, clock: clock, now: at(200), finished: false)
+        XCTAssertEqual(abandoned.items[circuit.id]?.first?.time, "", "ending the workout early is not a result")
+        XCTAssertEqual(abandoned.live?.clocks[circuit.id]?.isStopped, true)
 
         var early = started()
         early.startClock(circuit, now: at(0))
@@ -263,6 +291,16 @@ final class LiveSessionTests: XCTestCase {
         capped.settleClocks(workout: workout, now: at(9000))
         XCTAssertEqual(capped.live?.clocks[circuit.id]?.isStopped, true)
         XCTAssertEqual(capped.items[circuit.id]?.first?.time, "", "the cap is not a finishing time")
+    }
+
+    func testGoingBackToAFinishedWorkoutDoesNotCountTheTimeAway() {
+        var draft = started()
+        draft.finishLive(now: at(2700))
+        XCTAssertEqual(draft.live?.finishedAt, at(2700))
+        draft.startLive(workout: workout, now: at(6300))
+        XCTAssertNil(draft.live?.finishedAt)
+        draft.finishLive(now: at(6360))
+        XCTAssertEqual(draft.durationSeconds, 2760)
     }
 
     func testFinishingRecordsTheLengthUnlessItWasLeftOpen() throws {

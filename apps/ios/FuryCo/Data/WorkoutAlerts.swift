@@ -32,10 +32,12 @@ final class WorkoutAlerts {
         case .work, .rest: Haptics.strong()
         case .finish: Haptics.success()
         }
-        guard UserDefaults.standard.object(forKey: Self.soundKey) as? Bool ?? true, let player = players[cue] else { return }
+        guard Self.soundOn, let player = players[cue] else { return }
         player.currentTime = 0
         player.play()
     }
+
+    private static var soundOn: Bool { UserDefaults.standard.object(forKey: soundKey) as? Bool ?? true }
 
     private static let tones: [WorkoutClock.Cue: (frequency: Double, seconds: Double)] = [
         .tick: (880, 0.12), .work: (1320, 0.45), .rest: (660, 0.45), .finish: (1320, 1.0),
@@ -71,7 +73,7 @@ final class WorkoutAlerts {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
-        content.sound = .default
+        content.sound = Self.soundOn ? .default : nil
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false)
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: trigger), withCompletionHandler: nil)
     }

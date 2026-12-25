@@ -71,7 +71,8 @@ export default async function WorkoutPage({ params, searchParams }: PageProps<"/
           target_sets: item.target_sets,
           target_reps: item.target_reps,
           target_percent_low: item.target_percent_low,
-          target_percent_high: item.target_percent_high,
+          // Saved as a range of one; shown as the single percentage the coach typed.
+          target_percent_high: item.target_percent_high === item.target_percent_low ? null : item.target_percent_high,
           rest_seconds: item.rest_seconds,
         })),
     };

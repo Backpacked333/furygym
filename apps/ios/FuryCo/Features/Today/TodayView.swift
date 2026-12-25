@@ -75,11 +75,12 @@ struct TodayView: View {
 
     private func resumeCard(_ draft: LogDraft) -> some View {
         let title = draft.live?.title ?? "Your workout"
+        let finished = draft.live?.finishedAt != nil
         return NavigationLink(value: WorkoutRoute(workoutID: draft.workoutId, enrollmentID: draft.enrollmentId, title: title, date: draft.performedOn, resume: true)) {
             HStack(spacing: 14) {
-                Image(systemName: "play.fill").font(.title3).frame(width: 48, height: 48).background(FC.redFill, in: Circle())
+                Image(systemName: finished ? "checkmark" : "play.fill").font(.title3).frame(width: 48, height: 48).background(FC.redFill, in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Resume workout").font(.headline)
+                    Text(finished ? "Save your workout" : "Resume workout").font(.headline)
                     Text(title).font(.footnote).foregroundStyle(FC.label2).lineLimit(1)
                 }
                 Spacer()

@@ -31,8 +31,11 @@ final class LiveWorkoutController {
         self.alerts = alerts
         self.now = now
         var started = draft
-        started.startLive(workout: workout, now: now)
-        started.settleClocks(workout: workout, now: now)
+        // A finished workout goes straight to the check of its results, with its length kept.
+        if draft.live?.finishedAt == nil {
+            started.startLive(workout: workout, now: now)
+            started.settleClocks(workout: workout, now: now)
+        }
         if let rest = started.live?.rest, rest.endsAt <= now { started.live?.rest = nil }
         self.draft = started
         workOutTargets()
@@ -56,6 +59,13 @@ final class LiveWorkoutController {
             if let run = draft.live?.clocks[item.id], !run.isStopped, let clock = WorkoutClock(item: item) { return (index, clock, run) }
         }
         return nil
+    }
+
+    /// A piece for time still being timed. Ending the workout does not say whether it was completed.
+    var openPiece: WorkoutItem? {
+        guard let active = activeClock, active.clock.kind == .forTime, active.run.elapsed(at: Date()) > 0 else { return nil }
+        let item = workout.items[active.index]
+        return item.metrics.contains(.time) ? item : nil
     }
 
     func previous(_ item: WorkoutItem) -> LastPerformance? { item.exerciseId.flatMap { last[$0] } }
@@ -163,12 +173,18 @@ final class LiveWorkoutController {
 
     func setTier(_ tier: WorkoutTier) { change { $0.tier = tier } }
 
+    /// Pending notifications carry their own sound, so they are made again.
+    func soundChanged() { alerts?.publish(draft, workout: workout) }
+
     // MARK: Ending
 
-    func finish() {
+    /// `completedAt` is when a piece still being timed was completed; without it, no time is recorded.
+    func finish(completedAt: Date? = nil) {
         Haptics.success()
         change { draft in
-            if let active = activeClock { draft.stopClock(workout.items[active.index], clock: active.clock, now: Date()) }
+            if let active = activeClock {
+                draft.stopClock(workout.items[active.index], clock: active.clock, now: completedAt ?? Date(), finished: completedAt != nil)
+            }
             draft.finishLive(now: Date())
         }
         alerts?.end()
