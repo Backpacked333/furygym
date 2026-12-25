@@ -413,6 +413,7 @@ private struct ClockFace: View {
             }
             .padding(.horizontal, 26)
         }
+        .padding(.vertical, 10) // The ring's line is drawn half outside its size.
         .accessibilityElement(children: .combine)
     }
 

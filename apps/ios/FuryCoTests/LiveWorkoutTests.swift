@@ -124,7 +124,7 @@ final class LiveWorkoutTests: XCTestCase {
         let result = try JSONCoding.decoder().decode(LogResult.self, from: Data("""
         {"log_id":"\(UUID())","prs":[{"title":"Back Squat 5RM","load_kg":111.13,"reps":5}]}
         """.utf8))
-        try await picture("7-personal-record", WorkoutCompleteView(result: CompletedWorkout(
+        try await picture("7-personal-record", after: 4, WorkoutCompleteView(result: CompletedWorkout(
             title: "Squat Day", result: result, submission: try LogForm.submission(from: log, workout: workout).get(), unit: .lb, weekStreak: 4
         ), done: {}, viewProgress: {}))
 
@@ -150,12 +150,12 @@ final class LiveWorkoutTests: XCTestCase {
     }
 
     /// Draws a screen in a real window, attaches it to the test report, and saves it where CI collects it.
-    private func picture(_ name: String, _ view: some View) async throws {
+    private func picture(_ name: String, after wait: Double = 1.2, _ view: some View) async throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
         window.rootViewController = UIHostingController(rootView: view.preferredColorScheme(.dark).tint(FC.red))
         window.makeKeyAndVisible()
-        try await Task.sleep(for: .seconds(1.2))
+        try await Task.sleep(for: .seconds(wait))
         let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
         window.isHidden = true
         let png = try XCTUnwrap(image.pngData())
