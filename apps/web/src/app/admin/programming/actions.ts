@@ -6,7 +6,7 @@ import { fail, text, type ActionState } from "@/lib/action";
 import { requireStaff } from "@/lib/auth";
 import { STARTER_EXERCISES } from "@/lib/starter-exercises";
 import { zonedToUtc } from "@/lib/format";
-import { workoutSchema } from "@/lib/workouts";
+import { clockAndTargets, workoutSchema } from "@/lib/workouts";
 
 export async function saveWorkout(_: ActionState, form: FormData): Promise<ActionState> {
   const { supabase, gym, user } = await requireStaff();
@@ -96,6 +96,7 @@ export async function saveWorkout(_: ActionState, form: FormData): Promise<Actio
       video_url: item.video_url ?? null,
       metrics: item.metrics,
       benchmark_name: item.metrics.includes("benchmark") ? (item.benchmark_name ?? item.title) : null,
+      ...clockAndTargets(item),
     };
     const { error } = item.id
       ? await supabase.from("workout_items").update(itemRow).eq("id", item.id)

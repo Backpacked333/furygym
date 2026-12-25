@@ -54,6 +54,7 @@ final class AppModel {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory
         drafts = FileDraftStore(directory: support.appendingPathComponent("LogDrafts", isDirectory: true))
         drafts.prune(olderThan: Date().addingTimeInterval(-30 * 86_400))
+        if !drafts.all().contains(where: { $0.live != nil && $0.live?.finishedAt == nil }) { WorkoutAlerts.endAll() }
     }
 
     var timeZone: TimeZone { gym?.timeZone ?? .current }
@@ -199,6 +200,7 @@ final class AppModel {
     }
 
     private func clear() {
+        WorkoutAlerts.endAll()
         profile = nil
         tab = .today
         flow = nil

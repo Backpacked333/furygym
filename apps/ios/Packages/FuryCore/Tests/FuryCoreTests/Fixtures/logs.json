@@ -1,17 +1,19 @@
 [
   {
-    "id": "bb6ec212-58a1-4640-8bc1-a4fd1070046e",
-    "workout_id": "3793d592-c493-4288-b2a7-4e49f5cce36b",
+    "id": "7c00f981-a1cf-40f0-881f-7199e9cfce10",
+    "workout_id": "c2202755-c8e5-4e78-882e-6e3735adda4d",
     "enrollment_id": null,
-    "performed_on": "2026-11-07",
+    "performed_on": "2026-12-22",
     "notes": "Felt solid.",
     "rpe": 7.5,
+    "tier": null,
+    "duration_seconds": null,
     "workouts": {
       "title": "Squat Day"
     },
     "workout_log_entries": [
       {
-        "id": "84a33132-6581-41fe-8896-ea1a61d51d7d",
+        "id": "0b16d987-685d-4223-a4dc-42f8b492e5b9",
         "rpe": null,
         "load": 235,
         "reps": 5,
@@ -23,14 +25,14 @@
         "pace_unit": null,
         "set_index": 1,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "e8ffa326-3dd3-4981-a7c7-ac62f449df4c"
+        "workout_item_id": "8abc20c7-0afa-4b64-afc3-f49d2cc59593"
       },
       {
-        "id": "9e2e3cac-4d5e-47b3-8623-99eaf049f614",
+        "id": "14a0757f-a656-4824-bb85-bbcab5a8943f",
         "rpe": null,
         "load": 235,
         "reps": 5,
@@ -42,14 +44,14 @@
         "pace_unit": null,
         "set_index": 2,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "e8ffa326-3dd3-4981-a7c7-ac62f449df4c"
+        "workout_item_id": "8abc20c7-0afa-4b64-afc3-f49d2cc59593"
       },
       {
-        "id": "29b4514b-ac93-4d3f-91d1-714c1c556e8d",
+        "id": "7d137949-5bcb-446e-8671-d864110811ac",
         "rpe": null,
         "load": 235,
         "reps": 5,
@@ -61,14 +63,14 @@
         "pace_unit": null,
         "set_index": 3,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "e8ffa326-3dd3-4981-a7c7-ac62f449df4c"
+        "workout_item_id": "8abc20c7-0afa-4b64-afc3-f49d2cc59593"
       },
       {
-        "id": "6f8ddb0a-d449-437e-b9bf-41ea6ae7bd8b",
+        "id": "2b67558c-ef52-43b7-80de-47e9d512c53f",
         "rpe": null,
         "load": 235,
         "reps": 5,
@@ -80,14 +82,14 @@
         "pace_unit": null,
         "set_index": 4,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "e8ffa326-3dd3-4981-a7c7-ac62f449df4c"
+        "workout_item_id": "8abc20c7-0afa-4b64-afc3-f49d2cc59593"
       },
       {
-        "id": "6a2b8fbc-62d1-40ca-91eb-e107b9761400",
+        "id": "65f9293c-ac8a-4154-814b-1c0979c5e596",
         "rpe": null,
         "load": 235,
         "reps": 5,
@@ -99,28 +101,30 @@
         "pace_unit": null,
         "set_index": 5,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "e8ffa326-3dd3-4981-a7c7-ac62f449df4c"
+        "workout_item_id": "8abc20c7-0afa-4b64-afc3-f49d2cc59593"
       }
     ],
     "coach_feedback": []
   },
   {
-    "id": "2546ed22-de2a-45f6-8ae8-d535e31c53f0",
-    "workout_id": "dfd07dd3-0c23-419a-aefb-9d88eaeadf84",
-    "enrollment_id": "b7ff9685-f5e8-4a54-b183-f0bf425e1b64",
-    "performed_on": "2026-11-05",
+    "id": "d2240541-c669-4425-a82c-f16cc5291a59",
+    "workout_id": "c4f77155-bab9-48d2-bab0-e25cca6c69e1",
+    "enrollment_id": "b94b834c-5daa-43d1-ac08-cdde79d0e8e4",
+    "performed_on": "2026-12-20",
     "notes": null,
     "rpe": 8.5,
+    "tier": null,
+    "duration_seconds": null,
     "workouts": {
       "title": "W1 D5 — Long Ruck"
     },
     "workout_log_entries": [
       {
-        "id": "a3bb87e5-d0c0-48b7-9104-a895624c3299",
+        "id": "3f9fdcfb-d685-4c14-af31-56fe362da4d8",
         "rpe": null,
         "load": 32,
         "reps": null,
@@ -132,34 +136,36 @@
         "pace_unit": null,
         "set_index": 1,
         "distance_m": 8800,
-        "exercise_id": "5e61cc5a-02d0-445b-9cab-dcecd7ead02d",
+        "exercise_id": "4b6ec030-5757-4eae-a9c1-0e3a55c10f7d",
         "pace_seconds": null,
         "time_seconds": 3000,
         "benchmark_name": null,
-        "workout_item_id": "790cde47-6c35-42cb-b3ed-5ad576edf9b8"
+        "workout_item_id": "4a7d42de-6dfd-4bf8-8e98-251bc18db611"
       }
     ],
     "coach_feedback": [
       {
-        "id": "4577e6ad-3677-4783-a546-b6d3ecce1b19",
+        "id": "ec33e182-5f44-44b3-9eca-0130c6b6369a",
         "body": "Good week one. Keep the ruck pace honest — no shuffling.",
-        "created_at": "2026-11-10T09:41:34.411026+00:00"
+        "created_at": "2026-12-25T21:50:09.442246+00:00"
       }
     ]
   },
   {
-    "id": "e52b5d3e-c951-4faa-bda6-d85ebb6762a9",
-    "workout_id": "5639d6c4-340e-47fd-acf2-e350168aed8a",
+    "id": "cbb49a7b-34d6-41d9-ab3d-13bed43636af",
+    "workout_id": "2bba69b1-8c5b-422b-b364-4d7f3c3b7308",
     "enrollment_id": null,
-    "performed_on": "2026-11-04",
+    "performed_on": "2026-12-19",
     "notes": "Felt solid.",
     "rpe": 7.5,
+    "tier": null,
+    "duration_seconds": null,
     "workouts": {
       "title": "Squat Day"
     },
     "workout_log_entries": [
       {
-        "id": "8c041ec9-895c-4dab-95e8-fd69f6c522c5",
+        "id": "b5eb79ea-e27c-48d2-b11f-9fa6aff4f315",
         "rpe": null,
         "load": 225,
         "reps": 5,
@@ -171,14 +177,14 @@
         "pace_unit": null,
         "set_index": 1,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "e6c3ec22-f0e7-443e-a6b3-9b6d19449f05"
+        "workout_item_id": "6c4d6c44-c3c0-4733-8030-7d36830c6984"
       },
       {
-        "id": "d942b76a-4e8e-47e4-9996-c926a20802f1",
+        "id": "a4c11825-7437-4339-a221-15f814a8a03d",
         "rpe": null,
         "load": 225,
         "reps": 5,
@@ -190,14 +196,14 @@
         "pace_unit": null,
         "set_index": 2,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "e6c3ec22-f0e7-443e-a6b3-9b6d19449f05"
+        "workout_item_id": "6c4d6c44-c3c0-4733-8030-7d36830c6984"
       },
       {
-        "id": "f97851bb-7bb4-4098-bc61-e2feed35d166",
+        "id": "0c3b8483-3be1-47c7-9926-2f8597047d6b",
         "rpe": null,
         "load": 225,
         "reps": 5,
@@ -209,14 +215,14 @@
         "pace_unit": null,
         "set_index": 3,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "e6c3ec22-f0e7-443e-a6b3-9b6d19449f05"
+        "workout_item_id": "6c4d6c44-c3c0-4733-8030-7d36830c6984"
       },
       {
-        "id": "8ce746f0-12be-46fc-b743-f497d757b9ba",
+        "id": "ea4f1945-8201-43a2-bd5f-57028ecd08a7",
         "rpe": null,
         "load": 225,
         "reps": 5,
@@ -228,14 +234,14 @@
         "pace_unit": null,
         "set_index": 4,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "e6c3ec22-f0e7-443e-a6b3-9b6d19449f05"
+        "workout_item_id": "6c4d6c44-c3c0-4733-8030-7d36830c6984"
       },
       {
-        "id": "f075dd41-3769-454b-a263-4ad8f4bd9b30",
+        "id": "29540ea2-7f5a-40e3-a226-dd7a3e4d080f",
         "rpe": null,
         "load": 225,
         "reps": 5,
@@ -247,28 +253,30 @@
         "pace_unit": null,
         "set_index": 5,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "e6c3ec22-f0e7-443e-a6b3-9b6d19449f05"
+        "workout_item_id": "6c4d6c44-c3c0-4733-8030-7d36830c6984"
       }
     ],
     "coach_feedback": []
   },
   {
-    "id": "8f992fe6-873b-4f23-b355-6d02a71068a8",
-    "workout_id": "de7fd994-fe97-4593-b71c-dc4d743135d6",
-    "enrollment_id": "b7ff9685-f5e8-4a54-b183-f0bf425e1b64",
-    "performed_on": "2026-11-04",
+    "id": "4cab979f-dbb2-4739-b477-53c26bd7eead",
+    "workout_id": "f8f25f42-51a1-4714-a4ad-d28219e99e97",
+    "enrollment_id": "b94b834c-5daa-43d1-ac08-cdde79d0e8e4",
+    "performed_on": "2026-12-19",
     "notes": null,
     "rpe": 8,
+    "tier": null,
+    "duration_seconds": null,
     "workouts": {
       "title": "W1 D4 — Work Capacity"
     },
     "workout_log_entries": [
       {
-        "id": "a443ce71-66dd-42d3-984d-d57f28dd5f2e",
+        "id": "b72b65f4-aa2c-4e7d-8081-4f7f2640b0e9",
         "rpe": null,
         "load": null,
         "reps": null,
@@ -284,24 +292,26 @@
         "pace_seconds": null,
         "time_seconds": 2760,
         "benchmark_name": null,
-        "workout_item_id": "8f0e29be-4c60-47a2-890e-a68dc927d694"
+        "workout_item_id": "58af2639-2349-40f2-b7ee-177e1d706cd6"
       }
     ],
     "coach_feedback": []
   },
   {
-    "id": "9dd6137a-d281-4460-ad97-93d1bd5e56f8",
-    "workout_id": "c63e1c9a-08d8-4dde-ac91-73c184143cf5",
-    "enrollment_id": "b7ff9685-f5e8-4a54-b183-f0bf425e1b64",
-    "performed_on": "2026-11-03",
+    "id": "d39c14eb-6e72-42ff-81d3-f0c0dfe5f750",
+    "workout_id": "e5ca172c-16c6-4fda-a140-5f77b7c1a379",
+    "enrollment_id": "b94b834c-5daa-43d1-ac08-cdde79d0e8e4",
+    "performed_on": "2026-12-18",
     "notes": null,
     "rpe": 7.5,
+    "tier": null,
+    "duration_seconds": null,
     "workouts": {
       "title": "W1 D3 — Run"
     },
     "workout_log_entries": [
       {
-        "id": "ec39615b-80cb-4a53-b788-02c5c735f823",
+        "id": "35cc4805-5366-40af-b5c4-53d5790bcfbc",
         "rpe": null,
         "load": null,
         "reps": null,
@@ -313,28 +323,30 @@
         "pace_unit": null,
         "set_index": 1,
         "distance_m": 7200,
-        "exercise_id": "c1c1fbf2-9329-4601-bd52-b4fb85bcce89",
+        "exercise_id": "c6429572-7b48-4a10-914b-19aef4fb3525",
         "pace_seconds": null,
         "time_seconds": 2520,
         "benchmark_name": null,
-        "workout_item_id": "9771d3cc-e06c-4fb6-b2d0-03727e356dae"
+        "workout_item_id": "70c0cd88-a309-4911-85b3-2675c5c8c1fb"
       }
     ],
     "coach_feedback": []
   },
   {
-    "id": "e7befde1-7590-47dc-9006-607ba1e31504",
-    "workout_id": "1721e33c-206d-4df0-b945-99962d11f88b",
-    "enrollment_id": "b7ff9685-f5e8-4a54-b183-f0bf425e1b64",
-    "performed_on": "2026-11-02",
+    "id": "d12848a9-c9d1-4b5f-96a6-a286911cfb4e",
+    "workout_id": "e0ced6be-788b-41e6-bb87-f5b10acd2b69",
+    "enrollment_id": "b94b834c-5daa-43d1-ac08-cdde79d0e8e4",
+    "performed_on": "2026-12-17",
     "notes": null,
     "rpe": 7,
+    "tier": null,
+    "duration_seconds": null,
     "workouts": {
       "title": "W1 D2 — Strength"
     },
     "workout_log_entries": [
       {
-        "id": "4431aef1-bb5b-4da5-ae83-c874fd47ecae",
+        "id": "f098b069-dec8-4396-a218-4a3531d9bef7",
         "rpe": null,
         "load": 275,
         "reps": 5,
@@ -346,14 +358,14 @@
         "pace_unit": null,
         "set_index": 1,
         "distance_m": null,
-        "exercise_id": "40362fd3-c38f-4a95-a5a1-8a76e937a73d",
+        "exercise_id": "e9a9184a-2561-4909-865a-2afbc9c0a2ab",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "79b3fcd0-aab9-4673-8624-5c131e8288b8"
+        "workout_item_id": "e298dd6d-c77c-4b0d-aced-03e93cf30988"
       },
       {
-        "id": "a24f6af7-c77f-4b66-8594-50222af211fa",
+        "id": "5b138b1f-7be3-46f0-ada7-4dd38ae20f71",
         "rpe": null,
         "load": null,
         "reps": 5,
@@ -365,28 +377,30 @@
         "pace_unit": null,
         "set_index": 1,
         "distance_m": null,
-        "exercise_id": "554872d5-9201-4dae-a1b5-3eb464d8003d",
+        "exercise_id": "acc5b76e-03ff-4b1e-b989-2676d27d8d40",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "d6e10d41-a87b-4427-94f6-5cd960aa3bb1"
+        "workout_item_id": "47b7081b-ed63-4747-adf5-df489262f725"
       }
     ],
     "coach_feedback": []
   },
   {
-    "id": "98733701-6bf0-4a68-9b7e-deaff3b21963",
-    "workout_id": "fc8c063d-edc8-45ed-9eb0-6810b1b29680",
-    "enrollment_id": "b7ff9685-f5e8-4a54-b183-f0bf425e1b64",
-    "performed_on": "2026-11-01",
+    "id": "5f7df4b1-ca75-4755-97f7-d50f371a2457",
+    "workout_id": "6b0b5202-c03c-4508-8610-6a39df8d947c",
+    "enrollment_id": "b94b834c-5daa-43d1-ac08-cdde79d0e8e4",
+    "performed_on": "2026-12-16",
     "notes": null,
     "rpe": 6.5,
+    "tier": null,
+    "duration_seconds": null,
     "workouts": {
       "title": "W1 D1 — Ruck"
     },
     "workout_log_entries": [
       {
-        "id": "ee65e61b-a382-459d-aa1f-bed33c7adbf8",
+        "id": "91d496b6-72f1-4e5e-ad48-7610a7a83b53",
         "rpe": null,
         "load": 32,
         "reps": null,
@@ -398,28 +412,30 @@
         "pace_unit": null,
         "set_index": 1,
         "distance_m": 5600,
-        "exercise_id": "5e61cc5a-02d0-445b-9cab-dcecd7ead02d",
+        "exercise_id": "4b6ec030-5757-4eae-a9c1-0e3a55c10f7d",
         "pace_seconds": null,
         "time_seconds": 2040,
         "benchmark_name": null,
-        "workout_item_id": "5d0dc2b0-b4e3-4d1a-ac95-4dd0b41476e4"
+        "workout_item_id": "8a693023-f986-40bf-87f9-0e258b1e7197"
       }
     ],
     "coach_feedback": []
   },
   {
-    "id": "44be40d5-099a-4163-9e50-79824654ffce",
-    "workout_id": "9424baa9-064a-4403-9f26-93a3588e29ee",
+    "id": "91adbde1-48ab-4aad-a3c2-94c3ef9aee75",
+    "workout_id": "72a35a6d-78d3-4760-94a7-c4df33fd8ab5",
     "enrollment_id": null,
-    "performed_on": "2026-11-01",
+    "performed_on": "2026-12-16",
     "notes": "Felt solid.",
     "rpe": 7.5,
+    "tier": null,
+    "duration_seconds": null,
     "workouts": {
       "title": "Squat Day"
     },
     "workout_log_entries": [
       {
-        "id": "6435502c-8128-4085-8cf0-9ceee6e6a513",
+        "id": "f1a5aeca-32dd-46ec-a963-c8e049dd2196",
         "rpe": null,
         "load": 215,
         "reps": 5,
@@ -431,14 +447,14 @@
         "pace_unit": null,
         "set_index": 1,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "cb0dc850-ea7e-454f-ac79-bfc8d14f1c3a"
+        "workout_item_id": "04dfa894-8ad4-4467-b508-e062adfb7797"
       },
       {
-        "id": "754b5e74-e000-48de-b9d6-4032f417d0de",
+        "id": "44c9f817-a36d-4087-9360-55f03453c169",
         "rpe": null,
         "load": 215,
         "reps": 5,
@@ -450,14 +466,14 @@
         "pace_unit": null,
         "set_index": 2,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "cb0dc850-ea7e-454f-ac79-bfc8d14f1c3a"
+        "workout_item_id": "04dfa894-8ad4-4467-b508-e062adfb7797"
       },
       {
-        "id": "1af5dc50-806d-461d-9c20-e33d5bff0308",
+        "id": "846bbb31-e4d8-4ac3-80ba-3d30dd9c099e",
         "rpe": null,
         "load": 215,
         "reps": 5,
@@ -469,14 +485,14 @@
         "pace_unit": null,
         "set_index": 3,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "cb0dc850-ea7e-454f-ac79-bfc8d14f1c3a"
+        "workout_item_id": "04dfa894-8ad4-4467-b508-e062adfb7797"
       },
       {
-        "id": "a62e2e52-de0d-4ecb-b906-12b7542bb785",
+        "id": "2a908494-d854-482e-86e1-d2c89d1ac82b",
         "rpe": null,
         "load": 215,
         "reps": 5,
@@ -488,14 +504,14 @@
         "pace_unit": null,
         "set_index": 4,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "cb0dc850-ea7e-454f-ac79-bfc8d14f1c3a"
+        "workout_item_id": "04dfa894-8ad4-4467-b508-e062adfb7797"
       },
       {
-        "id": "4e7bd4ba-2b12-4073-add3-d406c38e81dc",
+        "id": "1cbd4947-0cd8-4e0e-bc7e-b3143baeff80",
         "rpe": null,
         "load": 215,
         "reps": 5,
@@ -507,28 +523,30 @@
         "pace_unit": null,
         "set_index": 5,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "cb0dc850-ea7e-454f-ac79-bfc8d14f1c3a"
+        "workout_item_id": "04dfa894-8ad4-4467-b508-e062adfb7797"
       }
     ],
     "coach_feedback": []
   },
   {
-    "id": "43a9f5c3-2e07-43f9-9c4c-c2165fd9f1bf",
-    "workout_id": "9a831ae0-33fc-4df4-bb19-09e08fa6ab56",
+    "id": "441b8bdb-5d77-4459-8704-6eb8ea189023",
+    "workout_id": "08cd0de8-3e8d-46c2-b4e2-a27bbbdb7108",
     "enrollment_id": null,
-    "performed_on": "2026-10-29",
+    "performed_on": "2026-12-13",
     "notes": "Felt solid.",
     "rpe": 7.5,
+    "tier": null,
+    "duration_seconds": null,
     "workouts": {
       "title": "Squat Day"
     },
     "workout_log_entries": [
       {
-        "id": "e8af6373-6658-4aa2-9cba-4d09aa5f70b7",
+        "id": "3d13d6c0-dcbd-4361-8efe-c4110f09ec4a",
         "rpe": null,
         "load": 205,
         "reps": 5,
@@ -540,14 +558,14 @@
         "pace_unit": null,
         "set_index": 1,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "6b127ca8-f28e-485b-bbb9-9f3e7f130d24"
+        "workout_item_id": "88145063-2e28-43bd-aa76-628e93bdcac1"
       },
       {
-        "id": "c3d656b6-db02-46a2-89ca-a084f1328f0e",
+        "id": "d0a6dad5-a153-4146-b0c6-60c925f88e15",
         "rpe": null,
         "load": 205,
         "reps": 5,
@@ -559,14 +577,14 @@
         "pace_unit": null,
         "set_index": 2,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "6b127ca8-f28e-485b-bbb9-9f3e7f130d24"
+        "workout_item_id": "88145063-2e28-43bd-aa76-628e93bdcac1"
       },
       {
-        "id": "9d1464e2-0281-4616-9f07-cd327579a0b1",
+        "id": "e2e88348-3d01-45c5-95d3-24f9672e3546",
         "rpe": null,
         "load": 205,
         "reps": 5,
@@ -578,14 +596,14 @@
         "pace_unit": null,
         "set_index": 3,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "6b127ca8-f28e-485b-bbb9-9f3e7f130d24"
+        "workout_item_id": "88145063-2e28-43bd-aa76-628e93bdcac1"
       },
       {
-        "id": "66ee4b07-8d93-4662-a0cf-4344a2a33ed1",
+        "id": "85c67cb2-999b-4a3b-99c3-4773c9bd0696",
         "rpe": null,
         "load": 205,
         "reps": 5,
@@ -597,14 +615,14 @@
         "pace_unit": null,
         "set_index": 4,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "6b127ca8-f28e-485b-bbb9-9f3e7f130d24"
+        "workout_item_id": "88145063-2e28-43bd-aa76-628e93bdcac1"
       },
       {
-        "id": "fe6f5f78-ae7e-456b-9251-8d34e29e3226",
+        "id": "afc630d7-6dd3-429c-8776-aea9dd2792fe",
         "rpe": null,
         "load": 205,
         "reps": 5,
@@ -616,28 +634,30 @@
         "pace_unit": null,
         "set_index": 5,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "6b127ca8-f28e-485b-bbb9-9f3e7f130d24"
+        "workout_item_id": "88145063-2e28-43bd-aa76-628e93bdcac1"
       }
     ],
     "coach_feedback": []
   },
   {
-    "id": "da218a4c-3011-4f87-83be-0f2574fef3b9",
-    "workout_id": "dbcb64a7-be48-4b4f-92fd-4e5dd9b7a14a",
+    "id": "fa485a13-64fa-4113-96c2-989830e6c6bd",
+    "workout_id": "44928362-21f5-49a2-98da-f1366129ad64",
     "enrollment_id": null,
-    "performed_on": "2026-10-26",
+    "performed_on": "2026-12-10",
     "notes": "Felt solid.",
     "rpe": 7.5,
+    "tier": null,
+    "duration_seconds": null,
     "workouts": {
       "title": "Squat Day"
     },
     "workout_log_entries": [
       {
-        "id": "f471b0b4-c06f-4314-836d-2b4e368d291e",
+        "id": "2f0190a8-c258-4fc8-bded-f82825b8756b",
         "rpe": null,
         "load": 195,
         "reps": 5,
@@ -649,14 +669,14 @@
         "pace_unit": null,
         "set_index": 1,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "890fa0e4-4b3e-47f4-ba0a-102fd04175b6"
+        "workout_item_id": "484ebdb5-ae3e-4e5c-b572-d07600f29af3"
       },
       {
-        "id": "5679bdc6-dd46-4700-86b4-b1f21fc2d430",
+        "id": "1de32788-ecd3-4db8-b7d2-03a71fd3c30d",
         "rpe": null,
         "load": 195,
         "reps": 5,
@@ -668,14 +688,14 @@
         "pace_unit": null,
         "set_index": 2,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "890fa0e4-4b3e-47f4-ba0a-102fd04175b6"
+        "workout_item_id": "484ebdb5-ae3e-4e5c-b572-d07600f29af3"
       },
       {
-        "id": "0cec3ab3-a90b-426f-866b-165d211ecfe9",
+        "id": "703f0237-a57e-4664-8b33-640c37309d40",
         "rpe": null,
         "load": 195,
         "reps": 5,
@@ -687,14 +707,14 @@
         "pace_unit": null,
         "set_index": 3,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "890fa0e4-4b3e-47f4-ba0a-102fd04175b6"
+        "workout_item_id": "484ebdb5-ae3e-4e5c-b572-d07600f29af3"
       },
       {
-        "id": "c3b6dfa4-3b69-48b4-8204-0573e6f91062",
+        "id": "e9b886ff-f13f-4554-b146-b7aa2c9d5e23",
         "rpe": null,
         "load": 195,
         "reps": 5,
@@ -706,14 +726,14 @@
         "pace_unit": null,
         "set_index": 4,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "890fa0e4-4b3e-47f4-ba0a-102fd04175b6"
+        "workout_item_id": "484ebdb5-ae3e-4e5c-b572-d07600f29af3"
       },
       {
-        "id": "b12b3001-83d6-4736-8601-7e7b6f72d1e7",
+        "id": "79951593-08f1-466b-9f9c-3e5c5499eb6d",
         "rpe": null,
         "load": 195,
         "reps": 5,
@@ -725,28 +745,30 @@
         "pace_unit": null,
         "set_index": 5,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "890fa0e4-4b3e-47f4-ba0a-102fd04175b6"
+        "workout_item_id": "484ebdb5-ae3e-4e5c-b572-d07600f29af3"
       }
     ],
     "coach_feedback": []
   },
   {
-    "id": "876e9db4-f571-4197-aac6-8a3ee21f8517",
-    "workout_id": "a74524d6-e62d-441d-979c-d73d241058ec",
+    "id": "b9d2a7d6-d100-41da-9997-593b04938f09",
+    "workout_id": "942aebf3-3cb4-434d-bf9c-9722fa668e9b",
     "enrollment_id": null,
-    "performed_on": "2026-10-23",
+    "performed_on": "2026-12-07",
     "notes": "Felt solid.",
     "rpe": 7.5,
+    "tier": null,
+    "duration_seconds": null,
     "workouts": {
       "title": "Squat Day"
     },
     "workout_log_entries": [
       {
-        "id": "c77749bc-d194-438a-98a3-9643991e5117",
+        "id": "f0de00bf-0cc6-4707-804e-a70151480f08",
         "rpe": null,
         "load": 185,
         "reps": 5,
@@ -758,14 +780,14 @@
         "pace_unit": null,
         "set_index": 1,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "45c29d54-2b74-4598-9e1e-4ccb8ceb09b0"
+        "workout_item_id": "e2fefd5d-3a8b-4556-b006-7c902ca24015"
       },
       {
-        "id": "7de4a7dd-a383-4d39-9d25-2cb93fcec178",
+        "id": "5e45f244-9b29-432a-b452-793b2e711afe",
         "rpe": null,
         "load": 185,
         "reps": 5,
@@ -777,14 +799,14 @@
         "pace_unit": null,
         "set_index": 2,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "45c29d54-2b74-4598-9e1e-4ccb8ceb09b0"
+        "workout_item_id": "e2fefd5d-3a8b-4556-b006-7c902ca24015"
       },
       {
-        "id": "b0fc0fb4-7038-48a9-b369-389d0f111a0b",
+        "id": "873d3cd2-0a76-4b1a-a9a6-156981c986d4",
         "rpe": null,
         "load": 185,
         "reps": 5,
@@ -796,14 +818,14 @@
         "pace_unit": null,
         "set_index": 3,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "45c29d54-2b74-4598-9e1e-4ccb8ceb09b0"
+        "workout_item_id": "e2fefd5d-3a8b-4556-b006-7c902ca24015"
       },
       {
-        "id": "399aad78-0c43-4994-94d7-a5ef82e5e8e2",
+        "id": "c1f43c51-486c-4dc9-932f-0dfbc44a6633",
         "rpe": null,
         "load": 185,
         "reps": 5,
@@ -815,14 +837,14 @@
         "pace_unit": null,
         "set_index": 4,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "45c29d54-2b74-4598-9e1e-4ccb8ceb09b0"
+        "workout_item_id": "e2fefd5d-3a8b-4556-b006-7c902ca24015"
       },
       {
-        "id": "bd31726e-6740-41a2-b46c-aefe786b2ba6",
+        "id": "f6ced1a4-45cb-466a-abd4-81597303f8e7",
         "rpe": null,
         "load": 185,
         "reps": 5,
@@ -834,11 +856,11 @@
         "pace_unit": null,
         "set_index": 5,
         "distance_m": null,
-        "exercise_id": "e3c649fd-bb50-4871-9dc7-e3d532ddb161",
+        "exercise_id": "e7d4263a-8ac9-4500-84bf-65781388e876",
         "pace_seconds": null,
         "time_seconds": null,
         "benchmark_name": null,
-        "workout_item_id": "45c29d54-2b74-4598-9e1e-4ccb8ceb09b0"
+        "workout_item_id": "e2fefd5d-3a8b-4556-b006-7c902ca24015"
       }
     ],
     "coach_feedback": []

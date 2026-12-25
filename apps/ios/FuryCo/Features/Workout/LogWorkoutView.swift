@@ -11,6 +11,10 @@ struct LogWorkoutView: View {
     let existing: WorkoutLog?
     let last: [UUID: LastPerformance]
     let route: WorkoutRoute
+    /// The Rx/Scaled choice made on the workout page, for a new log.
+    var tier: WorkoutTier?
+    /// Set when this is the last step of a live workout: goes back to it.
+    var onBack: (() -> Void)?
     let onSaved: () -> Void
 
     @State private var draft: LogDraft?
@@ -33,10 +37,14 @@ struct LogWorkoutView: View {
     private var form: some View {
         VStack(spacing: 0) {
             HStack {
-                GlassIconButton(systemName: "xmark", label: "Close") { dismiss() }
+                if let onBack {
+                    GlassIconButton(systemName: "chevron.left", label: "Back to workout", action: onBack)
+                } else {
+                    GlassIconButton(systemName: "xmark", label: "Close") { dismiss() }
+                }
                 Spacer()
                 VStack(spacing: 1) {
-                    Text("Log results").font(.headline)
+                    Text(onBack == nil ? "Log results" : "Check your results").font(.headline)
                     Text(workout.title).font(.caption).foregroundStyle(FC.label2).lineLimit(1)
                 }
                 Spacer()
@@ -49,7 +57,7 @@ struct LogWorkoutView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    if restored {
+                    if restored && onBack == nil {
                         Label("Picked up where you left off.", systemImage: "arrow.uturn.backward.circle").font(.footnote).foregroundStyle(FC.label2)
                     }
                     if let draft {
@@ -81,20 +89,9 @@ struct LogWorkoutView: View {
     // MARK: Setup
 
     private func prepare() {
-        guard draft == nil else { return }
-        guard let ownerID = model.backend.currentUserID else { return }
-        let key = LogDraft.key(ownerID: ownerID, workoutId: workout.id, enrollmentId: route.enrollmentID)
-        if let saved = model.drafts.load(key: key), saved.hasContent {
-            draft = saved
-            restored = true
-        } else if let existing {
-            draft = LogForm.draft(from: existing, ownerID: ownerID, workout: workout, loadUnit: model.loadUnit)
-        } else {
-            // Gym workouts are logged on their own date; program sessions on the day they were done.
-            let today = model.today
-            let performedOn = route.enrollmentID == nil ? min(route.date, today) : today
-            draft = LogForm.newDraft(for: workout, ownerID: ownerID, enrollmentId: route.enrollmentID, performedOn: performedOn, loadUnit: model.loadUnit)
-        }
+        guard draft == nil, let start = model.draft(for: workout, existing: existing, route: route, tier: tier) else { return }
+        draft = start.draft
+        restored = start.restored
     }
 
     private func setBinding(_ itemID: UUID, _ index: Int) -> Binding<SetDraft> {
@@ -171,27 +168,7 @@ struct LogWorkoutView: View {
                 }
             } else {
                 let entry = setBinding(item.id, 0)
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], alignment: .leading, spacing: 10) {
-                    if metrics.contains(.load) { LabeledCell(label: "Load", text: entry.load, unit: unit.rawValue, placeholder: "0", keyboard: .decimalPad) }
-                    if metrics.contains(.sets) { LabeledCell(label: "Sets", text: entry.sets, unit: nil, placeholder: "0", keyboard: .numberPad) }
-                    if metrics.contains(.reps) { LabeledCell(label: "Reps", text: entry.reps, unit: nil, placeholder: "0", keyboard: .numberPad) }
-                    if metrics.contains(.time) { LabeledCell(label: "Time", text: entry.time, unit: "min", placeholder: "mm:ss", keyboard: .numbersAndPunctuation) }
-                    if metrics.contains(.distance) { LabeledCell(label: "Distance", text: entry.distance, unit: entry.wrappedValue.distanceUnit.rawValue, placeholder: "0", keyboard: .decimalPad) }
-                    if metrics.contains(.pace) { LabeledCell(label: "Pace / \(entry.wrappedValue.paceUnit)", text: entry.pace, unit: nil, placeholder: "mm:ss", keyboard: .numbersAndPunctuation) }
-                }
-                if metrics.contains(.distance) {
-                    Picker("Distance unit", selection: entry.distanceUnit) {
-                        ForEach(DistanceUnit.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                }
-                if metrics.contains(.pace) {
-                    Picker("Pace per", selection: entry.paceUnit) {
-                        ForEach(["500m", "km", "mile"], id: \.self) { Text("per \($0)").tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                }
-                if metrics.contains(.splits) { splits(entry) }
+                ResultFields(metrics: metrics, unit: unit, entry: entry)
             }
 
             if metrics.contains(.rpe) {
@@ -208,23 +185,6 @@ struct LogWorkoutView: View {
         }
     }
 
-    private func splits(_ entry: Binding<SetDraft>) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Splits").font(.footnote.weight(.semibold)).foregroundStyle(FC.label2)
-            ForEach(entry.wrappedValue.splits.indices, id: \.self) { index in
-                LogCell(
-                    text: Binding(
-                        get: { entry.wrappedValue.splits.indices.contains(index) ? entry.wrappedValue.splits[index] : "" },
-                        set: { if entry.wrappedValue.splits.indices.contains(index) { entry.wrappedValue.splits[index] = $0 } }
-                    ),
-                    unit: "#\(index + 1)", keyboard: .numbersAndPunctuation, label: "Split \(index + 1)", placeholder: "mm:ss"
-                )
-            }
-            Button { entry.wrappedValue.splits.append("") } label: { Label("Add split", systemImage: "plus") }
-                .buttonStyle(.fc(.gray, size: .small, fullWidth: false))
-        }
-    }
-
     private var sessionCard: some View {
         FCard {
             Text("Session").font(.headline)
@@ -235,6 +195,22 @@ struct LogWorkoutView: View {
                     ForEach(LoadUnit.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
+            }
+            if workout.hasScaling || draft?.tier != nil {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("How you did it").font(.footnote.weight(.semibold)).foregroundStyle(FC.label2)
+                    PillSegmented(options: ["Rx", "Scaled"], selection: Binding(
+                        get: { draft?.tier == .rx ? 0 : draft?.tier == .scaled ? 1 : -1 },
+                        set: { draft?.tier = $0 == 0 ? .rx : .scaled }
+                    ))
+                }
+            }
+            if let seconds = draft?.durationSeconds {
+                HStack {
+                    Text("Session length")
+                    Spacer()
+                    Text(SessionLength.label(seconds)).foregroundStyle(FC.label2)
+                }
             }
             RPEPicker(title: "Overall RPE", value: Binding(get: { draft?.rpe ?? "" }, set: { draft?.rpe = $0 }))
             TextField("Notes for you and your coach", text: Binding(get: { draft?.notes ?? "" }, set: { draft?.notes = $0 }), axis: .vertical)
@@ -273,6 +249,8 @@ struct LogWorkoutView: View {
         do {
             let saved = try await model.backend.submitLog(workoutID: workout.id, enrollmentID: route.enrollmentID, performedOn: draft.performedOn, submission: submission)
             model.drafts.delete(key: draft.key)
+            if draft.live != nil { WorkoutAlerts.endAll() }
+            if saved.prs.isEmpty { Haptics.success() } else { Haptics.strong() }
             onSaved()
             let logs = (try? await model.backend.recentLogs(limit: 60)) ?? []
             completed = CompletedWorkout(
@@ -282,6 +260,57 @@ struct LogWorkoutView: View {
         } catch {
             // The draft stays on the device, so nothing typed is lost.
             self.error = "\(Backend.message(for: error)) Your entries are saved on this phone."
+        }
+    }
+}
+
+/// The boxes for a block that is recorded once: a time, a distance, a score. Shared by the form and
+/// the live workout.
+struct ResultFields: View {
+    let metrics: [Metric]
+    let unit: LoadUnit
+    @Binding var entry: SetDraft
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], alignment: .leading, spacing: 10) {
+                if metrics.contains(.load) { LabeledCell(label: "Load", text: $entry.load, unit: unit.rawValue, placeholder: "0", keyboard: .decimalPad) }
+                if metrics.contains(.sets) { LabeledCell(label: "Sets", text: $entry.sets, unit: nil, placeholder: "0", keyboard: .numberPad) }
+                if metrics.contains(.reps) { LabeledCell(label: "Reps", text: $entry.reps, unit: nil, placeholder: "0", keyboard: .numberPad) }
+                if metrics.contains(.time) { LabeledCell(label: "Time", text: $entry.time, unit: "min", placeholder: "mm:ss", keyboard: .numbersAndPunctuation) }
+                if metrics.contains(.distance) { LabeledCell(label: "Distance", text: $entry.distance, unit: entry.distanceUnit.rawValue, placeholder: "0", keyboard: .decimalPad) }
+                if metrics.contains(.pace) { LabeledCell(label: "Pace / \(entry.paceUnit)", text: $entry.pace, unit: nil, placeholder: "mm:ss", keyboard: .numbersAndPunctuation) }
+            }
+            if metrics.contains(.distance) {
+                Picker("Distance unit", selection: $entry.distanceUnit) {
+                    ForEach(DistanceUnit.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+            }
+            if metrics.contains(.pace) {
+                Picker("Pace per", selection: $entry.paceUnit) {
+                    ForEach(["500m", "km", "mile"], id: \.self) { Text("per \($0)").tag($0) }
+                }
+                .pickerStyle(.segmented)
+            }
+            if metrics.contains(.splits) { splits }
+        }
+    }
+
+    private var splits: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Splits").font(.footnote.weight(.semibold)).foregroundStyle(FC.label2)
+            ForEach(entry.splits.indices, id: \.self) { index in
+                LogCell(
+                    text: Binding(
+                        get: { entry.splits.indices.contains(index) ? entry.splits[index] : "" },
+                        set: { if entry.splits.indices.contains(index) { entry.splits[index] = $0 } }
+                    ),
+                    unit: "#\(index + 1)", keyboard: .numbersAndPunctuation, label: "Split \(index + 1)", placeholder: "mm:ss"
+                )
+            }
+            Button { entry.splits.append("") } label: { Label("Add split", systemImage: "plus") }
+                .buttonStyle(.fc(.gray, size: .small, fullWidth: false))
         }
     }
 }
@@ -380,10 +409,40 @@ struct CompletedWorkout: Identifiable {
     var headlinePR: LogResult.PR? { result.prs.first }
 }
 
+enum SessionLength {
+    static func label(_ seconds: Int) -> String { "\(max(1, Int((Double(seconds) / 60).rounded()))) min" }
+}
+
+extension Workout {
+    var hasScaling: Bool { items.contains { !($0.scaling ?? "").isEmpty } }
+}
+
+extension AppModel {
+    /// What the athlete was typing for this workout, else their saved log, else an empty one.
+    func draft(for workout: Workout, existing: WorkoutLog?, route: WorkoutRoute, tier: WorkoutTier?) -> (draft: LogDraft, restored: Bool)? {
+        guard let ownerID = backend.currentUserID else { return nil }
+        let key = LogDraft.key(ownerID: ownerID, workoutId: workout.id, enrollmentId: route.enrollmentID)
+        if let saved = drafts.load(key: key), saved.hasContent {
+            var restored = saved
+            if existing == nil, restored.tier == nil { restored.tier = tier }
+            return (restored, true)
+        }
+        if let existing { return (LogForm.draft(from: existing, ownerID: ownerID, workout: workout, loadUnit: loadUnit), false) }
+        // Gym workouts are logged on their own date; program sessions on the day they were done.
+        let performedOn = route.enrollmentID == nil ? min(route.date, today) : today
+        var draft = LogForm.newDraft(for: workout, ownerID: ownerID, enrollmentId: route.enrollmentID, performedOn: performedOn, loadUnit: loadUnit)
+        draft.tier = tier
+        return (draft, false)
+    }
+}
+
 struct WorkoutCompleteView: View {
     let result: CompletedWorkout
     let done: () -> Void
     let viewProgress: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Numbers roll up from zero once the screen is showing.
+    @State private var revealed = false
 
     var body: some View {
         let pr = result.headlinePR
@@ -398,6 +457,7 @@ struct WorkoutCompleteView: View {
                     .foregroundStyle(pr == nil ? FC.green : FC.yellow)
                     .frame(width: 88, height: 88)
                     .background((pr == nil ? FC.green : FC.yellow).opacity(0.2), in: Circle())
+                    .scaleEffect(revealed || reduceMotion ? 1 : 0.4)
                     .padding(.top, 12)
                 Eyebrow(text: pr == nil ? "Workout complete" : result.result.prs.count == 1 ? "New personal record" : "\(result.result.prs.count) new personal records", color: pr == nil ? FC.green : FC.yellow)
 
@@ -408,8 +468,9 @@ struct WorkoutCompleteView: View {
                     Text(result.title).font(.title.bold()).multilineTextAlignment(.center)
                 }
 
-                HStack(spacing: 10) {
-                    if result.volume > 0 { tile("Volume", Format.number(result.volume.rounded()), result.unit.rawValue) }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 10)], spacing: 10) {
+                    if let seconds = result.submission.durationSeconds { tile("Session", String(shown(Double(max(1, seconds / 60)))), "min") }
+                    if result.volume > 0 { tile("Volume", String(shown(result.volume)), result.unit.rawValue) }
                     if let time = result.time { tile("Time", Format.duration(time), "min") }
                     if let rpe = result.averageRPE { tile("RPE", Format.number((rpe * 10).rounded() / 10), "avg") }
                 }
@@ -434,14 +495,18 @@ struct WorkoutCompleteView: View {
             }
             .ignoresSafeArea()
         )
+        .overlay { if pr != nil && !reduceMotion { ConfettiBurst().allowsHitTesting(false).ignoresSafeArea() } }
+        .onAppear { withAnimation(reduceMotion ? nil : .spring(duration: 0.9, bounce: 0.3)) { revealed = true } }
     }
+
+    private func shown(_ value: Double) -> Int { revealed || reduceMotion ? Int(value.rounded()) : 0 }
 
     @ViewBuilder private func headline(_ pr: LogResult.PR) -> some View {
         if let time = pr.timeSeconds {
             Text(Format.duration(time)).font(FC.metric(56))
         } else if let kg = pr.loadKg {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(Format.number(TrainingMath.displayLoad(kilograms: kg, unit: result.unit))).font(FC.metric(56))
+                Text(revealed || reduceMotion ? Format.number(TrainingMath.displayLoad(kilograms: kg, unit: result.unit)) : "0").font(FC.metric(56)).contentTransition(.numericText())
                 Text("\(result.unit.rawValue)\(pr.reps.map { " × \($0)" } ?? "")").font(.title2.weight(.semibold)).foregroundStyle(FC.label2)
             }
         } else if let reps = pr.reps {
@@ -452,11 +517,43 @@ struct WorkoutCompleteView: View {
     private func tile(_ label: String, _ value: String, _ unit: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label).font(.footnote).foregroundStyle(FC.label2)
-            Text(value).font(FC.metric(22))
+            Text(value).font(FC.metric(22)).contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.6)
             Text(unit).font(.footnote).foregroundStyle(FC.label2)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(FC.bg2, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+}
+
+/// A short burst of confetti for a personal record.
+private struct ConfettiBurst: View {
+    private struct Piece {
+        let angle: Double, speed: Double, spin: Double, size: CGFloat, color: Color
+    }
+
+    private static let length = 2.6
+    @State private var start = Date()
+    @State private var pieces: [Piece] = (0..<70).map { _ in
+        Piece(angle: .random(in: -.pi * 0.95 ... -.pi * 0.05), speed: .random(in: 260...620), spin: .random(in: -9...9),
+              size: .random(in: 6...11), color: [FC.yellow, FC.red, FC.orange, .white, FC.green].randomElement()!)
+    }
+
+    var body: some View {
+        TimelineView(.animation) { context in
+            Canvas { canvas, size in
+                let t = context.date.timeIntervalSince(start)
+                guard t < Self.length else { return }
+                canvas.opacity = min(1, (Self.length - t) * 1.5)
+                for piece in pieces {
+                    var layer = canvas
+                    layer.translateBy(x: size.width / 2 + cos(piece.angle) * piece.speed * t * 0.7,
+                                      y: 170 + sin(piece.angle) * piece.speed * t + 420 * t * t)
+                    layer.rotate(by: .radians(piece.spin * t))
+                    layer.fill(Path(CGRect(x: -piece.size / 2, y: -piece.size / 4, width: piece.size, height: piece.size / 2)), with: .color(piece.color))
+                }
+            }
+        }
+        .accessibilityHidden(true)
     }
 }

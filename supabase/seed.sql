@@ -145,13 +145,14 @@ begin
       v_coach)
     returning id into v_workout;
 
-    insert into public.workout_items (workout_id, position, section, title, exercise_id, prescription, scaling, metrics)
+    insert into public.workout_items (workout_id, position, section, title, exercise_id, prescription, scaling, metrics,
+      target_sets, target_reps, target_percent_low, target_percent_high, rest_seconds)
     values (v_workout, 1, 'Strength',
       case abs(d) % 3 when 0 then 'Back Squat' when 1 then 'Deadlift' else 'Strict Press' end,
       case abs(d) % 3 when 0 then v_squat when 1 then v_deadlift else v_press end,
-      '5 x 5 @ 75-80%', 'Reduce load to keep every rep the same speed.', '{load,reps,rpe}');
-    insert into public.workout_items (workout_id, position, section, title, exercise_id, prescription, metrics)
-    values (v_workout, 2, 'Accessory', 'Pull-up', v_pullup, '4 sets, max strict reps', '{reps,comments}');
+      '5 x 5 @ 75-80%', 'Reduce load to keep every rep the same speed.', '{load,reps,rpe}', 5, 5, 75, 80, 150);
+    insert into public.workout_items (workout_id, position, section, title, exercise_id, prescription, metrics, target_sets, rest_seconds)
+    values (v_workout, 2, 'Accessory', 'Pull-up', v_pullup, '4 sets, max strict reps', '{reps,comments}', 4, 90);
 
     insert into public.workouts (gym_id, track_id, title, description, scheduled_date, status, publish_at, created_by)
     values (v_gym, v_engine,
@@ -179,8 +180,8 @@ begin
   insert into public.workouts (gym_id, track_id, title, description, status, is_template, created_by)
   values (v_gym, v_engine, 'Benchmark: 2k Row', 'All-out 2,000m row for time.', 'draft', true, v_coach)
   returning id into v_workout;
-  insert into public.workout_items (workout_id, position, section, title, exercise_id, prescription, metrics, benchmark_name)
-  values (v_workout, 1, 'Test', '2k Row', v_row, '2,000m for time', '{benchmark,time,pace,rpe}', '2k Row');
+  insert into public.workout_items (workout_id, position, section, title, exercise_id, prescription, metrics, benchmark_name, timer_kind)
+  values (v_workout, 1, 'Test', '2k Row', v_row, '2,000m for time', '{benchmark,time,pace,rpe}', '2k Row', 'for_time');
 
   -- Online program: Selection Prep, 6 weeks x 5 days --------------------------------------------
   insert into public.programs (gym_id, track_id, name, slug, summary, description, duration_weeks, days_per_week, price_cents, status, unlock_mode, grace_days, position)
@@ -212,17 +213,21 @@ begin
           format('%s miles @ %s lb', case dy when 1 then 3 + wk else 5 + wk end, 30 + wk * 2),
           'Drop 10 lb if pace falls below 16:00 / mile.', '{load,distance,time,pace,rpe}');
       elsif dy = 2 then
-        insert into public.workout_items (workout_id, position, section, title, exercise_id, prescription, metrics)
-        values (v_workout, 1, 'Strength', 'Back Squat', v_squat, format('5 x %s', case when wk <= 3 then 5 else 3 end), '{load,reps,rpe}'),
-               (v_workout, 2, 'Strength', 'Deadlift', v_deadlift, '3 x 5', '{load,reps,rpe}'),
-               (v_workout, 3, 'Accessory', 'Pull-up', v_pullup, '5 sets, max strict reps', '{reps}');
+        insert into public.workout_items (workout_id, position, section, title, exercise_id, prescription, metrics, target_sets, target_reps, rest_seconds)
+        values (v_workout, 1, 'Strength', 'Back Squat', v_squat, format('5 x %s', case when wk <= 3 then 5 else 3 end), '{load,reps,rpe}', 5, case when wk <= 3 then 5 else 3 end, 150),
+               (v_workout, 2, 'Strength', 'Deadlift', v_deadlift, '3 x 5', '{load,reps,rpe}', 3, 5, 180),
+               (v_workout, 3, 'Accessory', 'Pull-up', v_pullup, '5 sets, max strict reps', '{reps}', 5, null, 90);
+        insert into public.workout_items (workout_id, position, section, title, prescription, scaling, metrics, timer_kind, timer_seconds, timer_rounds)
+        values (v_workout, 4, 'Core', 'EMOM 10', E'Odd minutes: 12 hollow rocks\nEven minutes: 30-second plank', null, '{rpe}', 'emom', 60, 10),
+               (v_workout, 5, 'Finisher', '8-Minute AMRAP', E'10 kettlebell swings\n10 box jumps\n10 push-ups',
+                'Step-ups for box jumps, push-ups from the knees.', '{reps}', 'amrap', 480, null);
       elsif dy = 3 then
         insert into public.workout_items (workout_id, position, section, title, exercise_id, prescription, metrics)
         values (v_workout, 1, 'Main', 'Run', v_run, format('%s miles easy', 2 + wk), '{distance,time,pace,rpe}');
       else
-        insert into public.workout_items (workout_id, position, section, title, prescription, metrics)
+        insert into public.workout_items (workout_id, position, section, title, prescription, metrics, timer_kind, timer_seconds)
         values (v_workout, 1, 'Main', 'Work Capacity Circuit',
-          E'5 rounds for time:\n400m run\n15 push-ups\n10 pull-ups\n20 air squats', '{time,rpe,comments}');
+          E'5 rounds for time:\n400m run\n15 push-ups\n10 pull-ups\n20 air squats', '{time,rpe,comments}', 'for_time', 1800);
       end if;
 
       insert into public.program_workouts (program_id, week, day, workout_id) values (v_program, wk, dy, v_workout);

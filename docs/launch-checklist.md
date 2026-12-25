@@ -91,7 +91,8 @@ its credits and existing expiry are unchanged by a renewal-cancellation request.
 ## 4. iOS app (Apple)
 
 1. Enrol the business in the Apple Developer Program (the account that will own the app listing).
-2. Register the bundle ID (default `com.furyco.athletics`) and create the app in App Store Connect.
+2. Register two bundle IDs, the app's (default `com.furyco.athletics`) and its lock screen
+   extension's (the same with `.widgets` on the end), and create the app in App Store Connect.
 3. Create an App Store Connect API key (App Manager role).
 4. On a Mac: fill in `apps/ios/Config/Config.xcconfig`, run `xcodegen`, and run the app on a
    device against the production backend. Walk every screen — this has not been done yet.

@@ -137,6 +137,16 @@ public struct WorkoutItem: Codable, Hashable, Sendable, Identifiable {
     public var videoUrl: String?
     public var metrics: [Metric]
     public var benchmarkName: String?
+    // The clock and targets for the live workout. All optional; see `WorkoutClock` and `LoadTarget`.
+    public var timerKind: String?
+    public var timerSeconds: Int?
+    public var timerRounds: Int?
+    public var timerRestSeconds: Int?
+    public var targetSets: Int?
+    public var targetReps: Int?
+    public var targetPercentLow: Double?
+    public var targetPercentHigh: Double?
+    public var restSeconds: Int?
 
     /// What the coach asked athletes to record, in a stable display order, without unknown values.
     public var recordedMetrics: [Metric] {
@@ -146,7 +156,9 @@ public struct WorkoutItem: Codable, Hashable, Sendable, Identifiable {
     public var isBenchmark: Bool { metrics.contains(.benchmark) }
 
     public init(id: UUID, position: Int = 1, section: String? = nil, title: String, exerciseId: UUID? = nil, prescription: String? = nil,
-                scaling: String? = nil, notes: String? = nil, videoUrl: String? = nil, metrics: [Metric], benchmarkName: String? = nil) {
+                scaling: String? = nil, notes: String? = nil, videoUrl: String? = nil, metrics: [Metric], benchmarkName: String? = nil,
+                timerKind: String? = nil, timerSeconds: Int? = nil, timerRounds: Int? = nil, timerRestSeconds: Int? = nil,
+                targetSets: Int? = nil, targetReps: Int? = nil, targetPercentLow: Double? = nil, targetPercentHigh: Double? = nil, restSeconds: Int? = nil) {
         self.id = id
         self.position = position
         self.section = section
@@ -158,6 +170,15 @@ public struct WorkoutItem: Codable, Hashable, Sendable, Identifiable {
         self.videoUrl = videoUrl
         self.metrics = metrics
         self.benchmarkName = benchmarkName
+        self.timerKind = timerKind
+        self.timerSeconds = timerSeconds
+        self.timerRounds = timerRounds
+        self.timerRestSeconds = timerRestSeconds
+        self.targetSets = targetSets
+        self.targetReps = targetReps
+        self.targetPercentLow = targetPercentLow
+        self.targetPercentHigh = targetPercentHigh
+        self.restSeconds = restSeconds
     }
 }
 
@@ -168,6 +189,15 @@ public struct Workout: Codable, Hashable, Sendable, Identifiable {
     public var coachNotes: String?
     public var scheduledDate: DayDate?
     public var workoutItems: [WorkoutItem]
+
+    public init(id: UUID, title: String, description: String? = nil, coachNotes: String? = nil, scheduledDate: DayDate? = nil, workoutItems: [WorkoutItem]) {
+        self.id = id
+        self.title = title
+        self.description = description
+        self.coachNotes = coachNotes
+        self.scheduledDate = scheduledDate
+        self.workoutItems = workoutItems
+    }
 
     public var items: [WorkoutItem] { workoutItems.sorted { ($0.position, $0.title) < ($1.position, $1.title) } }
 }
@@ -209,6 +239,8 @@ public struct WorkoutLog: Codable, Hashable, Sendable, Identifiable {
     public var performedOn: DayDate
     public var notes: String?
     public var rpe: Double?
+    public var tier: WorkoutTier?
+    public var durationSeconds: Int?
     public var workouts: WorkoutRef?
     public var workoutLogEntries: [LogEntry]
     public var coachFeedback: [CoachFeedback]
@@ -401,6 +433,13 @@ public struct LiftSample: Codable, Hashable, Sendable {
     public var loadKg: Double
     public var reps: Int?
     public var performedOn: DayDate
+
+    public init(exerciseId: UUID, loadKg: Double, reps: Int?, performedOn: DayDate) {
+        self.exerciseId = exerciseId
+        self.loadKg = loadKg
+        self.reps = reps
+        self.performedOn = performedOn
+    }
 }
 
 public struct Payment: Codable, Hashable, Sendable, Identifiable {

@@ -28,6 +28,18 @@ struct Backend: Sendable {
         return try JSONCoding.decoder().decode(T.self, from: response.data)
     }
 
+    /// The API returns at most 1,000 rows a request, so anything that must be complete reads page
+    /// after page. The query needs a fixed order.
+    private func everyRow<T: Decodable>(_ page: (_ from: Int, _ to: Int) -> PostgrestBuilder) async throws -> [T] {
+        let size = 1000
+        var rows: [T] = []
+        while true {
+            let next: [T] = try await fetch(page(rows.count, rows.count + size - 1))
+            rows += next
+            if next.count < size { return rows }
+        }
+    }
+
     private func run(_ builder: PostgrestBuilder) async throws {
         _ = try await execute(builder)
     }
@@ -148,7 +160,7 @@ struct Backend: Sendable {
     }
 
     private static let workoutColumns =
-        "id,title,description,coach_notes,scheduled_date,workout_items(id,position,section,title,exercise_id,prescription,scaling,notes,video_url,metrics,benchmark_name)"
+        "id,title,description,coach_notes,scheduled_date,workout_items(id,position,section,title,exercise_id,prescription,scaling,notes,video_url,metrics,benchmark_name,timer_kind,timer_seconds,timer_rounds,timer_rest_seconds,target_sets,target_reps,target_percent_low,target_percent_high,rest_seconds)"
 
     func workout(id: UUID) async throws -> Workout? {
         let rows: [Workout] = try await fetch(client.from("workouts").select(Backend.workoutColumns).eq("id", value: id))
@@ -156,7 +168,7 @@ struct Backend: Sendable {
     }
 
     private static let logColumns =
-        "id,workout_id,enrollment_id,performed_on,notes,rpe,workouts(title),workout_log_entries(id,workout_item_id,exercise_id,benchmark_name,set_index,load,load_unit,sets,reps,time_seconds,distance_m,pace_seconds,pace_unit,splits,rpe,comments,is_pr),coach_feedback(id,body,created_at)"
+        "id,workout_id,enrollment_id,performed_on,notes,rpe,tier,duration_seconds,workouts(title),workout_log_entries(id,workout_item_id,exercise_id,benchmark_name,set_index,load,load_unit,sets,reps,time_seconds,distance_m,pace_seconds,pace_unit,splits,rpe,comments,is_pr),coach_feedback(id,body,created_at)"
 
     func recentLogs(limit: Int = 30) async throws -> [WorkoutLog] {
         guard let userID = currentUserID else { return [] }
@@ -201,8 +213,11 @@ struct Backend: Sendable {
         let enrollment: UUID?
         let notes: String?
         let rpe: Double?
+        let tier: WorkoutTier?
+        let duration: Int?
 
         enum CodingKeys: String, CodingKey {
+            case tier = "p_tier", duration = "p_duration_seconds"
             case workout = "p_workout", performedOn = "p_performed_on", entries = "p_entries"
             case enrollment = "p_enrollment", notes = "p_notes", rpe = "p_rpe"
         }
@@ -211,7 +226,8 @@ struct Backend: Sendable {
     func submitLog(workoutID: UUID, enrollmentID: UUID?, performedOn: DayDate, submission: LogSubmission) async throws -> LogResult {
         let params = SubmitParams(
             workout: workoutID, performedOn: performedOn.description, entries: submission.entries,
-            enrollment: enrollmentID, notes: submission.notes, rpe: submission.rpe
+            enrollment: enrollmentID, notes: submission.notes, rpe: submission.rpe,
+            tier: submission.tier, duration: submission.durationSeconds
         )
         return try await fetch(client.rpc("submit_workout_log", params: params))
     }
@@ -362,27 +378,29 @@ struct Backend: Sendable {
 
     func liftSamples(exerciseID: UUID) async throws -> [LiftSample] {
         guard let userID = currentUserID else { return [] }
-        return try await fetch(
+        return try await everyRow { from, to in
             client.from("workout_log_entries")
                 .select("exercise_id,load_kg,reps,performed_on")
                 .eq("user_id", value: userID)
                 .eq("exercise_id", value: exerciseID)
                 .not("load_kg", operator: .is, value: "null")
-                .order("performed_on")
-        )
+                .order("performed_on").order("id")
+                .range(from: from, to: to)
+        }
     }
 
     /// Every loaded set the athlete has logged, for trends and the "last time" hint.
     func allLiftSamples() async throws -> [LiftSample] {
         guard let userID = currentUserID else { return [] }
-        return try await fetch(
+        return try await everyRow { from, to in
             client.from("workout_log_entries")
                 .select("exercise_id,load_kg,reps,performed_on")
                 .eq("user_id", value: userID)
                 .not("load_kg", operator: .is, value: "null")
                 .not("exercise_id", operator: .is, value: "null")
-                .order("performed_on")
-        )
+                .order("performed_on").order("id")
+                .range(from: from, to: to)
+        }
     }
 
     func payments() async throws -> [Payment] {

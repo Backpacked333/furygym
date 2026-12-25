@@ -342,6 +342,7 @@ struct ClassDetailView: View {
         do {
             let status = try await model.backend.book(sessionID: session.id)
             sheet = nil
+            Haptics.success()
             if status == .booked {
                 await Reminders.schedule(for: live, timeZone: model.timeZone)
                 if addToCalendar { await CalendarExport.add(live) }

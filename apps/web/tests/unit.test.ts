@@ -4,7 +4,7 @@ import { classTimer, clockOffset, screenStatus } from "@/lib/display";
 import { addDays, dateInZone, startOfWeek, zonedToUtc } from "@/lib/format";
 import { everyRow } from "@/lib/paging";
 import { buildCheckoutSession, validStartDate } from "@/lib/stripe/checkout";
-import { publishState, workoutSchema } from "@/lib/workouts";
+import { clockAndTargets, describeClockAndTargets, parseDuration, publishState, workoutSchema, type WorkoutItemInput } from "@/lib/workouts";
 
 describe("gym-time helpers", () => {
   it("rejects missing and ambiguous wall-clock times when scheduling", () => {
@@ -176,5 +176,37 @@ describe("reading every row of a capped query", () => {
     let n = 0;
     const page = async () => (n++ === 0 ? { data: Array.from({ length: 1000 }, (_, i) => i), error: null } : { data: null, error: { message: "timeout" } });
     await expect(everyRow(page)).rejects.toThrow("timeout");
+  });
+});
+
+describe("clocks and targets", () => {
+  const item = (fields: Partial<WorkoutItemInput>) => ({ title: "Block", metrics: [], ...fields });
+  const problem = (fields: Partial<WorkoutItemInput>) => workoutSchema.safeParse({ title: "X", publish: "draft", items: [item(fields)] }).error?.issues[0]?.message;
+
+  it("reads the ways a coach types a length of time", () => {
+    expect(["1:30", ":40", "90:00", " 0:05 "].map(parseDuration)).toEqual([90, 40, 5400, 5]);
+    expect(["", ":", "40", "1:75", "1:5", "abc", "-3", "1.5"].map(parseDuration)).toEqual(Array(8).fill(null));
+  });
+
+  it("says what a clock is missing before the database has to refuse it", () => {
+    expect(problem({ timer_kind: "amrap" })).toBe("Block: set how long the AMRAP clock runs.");
+    expect(problem({ timer_kind: "emom", timer_seconds: 60 })).toBe("Block: set how many rounds the EMOM clock runs.");
+    expect(problem({ target_percent_high: 80 })).toBe("Block: fill in the lower percentage too.");
+    expect(problem({ target_percent_low: 80, target_percent_high: 75 })).toBe("Block: the second percentage must be the higher one.");
+    expect(problem({ target_sets: 2.5 })).toBe("Target sets must be a whole number.");
+    expect(problem({ timer_kind: "for_time" })).toBeUndefined();
+  });
+
+  it("saves only the numbers the chosen clock uses", () => {
+    expect(clockAndTargets(item({ timer_kind: "amrap", timer_seconds: 600, timer_rounds: 5, timer_rest_seconds: 20 }))).toMatchObject({ timer_seconds: 600, timer_rounds: null, timer_rest_seconds: null });
+    expect(clockAndTargets(item({ timer_seconds: 600 }))).toMatchObject({ timer_kind: null, timer_seconds: null });
+    expect(clockAndTargets(item({ target_percent_low: 85 }))).toMatchObject({ target_percent_low: 85, target_percent_high: 85 });
+  });
+
+  it("describes a block in a few words", () => {
+    expect(describeClockAndTargets(item({ timer_kind: "intervals", timer_seconds: 40, timer_rest_seconds: 20, timer_rounds: 8 }))).toEqual(["Intervals · 8 × 0:40 / 0:20 rest"]);
+    expect(describeClockAndTargets(item({ timer_kind: "for_time", timer_seconds: 1200 }))).toEqual(["For Time · cap 20:00"]);
+    expect(describeClockAndTargets(item({ target_sets: 5, target_reps: 5, target_percent_low: 75, target_percent_high: 80, rest_seconds: 150 }))).toEqual(["5 × 5", "75–80%", "rest 2:30"]);
+    expect(describeClockAndTargets(item({}))).toEqual([]);
   });
 });
