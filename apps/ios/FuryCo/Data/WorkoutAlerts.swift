@@ -103,7 +103,8 @@ final class WorkoutAlerts {
         func name(_ index: Int) -> String { "\(BlockLetter.at(index)) · \(workout.items[index].title)" }
         let current = min(live.blockIndex, workout.items.count - 1)
         if let rest = live.rest {
-            return .init(block: name(current), label: "Rest", isRest: true, start: rest.startedAt, end: rest.endsAt)
+            let resting = workout.items.firstIndex { $0.id == rest.itemID } ?? current
+            return .init(block: name(resting), label: "Rest", isRest: true, start: rest.startedAt, end: rest.endsAt)
         }
         for (index, item) in workout.items.enumerated() {
             guard let clock = WorkoutClock(item: item), let run = live.clocks[item.id], !run.isStopped else { continue }

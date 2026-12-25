@@ -28,6 +28,8 @@ public struct LiveSession: Codable, Equatable, Sendable {
     public var finishedAt: Date?
 
     public struct Rest: Codable, Equatable, Sendable {
+        /// The block it belongs to: the athlete may look at another one meanwhile.
+        public var itemID: UUID
         public var startedAt: Date
         public var endsAt: Date
 
@@ -51,6 +53,7 @@ extension LogDraft {
     /// Begins a live workout, or picks up the one already under way. Blocks with a target number of
     /// sets get that many rows; the rows stay empty until each set is done.
     public mutating func startLive(workout: Workout, now: Date) {
+        let resuming = live != nil
         if live == nil { live = LiveSession(title: workout.title, startedAt: now) }
         // Going back to a finished workout: the time since then was not training.
         if let finishedAt = live?.finishedAt {
@@ -61,8 +64,11 @@ extension LogDraft {
         for item in workout.items where LogForm.allowsMultipleSets(item) {
             let wanted = min(max(item.targetSets ?? 1, 1), 50)
             var sets = items[item.id] ?? []
-            while sets.count < wanted { sets.append(SetDraft()) }
+            // On the way back in, sets the athlete removed stay removed.
+            if !resuming || sets.isEmpty { while sets.count < wanted { sets.append(SetDraft()) } }
             items[item.id] = sets
+            // Sets can also be removed while checking the results.
+            live?.completedSets[item.id]?.formIntersection(sets.indices)
         }
         // The coach may have removed blocks since the session was started.
         let block = min(live?.blockIndex ?? 0, max(workout.items.count - 1, 0))
@@ -117,7 +123,7 @@ extension LogDraft {
         // A clock already says when to work and when to rest.
         let clockRunning = live?.clocks[item.id].map { !$0.isStopped } ?? false
         if let seconds = item.restSeconds, seconds > 0, !allDone, !clockRunning {
-            live?.rest = LiveSession.Rest(startedAt: now, endsAt: now.addingTimeInterval(Double(seconds)))
+            live?.rest = LiveSession.Rest(itemID: item.id, startedAt: now, endsAt: now.addingTimeInterval(Double(seconds)))
         } else {
             live?.rest = nil
         }
@@ -144,6 +150,8 @@ extension LogDraft {
         guard let count = items[item.id]?.count, count > 1 else { return }
         items[item.id]?.removeLast()
         live?.completedSets[item.id]?.remove(count - 1)
+        // It may have been the set they were resting for.
+        if live?.rest?.itemID == item.id, isBlockDone(item) { live?.rest = nil }
         updatedAt = now
     }
 

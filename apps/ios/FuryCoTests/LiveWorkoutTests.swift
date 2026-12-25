@@ -100,6 +100,8 @@ final class LiveWorkoutTests: XCTestCase {
         XCTAssertTrue(rest.isRest)
         XCTAssertEqual(rest.block, "A · Back Squat")
         XCTAssertEqual(rest.end, live.rest?.endsAt)
+        live.show(1)
+        XCTAssertEqual(WorkoutAlerts.state(live.draft, workout: workout)?.block, "A · Back Squat", "the rest is still the squat's")
         live.skipRest()
         live.startClock(intervals)
         let clock = try XCTUnwrap(WorkoutAlerts.state(live.draft, workout: workout))

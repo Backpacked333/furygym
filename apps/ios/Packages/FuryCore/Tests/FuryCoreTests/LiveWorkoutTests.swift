@@ -223,6 +223,27 @@ final class LiveSessionTests: XCTestCase {
         XCTAssertEqual(draft.suggestedSet(for: item, index: 0, target: target(), last: last).load, "195")
     }
 
+    func testARemovedSetStaysRemovedAndEndsItsRest() {
+        var draft = started()
+        let suggestion = draft.suggestedSet(for: squat, index: 0, target: target(), last: nil)
+        draft.completeSet(squat, index: 0, suggestion: suggestion, now: at(60))
+        draft.completeSet(squat, index: 1, suggestion: suggestion, now: at(200))
+        XCTAssertEqual(draft.live?.rest?.itemID, squat.id)
+        draft.removeLastSet(squat, now: at(210))
+        XCTAssertNil(draft.live?.rest, "nothing left to rest for")
+        XCTAssertTrue(draft.isBlockDone(squat))
+
+        draft.startLive(workout: workout, now: at(600))
+        XCTAssertEqual(draft.items[squat.id]?.count, 2)
+        XCTAssertTrue(draft.isBlockDone(squat))
+
+        // Removed while checking the results, then added again: a new set is not already ticked.
+        draft.items[squat.id]?.removeLast()
+        draft.startLive(workout: workout, now: at(700))
+        draft.addSet(squat, now: at(710))
+        XCTAssertFalse(draft.isSetDone(squat, 1))
+    }
+
     func testNoRestCountdownWhileTheBlocksClockIsRunning() {
         var draft = started()
         draft.startClock(squat, now: at(0))
