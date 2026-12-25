@@ -26,7 +26,16 @@ test("a new gym can be set up from an empty database", async ({ page, browser, r
   });
 
   // --- the database really is unseeded, and the app is healthy on it ---------------------------
-  const { count: seededPlans } = await admin.from("membership_plans").select("id", { count: "exact", head: true });
+  // `db reset` recreates the database under a running API, which learns about the new tables by
+  // itself, sometimes just after the reset returns. Until then a count is an error, not a number.
+  let seededPlans: number | null = null;
+  await expect(async () => {
+    // Not a head request: those carry no error body, so a failure would look like an empty answer.
+    const { count, error } = await admin.from("membership_plans").select("id", { count: "exact" });
+    expect(error, "the local Supabase API is not ready").toBeNull();
+    expect(count).not.toBeNull();
+    seededPlans = count;
+  }).toPass({ timeout: 45_000 });
   expect(seededPlans, "run `pnpm exec supabase db reset --no-seed` before this suite").toBe(0);
   const health = await request.get("/api/health");
   expect(health.status()).toBe(200);
