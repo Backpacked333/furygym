@@ -8,6 +8,7 @@ struct WorkoutDetailView: View {
         var workout: Workout
         var log: WorkoutLog?
         var last: [UUID: LastPerformance]
+        var samples: [LiftSample]
     }
 
     @Environment(AppModel.self) private var model
@@ -16,12 +17,15 @@ struct WorkoutDetailView: View {
     let route: WorkoutRoute
 
     @State private var logging: Detail?
+    @State private var live: LiveWorkoutController?
+    @State private var resumed = false
     @State private var reload = 0
     @State private var tier = 0
 
     var body: some View {
         AsyncContent(reloadKey: reload, load: load) { detail in
-            let hasScaling = detail.workout.items.contains { !($0.scaling ?? "").isEmpty }
+            let hasScaling = detail.workout.hasScaling
+            let inProgress = draft(detail)?.live != nil
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     ZStack(alignment: .bottomLeading) {
@@ -58,10 +62,21 @@ struct WorkoutDetailView: View {
             .ignoresSafeArea(edges: .top)
             .screenBackground()
             .bottomBar {
-                Button { logging = detail } label: {
-                    Label(detail.log == nil ? "Start workout" : "Edit your log", systemImage: detail.log == nil ? "play.fill" : "pencil")
+                if detail.log == nil {
+                    Button { start(detail) } label: { Label(inProgress ? "Resume workout" : "Start workout", systemImage: "play.fill") }
+                        .buttonStyle(.fcFilled)
+                    Button("Just log results") { logging = detail }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(FC.label2)
+                        .frame(minHeight: 34)
+                } else {
+                    Button { logging = detail } label: { Label("Edit your log", systemImage: "pencil") }.buttonStyle(.fcFilled)
                 }
-                .buttonStyle(.fcFilled)
+            }
+            .onAppear {
+                if detail.log?.tier == .scaled { tier = 1 }
+                if route.resume, !resumed, inProgress, detail.log == nil { start(detail) }
+                resumed = true
             }
         }
         .navigationBarBackButtonHidden()
@@ -71,12 +86,32 @@ struct WorkoutDetailView: View {
         .toolbarBackground(.hidden, for: .navigationBar)
         .fullScreenCover(isPresented: Binding(get: { logging != nil }, set: { if !$0 { logging = nil } })) {
             if let detail = logging {
-                LogWorkoutView(workout: detail.workout, existing: detail.log, last: detail.last, route: route) {
-                    reload += 1
-                    model.didChange()
-                }
+                LogWorkoutView(workout: detail.workout, existing: detail.log, last: detail.last, route: route, tier: chosenTier(detail), onSaved: { saved() })
             }
         }
+        .fullScreenCover(isPresented: Binding(get: { live != nil }, set: { if !$0 { live = nil } })) {
+            if let live { LiveWorkoutFlow(controller: live, route: route, last: live.last, onSaved: { saved() }) }
+        }
+    }
+
+    private func saved() {
+        reload += 1
+        model.didChange()
+    }
+
+    private func chosenTier(_ detail: Detail) -> WorkoutTier? {
+        detail.workout.hasScaling ? (tier == 1 ? .scaled : .rx) : nil
+    }
+
+    private func draft(_ detail: Detail) -> LogDraft? {
+        model.draft(for: detail.workout, existing: detail.log, route: route, tier: chosenTier(detail))?.draft
+    }
+
+    private func start(_ detail: Detail) {
+        guard let draft = self.draft(detail) else { return }
+        Haptics.tap()
+        live = LiveWorkoutController(workout: detail.workout, draft: draft, last: detail.last, samples: detail.samples, today: model.today,
+                                     drafts: model.drafts, alerts: WorkoutAlerts())
     }
 
     private func load() async throws -> Detail {
@@ -85,7 +120,8 @@ struct WorkoutDetailView: View {
         }
         async let log = model.backend.log(workoutID: route.workoutID, enrollmentID: route.enrollmentID)
         async let samples = model.backend.allLiftSamples()
-        return Detail(workout: workout, log: try await log, last: LastPerformance.byExercise((try? await samples) ?? []))
+        let lifts = (try? await samples) ?? []
+        return Detail(workout: workout, log: try await log, last: LastPerformance.byExercise(lifts), samples: lifts)
     }
 
     private func logSummary(_ log: WorkoutLog) -> some View {
@@ -95,7 +131,7 @@ struct WorkoutDetailView: View {
                 Spacer()
                 if log.prCount > 0 { Chip(text: log.prCount == 1 ? "PR" : "\(log.prCount) PRs", color: FC.yellow, systemImage: "medal.fill") }
             }
-            Text("Logged \(DateText.day(log.performedOn, in: model.timeZone))\(log.rpe.map { " · RPE \(Format.number($0))" } ?? "")").font(.subheadline)
+            Text("Logged \(DateText.day(log.performedOn, in: model.timeZone))\(log.tier.map { $0 == .unknown ? "" : " · \($0.label)" } ?? "")\(log.durationSeconds.map { " · \(SessionLength.label($0))" } ?? "")\(log.rpe.map { " · RPE \(Format.number($0))" } ?? "")").font(.subheadline)
             if let notes = log.notes, !notes.isEmpty { Text("“\(notes)”").font(.footnote).italic().foregroundStyle(FC.label2) }
             ForEach(log.coachFeedback) { feedback in
                 VStack(alignment: .leading, spacing: 4) {

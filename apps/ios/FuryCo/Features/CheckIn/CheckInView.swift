@@ -9,6 +9,8 @@ struct CheckInView: View {
     @State private var secret: String?
     @State private var error: String?
     @State private var nextClass: ClassSession?
+    @State private var checkedIn = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ScrollView {
@@ -22,7 +24,10 @@ struct CheckInView: View {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     VStack(spacing: 14) {
                         Group {
-                            if let secret, let userID = model.backend.currentUserID,
+                            if checkedIn {
+                                Image(systemName: "checkmark").font(.system(size: 110, weight: .bold)).foregroundStyle(FC.green)
+                                    .transition(reduceMotion ? .opacity : .scale(scale: 0.5).combined(with: .opacity))
+                            } else if let secret, let userID = model.backend.currentUserID,
                                let image = Self.qrImage(CheckInCode.payload(userID: userID, code: Self.code(secret: secret, at: context.date))) {
                                 Image(uiImage: image).interpolation(.none).resizable().scaledToFit().padding(22)
                             } else if let error {
@@ -34,10 +39,10 @@ struct CheckInView: View {
                         .frame(width: 276, height: 276)
                         .background(.white, in: RoundedRectangle(cornerRadius: 36, style: .continuous))
                         .shadow(color: FC.redFill.opacity(0.35), radius: 40)
-                        .accessibilityLabel("Your check-in code")
+                        .accessibilityLabel(checkedIn ? "Checked in" : "Your check-in code")
 
                         Text(model.profile?.fullName ?? "").font(.headline)
-                        Text("Hold to the front-desk scanner · new code in \(CheckInCode.secondsRemaining(at: context.date))s")
+                        Text(checkedIn ? "You’re checked in. Have a good session." : "Hold to the front-desk scanner · new code in \(CheckInCode.secondsRemaining(at: context.date))s")
                             .font(.footnote).foregroundStyle(FC.label2).monospacedDigit()
                     }
                 }
@@ -51,6 +56,7 @@ struct CheckInView: View {
         .withTabBar()
         .toolbar(.hidden, for: .navigationBar)
         .task(id: model.revision) { await load() }
+        .task(id: model.tab == .checkIn) { await watchForCheckIn() }
     }
 
     private var milestoneCard: some View {
@@ -70,6 +76,21 @@ struct CheckInView: View {
             Text(model.gym?.milestoneReward.map { "\(milestone.remaining) more \(milestone.remaining == 1 ? "visit" : "visits") unlocks \($0)" }
                 ?? "\(milestone.remaining) more \(milestone.remaining == 1 ? "visit" : "visits") to go")
                 .font(.footnote).foregroundStyle(FC.label2)
+        }
+    }
+
+    /// While the code is on screen, looks for the visit the front desk just recorded.
+    private func watchForCheckIn() async {
+        checkedIn = false
+        guard model.tab == .checkIn, let before = try? await model.backend.attendance() else { return }
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled, let latest = try? await model.backend.attendance(), latest.visits > before.visits else { continue }
+            Haptics.success()
+            withAnimation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.4)) { checkedIn = true }
+            await model.refreshAccount()
+            model.didChange()
+            return
         }
     }
 

@@ -31,17 +31,20 @@ Included (already built):
 - Coach workout builder, exercise library, training tracks, scheduled publishing.
 - Gym TV display.
 - Athlete iOS app: calendar, workout logging, history, personal records, class booking, membership self-service, account deletion.
+- Live workout mode in the app: guided sets, rest and workout timers, suggested weights, lock screen countdown.
 - Online programs sold on the website and followed in the app.
 - Revenue, membership and attendance reports with CSV export; a change log of staff actions.
 
 Not included, and not planned at the current price: gym licensing and multi-gym management, a
 central content hub, merchandise, competitions, AI features, an Android app, Wodify
-synchronisation, workout timers, push/SMS/email notifications sent by the app, NFC check-in, and
+synchronisation, push/SMS/email notifications sent by the app, NFC check-in, and
 separately controlled screens per room. See `docs/mvp-scope.md` for the line-by-line map.
 
 Things the client should know before signing off:
 
 - All TVs show the same content.
+- On a locked phone the workout clock counts down the whole block. It cannot show which EMOM or interval round it is until the phone is opened. A notification marks the end if the athlete allows notifications.
+- Suggested weights need two things: a % set by the coach, and a lift the athlete has already logged. Otherwise the app says so and the athlete chooses.
 - Attendance and bookings are this app's own. Nothing is read from or written to Wodify.
 - The exercise library and class schedule start empty. One button on the Exercises page adds a starter library of 54 common movements; staff enter the schedule (section 5, step 5). The owner's dashboard shows a setup checklist until the required steps are done.
 - Emails to members come from Supabase (confirmation, password reset) and Stripe (receipts, failed-payment notices). The app sends no other email.
@@ -158,6 +161,7 @@ Classes
 Training
 - Publish a workout: it appears on the TV within 30 seconds and in the app. A scheduled workout does not appear early.
 - Log a workout in the app, edit it, see history and a personal record.
+- Live workout, on a real phone: complete a set, see the rest countdown on the lock screen, hear and feel it end with music playing. Start an EMOM, lock the phone for a few rounds, unlock: the round is right. Force-quit mid-workout, reopen, resume from Today. Finish and see Rx or Scaled and the session length on the member's page.
 - Buy a program, start it, and see only that program's workouts on the right days.
 
 Reports

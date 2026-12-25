@@ -7,6 +7,8 @@ struct WorkoutRoute: Hashable {
     let enrollmentID: UUID?
     let title: String
     let date: DayDate
+    /// Goes straight back into the live workout, from the card on Today.
+    var resume = false
 }
 
 extension CalendarEntry {

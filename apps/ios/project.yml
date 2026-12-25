@@ -34,7 +34,9 @@ targets:
     sources:
       - path: FuryCo
         excludes: ["Info.plist"]
+      - path: Shared
     dependencies:
+      - target: FuryCoWidgets
       - package: Supabase
         product: Supabase
       - package: FuryCore
@@ -65,6 +67,8 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: $(APP_BUNDLE_ID)
             CFBundleURLSchemes: [furyco]
+        # The live workout on the lock screen and in the Dynamic Island.
+        NSSupportsLiveActivities: true
         # Lets a debug build reach a Supabase stack running on the developer's Mac.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
@@ -73,6 +77,29 @@ targets:
         SupabaseURL: $(SUPABASE_URL)
         SupabaseAnonKey: $(SUPABASE_ANON_KEY)
         WebBaseURL: $(WEB_BASE_URL)
+
+  FuryCoWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: FuryCoWidgets
+        excludes: ["Info.plist"]
+      - path: Shared
+    settings:
+      base:
+        # Needs its own App ID in the Apple Developer account, under the app's.
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).widgets
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+    info:
+      path: FuryCoWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Fury Co.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
 
   FuryCoTests:
     type: bundle.unit-test
@@ -92,6 +119,7 @@ schemes:
     build:
       targets:
         FuryCo: all
+        FuryCoWidgets: all
         FuryCoTests: [test]
     run:
       config: Debug

@@ -9,6 +9,8 @@ struct TodayView: View {
         var cancelled: [ClassSession]
         var enrollments: [Enrollment]
         var programCalendar: [CalendarEntry]
+        /// A live workout the athlete left without finishing.
+        var unfinished: LogDraft?
     }
 
     @Environment(AppModel.self) private var model
@@ -31,6 +33,7 @@ struct TodayView: View {
                     }
                     ScreenHeader(eyebrow: DateText.longDay(model.today, in: model.timeZone), title: "Today")
 
+                    if let unfinished = snapshot.unfinished { resumeCard(unfinished) }
                     attention
                     ForEach(snapshot.cancelled) { cancelledNotice($0) }
                     if let next = snapshot.nextClass { bookingCard(next) }
@@ -65,8 +68,29 @@ struct TodayView: View {
         for session in cancelled { Reminders.cancel(for: session.id) }
         return Snapshot(
             entries: try await entries, nextClass: booked, cancelled: cancelled, enrollments: try await enrollments,
-            programCalendar: (try? await programCalendar)?.filter { $0.source == .program } ?? []
+            programCalendar: (try? await programCalendar)?.filter { $0.source == .program } ?? [],
+            unfinished: model.drafts.all().first { $0.live != nil && $0.ownerID == model.backend.currentUserID }
         )
+    }
+
+    private func resumeCard(_ draft: LogDraft) -> some View {
+        let title = draft.live?.title ?? "Your workout"
+        return NavigationLink(value: WorkoutRoute(workoutID: draft.workoutId, enrollmentID: draft.enrollmentId, title: title, date: draft.performedOn, resume: true)) {
+            HStack(spacing: 14) {
+                Image(systemName: "play.fill").font(.title3).frame(width: 48, height: 48).background(FC.redFill, in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Resume workout").font(.headline)
+                    Text(title).font(.footnote).foregroundStyle(FC.label2).lineLimit(1)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(FC.label3)
+            }
+            .padding(16)
+            .background(FC.red.opacity(0.16), in: RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous).stroke(FC.red.opacity(0.4), lineWidth: 0.5))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("resume-workout")
     }
 
     /// Things blocking the athlete: an unsigned waiver or a failed payment.

@@ -148,7 +148,7 @@ struct Backend: Sendable {
     }
 
     private static let workoutColumns =
-        "id,title,description,coach_notes,scheduled_date,workout_items(id,position,section,title,exercise_id,prescription,scaling,notes,video_url,metrics,benchmark_name)"
+        "id,title,description,coach_notes,scheduled_date,workout_items(id,position,section,title,exercise_id,prescription,scaling,notes,video_url,metrics,benchmark_name,timer_kind,timer_seconds,timer_rounds,timer_rest_seconds,target_sets,target_reps,target_percent_low,target_percent_high,rest_seconds)"
 
     func workout(id: UUID) async throws -> Workout? {
         let rows: [Workout] = try await fetch(client.from("workouts").select(Backend.workoutColumns).eq("id", value: id))
@@ -156,7 +156,7 @@ struct Backend: Sendable {
     }
 
     private static let logColumns =
-        "id,workout_id,enrollment_id,performed_on,notes,rpe,workouts(title),workout_log_entries(id,workout_item_id,exercise_id,benchmark_name,set_index,load,load_unit,sets,reps,time_seconds,distance_m,pace_seconds,pace_unit,splits,rpe,comments,is_pr),coach_feedback(id,body,created_at)"
+        "id,workout_id,enrollment_id,performed_on,notes,rpe,tier,duration_seconds,workouts(title),workout_log_entries(id,workout_item_id,exercise_id,benchmark_name,set_index,load,load_unit,sets,reps,time_seconds,distance_m,pace_seconds,pace_unit,splits,rpe,comments,is_pr),coach_feedback(id,body,created_at)"
 
     func recentLogs(limit: Int = 30) async throws -> [WorkoutLog] {
         guard let userID = currentUserID else { return [] }
@@ -201,8 +201,11 @@ struct Backend: Sendable {
         let enrollment: UUID?
         let notes: String?
         let rpe: Double?
+        let tier: WorkoutTier?
+        let duration: Int?
 
         enum CodingKeys: String, CodingKey {
+            case tier = "p_tier", duration = "p_duration_seconds"
             case workout = "p_workout", performedOn = "p_performed_on", entries = "p_entries"
             case enrollment = "p_enrollment", notes = "p_notes", rpe = "p_rpe"
         }
@@ -211,7 +214,8 @@ struct Backend: Sendable {
     func submitLog(workoutID: UUID, enrollmentID: UUID?, performedOn: DayDate, submission: LogSubmission) async throws -> LogResult {
         let params = SubmitParams(
             workout: workoutID, performedOn: performedOn.description, entries: submission.entries,
-            enrollment: enrollmentID, notes: submission.notes, rpe: submission.rpe
+            enrollment: enrollmentID, notes: submission.notes, rpe: submission.rpe,
+            tier: submission.tier, duration: submission.durationSeconds
         )
         return try await fetch(client.rpc("submit_workout_log", params: params))
     }

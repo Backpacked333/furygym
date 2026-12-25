@@ -54,13 +54,13 @@ const calendar = await rpc("my_calendar", { p_from: day(-14), p_to: day(28) });
 save("calendar", calendar);
 
 const open = calendar.find((e) => e.source === "program" && !e.locked);
-const workoutSelect = "id,title,description,coach_notes,scheduled_date,workout_items(id,position,section,title,exercise_id,prescription,scaling,notes,video_url,metrics,benchmark_name)";
+const workoutSelect = "id,title,description,coach_notes,scheduled_date,workout_items(id,position,section,title,exercise_id,prescription,scaling,notes,video_url,metrics,benchmark_name,timer_kind,timer_seconds,timer_rounds,timer_rest_seconds,target_sets,target_reps,target_percent_low,target_percent_high,rest_seconds)";
 save("workout", await get(`workouts?select=${workoutSelect}&id=eq.${open.workout_id}`));
 
 save(
   "logs",
   await get(
-    "workout_logs?select=id,workout_id,enrollment_id,performed_on,notes,rpe,workouts(title),workout_log_entries(id,workout_item_id,exercise_id,benchmark_name,set_index,load,load_unit,sets,reps,time_seconds,distance_m,pace_seconds,pace_unit,splits,rpe,comments,is_pr),coach_feedback(id,body,created_at)&order=performed_on.desc&limit=30",
+    "workout_logs?select=id,workout_id,enrollment_id,performed_on,notes,rpe,tier,duration_seconds,workouts(title),workout_log_entries(id,workout_item_id,exercise_id,benchmark_name,set_index,load,load_unit,sets,reps,time_seconds,distance_m,pace_seconds,pace_unit,splits,rpe,comments,is_pr),coach_feedback(id,body,created_at)&order=performed_on.desc&limit=30",
   ),
 );
 save(

@@ -36,6 +36,11 @@ public struct LogDraft: Codable, Equatable, Sendable {
     /// Sets per workout item, keyed by the item's id.
     public var items: [UUID: [SetDraft]]
     public var updatedAt: Date
+    // Optional so that drafts saved by earlier versions of the app still load.
+    public var tier: WorkoutTier?
+    public var durationSeconds: Int?
+    /// Set while the athlete is being guided through the workout.
+    public var live: LiveSession?
 
     public var key: String { LogDraft.key(ownerID: ownerID, workoutId: workoutId, enrollmentId: enrollmentId) }
 
@@ -44,7 +49,7 @@ public struct LogDraft: Codable, Equatable, Sendable {
     }
 
     public var hasContent: Bool {
-        !notes.trimmingCharacters(in: .whitespaces).isEmpty || !rpe.isEmpty || items.values.contains { $0.contains { !$0.isEmpty } }
+        live != nil || !notes.trimmingCharacters(in: .whitespaces).isEmpty || !rpe.isEmpty || items.values.contains { $0.contains { !$0.isEmpty } }
     }
 }
 
@@ -75,6 +80,8 @@ public struct LogSubmission: Equatable, Sendable {
     public var entries: [LogEntryPayload]
     public var notes: String?
     public var rpe: Double?
+    public var tier: WorkoutTier?
+    public var durationSeconds: Int?
 }
 
 public struct LogValidationError: Error, Equatable, Sendable, CustomStringConvertible {
@@ -109,6 +116,9 @@ public enum LogForm {
         var draft = newDraft(for: workout, ownerID: ownerID, enrollmentId: log.enrollmentId, performedOn: log.performedOn, loadUnit: loadUnit, now: now)
         draft.notes = log.notes ?? ""
         draft.rpe = log.rpe.map(Format.number) ?? ""
+        // Saving replaces the whole log, so these have to be sent back or an edit would erase them.
+        draft.tier = log.tier == .unknown ? nil : log.tier
+        draft.durationSeconds = log.durationSeconds
         let byItem = Dictionary(grouping: log.entries.filter { $0.workoutItemId != nil }, by: { $0.workoutItemId! })
         for (itemId, entries) in byItem where draft.items[itemId] != nil {
             draft.items[itemId] = entries.sorted { $0.setIndex < $1.setIndex }.map { entry in
@@ -209,7 +219,8 @@ public enum LogForm {
         if hasRecordable && entries.isEmpty && notes.isEmpty && overallRPE == nil {
             return .failure(LogValidationError(itemTitle: nil, message: "Enter at least one result, or add a note."))
         }
-        return .success(LogSubmission(entries: entries, notes: notes.isEmpty ? nil : notes, rpe: overallRPE))
+        return .success(LogSubmission(entries: entries, notes: notes.isEmpty ? nil : notes, rpe: overallRPE,
+                                      tier: draft.tier == .unknown ? nil : draft.tier, durationSeconds: draft.durationSeconds))
     }
 }
 

@@ -69,6 +69,9 @@ jobs:
           grep -q "TEST BUILD SUCCEEDED" build.log
 
       - name: Test
+        env:
+          # xcodebuild passes TEST_RUNNER_ variables on to the tests, without the prefix.
+          TEST_RUNNER_SNAPSHOT_DIR: ${{ github.workspace }}/apps/ios/snapshots
         run: |
           set -o pipefail
           xcodebuild test-without-building \
@@ -76,6 +79,15 @@ jobs:
             -destination "id=$DEVICE" -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | grep -E "Test Case|Test Suite|error:|\*\* |Executed" || true
           grep -q "TEST EXECUTE SUCCEEDED" test.log
+
+      # Pictures of the live workout screens, to look at rather than to compare.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: apps/ios/snapshots
+          if-no-files-found: ignore
+          retention-days: 7
 
       - uses: actions/upload-artifact@v4
         if: failure()

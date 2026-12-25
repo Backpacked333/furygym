@@ -33,6 +33,7 @@ but could not be exercised end to end here (says why). **Not built** = out of th
 | Capability | Status | Notes |
 |---|---|---|
 | Workout builder with exercise library, movement notes, scaling, instruction video | Built | Video is a link per item or exercise |
+| Clock and targets per block | Built | Optional: AMRAP, EMOM, For Time or intervals, and target sets, reps, % of max and rest. The app's live workout uses them; the TV shows the written prescription only |
 | Coach-defined metrics per item | Built | Load, sets, reps, time, distance, pace, splits, RPE, benchmark, comments |
 | Reusable templates | Built | |
 | Training blocks / program calendars | Built | Week × day grid for online programs |
@@ -46,6 +47,7 @@ but could not be exercised end to end here (says why). **Not built** = out of th
 |---|---|---|
 | Personal training calendar | Built | Gym workouts and program days together |
 | Workout detail with video link | Built | |
+| Live workout mode | Built, needs a real phone | Guided block by block: one-tap sets, rest countdown, workout clocks with sounds and haptics, weights worked out from the athlete's own lifts with plates per side, and a countdown on the lock screen. Leaving or losing the app keeps the session; Today offers to resume it. The log records Rx or Scaled and the session length |
 | Logging with configurable fields | Built | Form generated from the coach's metrics; drafts kept on the device |
 | History, PRs, benchmarks, adherence, charts | Built | |
 | Coach feedback | Built | Coaches write it in the console; athletes read it in the app |
@@ -55,7 +57,8 @@ but could not be exercised end to end here (says why). **Not built** = out of th
 | In-app account deletion | Built | Required by the App Store; stops billing first |
 
 The iOS screens compile and their unit tests run in CI on macOS. They have been used by hand in
-the simulator, not on a physical phone — see "Not yet verified" below.
+the simulator (except the live workout, which has only been checked from pictures CI takes of its
+screens), and never on a physical phone — see "Not yet verified" below.
 
 ### D. On-demand online programs
 
@@ -125,8 +128,8 @@ Where the build differs from the mockups, and why:
 | Program priced by duration (4, 8, 12 weeks) | One price per program |
 | Checked-in names on the TV | Off by default; a switch in Display control |
 
-Shown in the mockups and not built: Fury Hub content, referrals, reward fulfilment, the in-workout
-timer, suggested coach replies, "message class", QuickBooks sync, pairing several displays, timer
+Shown in the mockups and not built: Fury Hub content, referrals, reward fulfilment,
+suggested coach replies, "message class", QuickBooks sync, pairing several displays, timer
 and leaderboard display modes, and NFC check-in.
 
 ## Not yet verified

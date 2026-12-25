@@ -1,13 +1,13 @@
 [
   {
-    "id": "fc8c063d-edc8-45ed-9eb0-6810b1b29680",
+    "id": "6b0b5202-c03c-4508-8610-6a39df8d947c",
     "title": "W1 D1 — Ruck",
     "description": "Steady ruck at a pace you could hold for twice the distance.",
     "coach_notes": "Remote athletes: log pack weight honestly, it drives next week's loading.",
     "scheduled_date": null,
     "workout_items": [
       {
-        "id": "5d0dc2b0-b4e3-4d1a-ac95-4dd0b41476e4",
+        "id": "8a693023-f986-40bf-87f9-0e258b1e7197",
         "notes": null,
         "title": "Ruck",
         "metrics": [
@@ -21,9 +21,18 @@
         "section": "Main",
         "position": 1,
         "video_url": null,
-        "exercise_id": "5e61cc5a-02d0-445b-9cab-dcecd7ead02d",
+        "timer_kind": null,
+        "exercise_id": "4b6ec030-5757-4eae-a9c1-0e3a55c10f7d",
+        "target_reps": null,
+        "target_sets": null,
         "prescription": "4 miles @ 32 lb",
-        "benchmark_name": null
+        "rest_seconds": null,
+        "timer_rounds": null,
+        "timer_seconds": null,
+        "benchmark_name": null,
+        "target_percent_low": null,
+        "timer_rest_seconds": null,
+        "target_percent_high": null
       }
     ]
   }
