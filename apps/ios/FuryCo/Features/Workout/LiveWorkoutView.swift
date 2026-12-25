@@ -398,7 +398,7 @@ private struct ClockCard: View {
                 let reading = run.map { clock.reading(at: $0.elapsed(at: Date())) }
                 VStack(spacing: 4) {
                     Eyebrow(text: run == nil ? clock.name : "\(clock.name) · Done", color: run == nil ? FC.red : FC.green)
-                    Text(reading.map { Format.duration($0.elapsed.rounded()) } ?? clock.detail ?? "Count up").font(FC.metric(40)).minimumScaleFactor(0.5).lineLimit(1)
+                    Text(reading.map { Format.duration($0.elapsed.rounded(.down)) } ?? clock.detail ?? "Count up").font(FC.metric(40)).minimumScaleFactor(0.5).lineLimit(1)
                     if clock.kind == .forTime, reading?.phase == .finished { Text("Time cap reached").font(.footnote).foregroundStyle(FC.label2) }
                 }
                 Button { controller.startClock(item) } label: { Label(run == nil ? "Start clock" : "Run it again", systemImage: run == nil ? "play.fill" : "arrow.clockwise") }

@@ -195,6 +195,7 @@ final class LiveWorkoutController {
         guard var saved = drafts.load(key: draft.key) else { return }
         saved.startLive(workout: workout, now: Date())
         draft = saved
+        drafts.save(saved)
         workOutTargets()
     }
 

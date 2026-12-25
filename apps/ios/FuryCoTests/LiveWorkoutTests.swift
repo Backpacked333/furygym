@@ -67,6 +67,7 @@ final class LiveWorkoutTests: XCTestCase {
         XCTAssertEqual(Double(live.draft.durationSeconds ?? 0), 1800, accuracy: 2)
         live.resume()
         XCTAssertNil(live.draft.durationSeconds)
+        XCTAssertEqual(drafts.all().first, live.draft, "leaving now must not reopen the results")
         XCTAssertTrue(live.draft.isSetDone(squat, 0))
     }
 
