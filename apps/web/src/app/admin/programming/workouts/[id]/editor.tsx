@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Icon } from "@/components/icons";
 import { Badge, Button, Field, Input, Select, Textarea, cx } from "@/components/ui";
-import { parseDuration, formatClock, METRICS, METRIC_LABELS, TIMER_FIELDS, TIMER_KINDS, TIMER_LABELS, describeClockAndTargets, type Metric, type TimerKind, type WorkoutInput, type WorkoutItemInput } from "@/lib/workouts";
+import { onlyBenchmark, parseDuration, formatClock, workoutItemSchema, METRICS, METRIC_LABELS, TIMER_FIELDS, TIMER_KINDS, TIMER_LABELS, describeClockAndTargets, type Metric, type TimerKind, type WorkoutInput, type WorkoutItemInput } from "@/lib/workouts";
+import type { ImportedWorkout } from "@/lib/ai/import";
 import { saveWorkout } from "../../actions";
+import { ImportPanel } from "./import-panel";
 
 type Exercise = { id: string; name: string; category: string | null; default_metrics: Metric[]; video_url: string | null };
 type Track = { id: string; name: string; kind: string };
@@ -16,23 +19,35 @@ const newKey = () => `item-${keySeed++}`;
 const LETTER_COLORS = ["#ff4245", "#ff4245", "#ff9230", "#6d7cff", "#30d158", "#ffd600"];
 const METRIC_HINTS: Partial<Record<Metric, string>> = { load: "per set", sets: "count", rpe: "1–10", splits: "per interval", benchmark: "tracked over time" };
 
-function Switch({ label, hint, on, onChange }: { label: string; hint?: string; on: boolean; onChange: () => void }) {
+/** What athletes record, as pills that switch on and off. */
+function MetricPill({ metric, on, onChange }: { metric: Metric; on: boolean; onChange: () => void }) {
+  const hint = METRIC_HINTS[metric];
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-line py-2.5">
-      <span><span className="block text-[15px]">{label}</span>{hint ? <span className="text-xs text-muted">{hint}</span> : null}</span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        aria-label={label}
-        onClick={onChange}
-        className={cx("relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors", on ? "bg-accent-fill" : "bg-fill")}
-      >
-        <span className={cx("absolute top-0.5 size-[27px] rounded-full bg-white shadow transition-[left]", on ? "left-[22px]" : "left-0.5")} />
-      </button>
-    </div>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={metric === "benchmark" ? "Feeds a benchmark" : METRIC_LABELS[metric]}
+      onClick={onChange}
+      className={cx("flex min-h-11 items-center gap-2 rounded-2xl px-3 py-1.5 text-left transition-colors", on ? "bg-accent/20 shadow-[inset_0_0_0_1px_var(--color-accent)]" : "bg-fill hover:bg-high", metric === "benchmark" && "col-span-2")}
+    >
+      <span className={cx("flex size-5 shrink-0 items-center justify-center rounded-full", on ? "bg-accent-fill text-white" : "shadow-[inset_0_0_0_1.5px_var(--color-faint)]")}>{on ? <Icon name="check" size={13} /> : null}</span>
+      <span className="min-w-0 text-sm font-semibold leading-tight">
+        {metric === "benchmark" ? "Feeds a benchmark" : METRIC_LABELS[metric]}
+        {hint ? <span className="block text-[11px] font-normal text-muted">{hint}</span> : null}
+      </span>
+    </button>
   );
 }
+
+// Tailwind's xl. Below it there is no room beside the blocks, so the logging panel moves into the open block.
+const WIDE = "(min-width: 80rem)";
+const watchWide = (changed: () => void) => {
+  const query = window.matchMedia(WIDE);
+  query.addEventListener("change", changed);
+  return () => query.removeEventListener("change", changed);
+};
+const useWide = () => useSyncExternalStore(watchWide, () => window.matchMedia(WIDE).matches, () => true);
 
 const TIMER_HINTS: Record<TimerKind, string> = {
   amrap: "Counts down. Athletes enter their reps when it ends.",
@@ -133,24 +148,75 @@ function ClockAndTargets({ item, onChange }: { item: Item; onChange: (patch: Par
 }
 
 /** The workout builder: exercise library, lettered blocks, and the logging inspector for the selected block. */
-export function WorkoutEditor({ initial, tracks, exercises, programLabel, defaultPublishTime }: {
+export function WorkoutEditor({ initial, tracks, exercises, programLabel, defaultPublishTime, canImport }: {
   initial: WorkoutInput;
   tracks: Track[];
   exercises: Exercise[];
   programLabel: string | null;
   defaultPublishTime: string;
+  /** AI is set up, so a workout can be imported from text or a photo. */
+  canImport: boolean;
 }) {
   const [workout, setWorkout] = useState(initial);
   const [items, setItems] = useState<Item[]>(() => initial.items.map((i) => ({ ...i, key: newKey() })));
   const [selectedKey, setSelectedKey] = useState<string | null>(() => null);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const wide = useWide();
+  // Imported blocks the coach has not edited yet. Saving leaves the page, which clears it.
+  const [unchecked, setUnchecked] = useState<ReadonlySet<string>>(new Set());
+  // An import takes a while and the coach can keep typing, so it reads the workout as it is when it lands.
+  const latest = useRef(workout);
+  useEffect(() => {
+    latest.current = workout;
+  }, [workout]);
 
   const selected = items.find((i) => i.key === selectedKey) ?? items[0] ?? null;
   const selectedIndex = selected ? items.findIndex((i) => i.key === selected.key) : -1;
 
   const set = <K extends keyof WorkoutInput>(key: K, value: WorkoutInput[K]) => setWorkout((w) => ({ ...w, [key]: value }));
-  const setItem = (key: string, patch: Partial<Item>) => setItems((list) => list.map((i) => (i.key === key ? { ...i, ...patch } : i)));
+  const markChecked = (key: string) => setUnchecked((keys) => (keys.has(key) ? new Set([...keys].filter((k) => k !== key)) : keys));
+  const setItem = (key: string, patch: Partial<Item>) => {
+    setItems((list) => list.map((i) => (i.key === key ? { ...i, ...patch } : i)));
+    markChecked(key);
+  };
+  const block = (key: string) => document.querySelector<HTMLElement>(`[data-block="${key}"]`);
+  /** Opens a block, which closes the one before it, and keeps the pressed heading where it was on screen. */
+  const open = (key: string) => {
+    const before = block(key)?.getBoundingClientRect().top;
+    flushSync(() => setSelectedKey(key));
+    const after = block(key)?.getBoundingClientRect().top;
+    if (before != null && after != null) window.scrollBy(0, after - before);
+  };
+  /** The coach is happy with an imported block: on to the next one that still needs a look. */
+  const approve = (key: string) => {
+    const at = items.findIndex((i) => i.key === key);
+    const next = [...items.slice(at + 1), ...items.slice(0, at)].find((i) => unchecked.has(i.key));
+    flushSync(() => {
+      markChecked(key);
+      if (next) setSelectedKey(next.key);
+    });
+    const target = block(next?.key ?? key);
+    target?.scrollIntoView({ block: "nearest" });
+    target?.querySelector<HTMLElement>("[aria-expanded]")?.focus({ preventScroll: true });
+  };
+  /** Adds imported blocks after the coach's own. The title and overview are filled in only where empty; anything not used is returned as a note. */
+  const addImported = (imported: ImportedWorkout): string[] => {
+    const added = imported.items.map((item) => ({ ...item, key: newKey() }));
+    setItems((list) => [...list, ...added]);
+    setUnchecked((keys) => new Set([...keys, ...added.map((i) => i.key)]));
+    // Opening a block closes the one before it, so leave a coach who is typing in one alone.
+    if (!document.activeElement?.closest("[data-block], [data-inspector]")) setSelectedKey(added[0]?.key ?? null);
+    const kept: string[] = [];
+    for (const [field, label, text] of [["title", "title", imported.title], ["description", "overview", imported.overview]] as const) {
+      const current = latest.current[field]?.trim();
+      if (!text || current === text) continue;
+      if (current) kept.push(`Your ${label} was kept. The imported one was “${text}”`);
+      else set(field, text);
+    }
+    return kept;
+  };
   const move = (index: number, by: number) =>
     setItems((list) => {
       const next = [...list];
@@ -161,11 +227,17 @@ export function WorkoutEditor({ initial, tracks, exercises, programLabel, defaul
     });
   const addItem = (from?: Exercise) => {
     const key = newKey();
-    setItems((list) => [
-      ...list,
-      { key, title: from?.name ?? "", exercise_id: from?.id ?? null, metrics: from?.default_metrics ?? [], video_url: from?.video_url ?? null, section: from?.category ?? list.at(-1)?.section ?? null },
-    ]);
-    setSelectedKey(key);
+    const added: Item = { key, title: from?.name ?? "", exercise_id: from?.id ?? null, metrics: from?.default_metrics ?? [], video_url: from?.video_url ?? null, section: from?.category ?? items.at(-1)?.section ?? null };
+    flushSync(() => {
+      setItems((list) => [...list, added]);
+      setSelectedKey(key);
+    });
+    block(key)?.scrollIntoView({ block: "nearest" });
+  };
+  const remove = (index: number) => {
+    const { key } = items[index];
+    if (selected?.key === key) setSelectedKey((items[index + 1] ?? items[index - 1])?.key ?? null);
+    setItems((list) => list.filter((i) => i.key !== key));
   };
   const pickExercise = (item: Item, exerciseId: string) => {
     const exercise = exercises.find((e) => e.id === exerciseId);
@@ -186,14 +258,74 @@ export function WorkoutEditor({ initial, tracks, exercises, programLabel, defaul
   const categories = ["All", ...Array.from(new Set(exercises.map((e) => e.category).filter((c): c is string => Boolean(c))))];
   const library = exercises.filter((e) => (category === "All" || e.category === category) && e.name.toLowerCase().includes(search.trim().toLowerCase()));
   const loggingFields = items.reduce((n, i) => n + i.metrics.length, 0);
+  const toCheck = items.filter((i) => unchecked.has(i.key)).length;
+  const publishing = workout.is_template ? "Template" : { draft: "Draft", now: "Publishes now", schedule: "Scheduled" }[workout.publish];
+
+  // Logging and clock for the open block: beside the blocks on a wide screen, inside the block otherwise.
+  const inspector = (frame: string): ReactNode =>
+    selected ? (
+      <>
+        <section data-inspector className={frame}>
+          <h2 className="text-[17px] font-semibold">Logging{wide ? ` · Block ${String.fromCharCode(65 + selectedIndex)}` : ""}</h2>
+          <p className="mb-3 text-[13px] text-muted">What athletes record for {selected.title || "this block"}.</p>
+          <div className="grid grid-cols-2 gap-2">
+            {[...METRICS.filter((m) => m !== "benchmark"), "benchmark" as const].map((metric) => (
+              <MetricPill key={metric} metric={metric} on={selected.metrics.includes(metric)} onChange={() => toggleMetric(selected, metric)} />
+            ))}
+          </div>
+          {selected.metrics.includes("benchmark") ? (
+            <Field label="Benchmark name" hint="Results are tracked under this name every time it is programmed." className="mt-3">
+              <Input value={selected.benchmark_name ?? ""} onChange={(e) => setItem(selected.key, { benchmark_name: e.target.value })} placeholder={selected.title || "2k Row"} />
+            </Field>
+          ) : null}
+        </section>
+        <section data-inspector className={frame}>
+          <h2 className="mb-1 text-[17px] font-semibold">Clock and targets{wide ? ` · Block ${String.fromCharCode(65 + selectedIndex)}` : ""}</h2>
+          <ClockAndTargets key={selected.key} item={selected} onChange={(patch) => setItem(selected.key, patch)} />
+        </section>
+      </>
+    ) : null;
 
   return (
-    <ActionForm action={saveWorkout} resetOnSuccess={false}>
+    <ActionForm
+      action={saveWorkout}
+      resetOnSuccess={false}
+      // A closed block cannot show the browser's message, so open it first.
+      onInvalidCapture={(e) => {
+        const field = e.target as HTMLElement;
+        const key = field.closest<HTMLElement>("[data-block]")?.dataset.block;
+        if (key && field === e.currentTarget.querySelector("input:invalid, select:invalid, textarea:invalid")) flushSync(() => setSelectedKey(key));
+      }}
+      // A closed block's clock is not on the page, so the browser cannot check it. Open the block, then let the browser or the server say what is wrong.
+      onSubmit={(e) => {
+        const form = e.currentTarget;
+        const bad = items.find((i) => !workoutItemSchema.safeParse(i).success || onlyBenchmark(i));
+        if (!bad) return;
+        flushSync(() => setSelectedKey(bad.key));
+        if (form.reportValidity()) block(bad.key)?.scrollIntoView({ block: "nearest" });
+        else e.preventDefault();
+      }}
+      footer={
+        <div className="flex items-center gap-3 pl-3">
+          <p className="min-w-0 flex-1 text-[13px] text-muted">
+            <span className="font-semibold text-ink">{publishing}</span> · {items.length} {items.length === 1 ? "block" : "blocks"}<span className="hidden sm:inline"> · {loggingFields} logging {loggingFields === 1 ? "field" : "fields"}</span>
+            {toCheck ? <span className="block font-semibold text-warn sm:ml-2 sm:inline">{toCheck} imported, still to check</span> : null}
+          </p>
+          <SubmitButton>Save workout</SubmitButton>
+        </div>
+      }
+    >
       <input type="hidden" name="payload" value={payload} />
-      <div className="grid gap-4 xl:grid-cols-[270px_minmax(0,1fr)_320px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[250px_minmax(0,1fr)_320px]">
         {/* Exercise library */}
-        <aside className="rounded-[26px] bg-surface p-4 xl:sticky xl:top-6 xl:max-h-[calc(100vh-3rem)] xl:self-start xl:overflow-y-auto">
-          <h2 className="px-1 text-[17px] font-semibold">Exercise library</h2>
+        <aside className="order-2 rounded-[26px] bg-surface p-4 xl:sticky xl:top-6 xl:order-none xl:max-h-[calc(100vh-7.5rem)] xl:self-start xl:overflow-y-auto">
+          {/* Folded away under the blocks on a small screen, so the workout comes first. */}
+          <button type="button" aria-expanded={libraryOpen} onClick={() => setLibraryOpen(!libraryOpen)} className="flex w-full items-center justify-between px-1 text-left text-[17px] font-semibold xl:hidden">
+            <span>Exercise library <span className="text-[13px] font-normal text-muted">{exercises.length} movements</span></span>
+            <Icon name="chevronDown" size={18} className={cx("text-muted transition-transform", libraryOpen && "rotate-180")} />
+          </button>
+          <h2 className="hidden px-1 text-[17px] font-semibold xl:block">Exercise library</h2>
+          <div className={cx("xl:block", !libraryOpen && "hidden")}>
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Search ${exercises.length} movements…`} aria-label="Search exercises" className="mt-3 w-full rounded-2xl bg-raised px-4 py-2.5 text-[15px] outline-none placeholder:text-faint focus:shadow-[0_0_0_2px_var(--color-accent)]" />
           <div className="mt-3 flex flex-wrap gap-1.5">
             {categories.map((c) => (
@@ -211,12 +343,13 @@ export function WorkoutEditor({ initial, tracks, exercises, programLabel, defaul
             ))}
             {library.length === 0 ? <li className="px-2 py-3 text-sm text-muted">No movements match.</li> : null}
           </ul>
+          </div>
         </aside>
 
         {/* Workout and blocks */}
-        <div className="min-w-0 space-y-4">
+        <div className="order-1 min-w-0 space-y-4 xl:order-none">
           <section className="rounded-[26px] bg-surface p-5">
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Field label="Title" className="md:col-span-2">
                 <Input value={workout.title} onChange={(e) => set("title", e.target.value)} placeholder="Deadlift Complex" required />
               </Field>
@@ -233,14 +366,16 @@ export function WorkoutEditor({ initial, tracks, exercises, programLabel, defaul
               ) : (
                 <Field label="Date"><Input type="date" value={workout.scheduled_date ?? ""} onChange={(e) => set("scheduled_date", e.target.value)} required /></Field>
               )}
-              <Field label="Overview" hint="Shown to athletes at the top of the workout." className="md:col-span-2">
+              <Field label="Overview" hint="Shown to athletes at the top of the workout.">
                 <Textarea value={workout.description ?? ""} onChange={(e) => set("description", e.target.value)} />
               </Field>
-              <Field label="Coach notes" hint="Shown to athletes under the overview; optional on the gym display." className="md:col-span-2">
+              <Field label="Coach notes" hint="Shown under the overview; optional on the gym display.">
                 <Textarea value={workout.coach_notes ?? ""} onChange={(e) => set("coach_notes", e.target.value)} />
               </Field>
             </div>
           </section>
+
+          {canImport ? <ImportPanel onImport={addImported} /> : null}
 
           {items.map((item, index) => {
             const isSelected = selected?.key === item.key;
@@ -249,25 +384,35 @@ export function WorkoutEditor({ initial, tracks, exercises, programLabel, defaul
               <section
                 key={item.key}
                 data-testid="workout-item"
-                onFocusCapture={() => setSelectedKey(item.key)}
-                onClick={() => setSelectedKey(item.key)}
-                className={cx("rounded-[26px] bg-surface p-5", isSelected && "shadow-[inset_0_0_0_1.5px_var(--color-accent)]")}
+                data-block={item.key}
+                className={cx("scroll-mb-28 scroll-mt-4 rounded-[26px] bg-surface p-4 [overflow-anchor:none] sm:p-5", isSelected && "shadow-[inset_0_0_0_1.5px_var(--color-accent)]")}
               >
-                <div className="mb-4 flex items-center gap-3">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl text-lg font-extrabold" style={{ color, background: `color-mix(in srgb, ${color} 20%, transparent)` }}>{String.fromCharCode(65 + index)}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[17px] font-semibold leading-tight">{item.title || "New block"}</p>
-                    <p className="flex flex-wrap gap-1 pt-1">
-                      {item.metrics.length ? item.metrics.map((m) => <Badge key={m}>{METRIC_LABELS[m]}</Badge>) : <span className="text-xs text-warn">No logging fields yet</span>}
-                      {describeClockAndTargets(item).map((text) => <Badge key={text} tone="accent">{text}</Badge>)}
-                    </p>
-                  </div>
-                  <span className="flex gap-1">
-                    <Button type="button" small variant="ghost" onClick={() => move(index, -1)} disabled={index === 0} aria-label="Move up">↑</Button>
-                    <Button type="button" small variant="ghost" onClick={() => move(index, 1)} disabled={index === items.length - 1} aria-label="Move down">↓</Button>
-                    <Button type="button" small variant="danger" onClick={() => setItems((list) => list.filter((i) => i.key !== item.key))}>Remove</Button>
+                <div className="flex items-start gap-2">
+                  <button type="button" aria-expanded={isSelected} onClick={() => open(item.key)} className="flex min-w-0 flex-1 items-start gap-3 rounded-xl text-left">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl text-lg font-extrabold" style={{ color, background: `color-mix(in srgb, ${color} 20%, transparent)` }}>{String.fromCharCode(65 + index)}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[17px] font-semibold leading-tight">{item.title || "New block"}</span>
+                      {!isSelected && item.prescription ? <span className="mt-0.5 line-clamp-2 text-[13px] text-muted">{item.prescription.split("\n").filter((line) => line.trim()).join(" · ")}</span> : null}
+                      <span className="flex flex-wrap gap-1 pt-1.5">
+                        {unchecked.has(item.key) ? <Badge tone="warn">Check this</Badge> : null}
+                        {item.metrics.length ? item.metrics.map((m) => <Badge key={m}>{METRIC_LABELS[m]}</Badge>) : <span className="text-xs text-warn">No logging fields yet</span>}
+                        {describeClockAndTargets(item).map((text) => <Badge key={text} tone="accent">{text}</Badge>)}
+                      </span>
+                    </span>
+                  </button>
+                  <span className="flex shrink-0">
+                    <Button type="button" small variant="ghost" className="px-2" onClick={() => move(index, -1)} disabled={index === 0} aria-label="Move up">↑</Button>
+                    <Button type="button" small variant="ghost" className="px-2" onClick={() => move(index, 1)} disabled={index === items.length - 1} aria-label="Move down">↓</Button>
                   </span>
                 </div>
+                {isSelected && unchecked.has(item.key) ? (
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-warn/10 py-2 pl-4 pr-2 text-[13px]">
+                    <span>Compare this with the original.</span>
+                    <Button type="button" small onClick={() => approve(item.key)}>Looks right</Button>
+                  </div>
+                ) : null}
+                {/* Closed blocks keep their fields, so the browser can still refuse to save one with no title. */}
+                <div hidden={!isSelected} className="mt-4">
                 <div className="grid gap-3 md:grid-cols-6">
                   <Field label="Section" className="md:col-span-2">
                     <Input value={item.section ?? ""} onChange={(e) => setItem(item.key, { section: e.target.value })} placeholder="Strength" />
@@ -294,6 +439,9 @@ export function WorkoutEditor({ initial, tracks, exercises, programLabel, defaul
                     <Input type="url" value={item.video_url ?? ""} onChange={(e) => setItem(item.key, { video_url: e.target.value })} placeholder="https://youtu.be/…" />
                   </Field>
                 </div>
+                {isSelected && !wide ? inspector("mt-5 border-t border-line pt-5") : null}
+                <div className="mt-4 flex justify-end"><Button type="button" small variant="danger" onClick={() => remove(index)}>Remove block</Button></div>
+                </div>
               </section>
             );
           })}
@@ -304,36 +452,13 @@ export function WorkoutEditor({ initial, tracks, exercises, programLabel, defaul
         </div>
 
         {/* Inspector: logging for the selected block, then publishing */}
-        <aside className="space-y-4 xl:sticky xl:top-6 xl:self-start">
-          <section className="rounded-[26px] bg-surface p-5">
-            <div className="mb-1 flex items-center justify-between gap-2">
-              <h2 className="text-[17px] font-semibold">Logging{selected ? ` · Block ${String.fromCharCode(65 + selectedIndex)}` : ""}</h2>
-              {selected ? <Badge tone="accent">Selected</Badge> : null}
-            </div>
-            {selected ? (
-              <>
-                <p className="mb-1 text-[13px] text-muted">What athletes record for {selected.title || "this block"}.</p>
-                {METRICS.filter((m) => m !== "benchmark").map((metric) => (
-                  <Switch key={metric} label={METRIC_LABELS[metric]} hint={METRIC_HINTS[metric]} on={selected.metrics.includes(metric)} onChange={() => toggleMetric(selected, metric)} />
-                ))}
-                <Switch label="Feeds a benchmark" hint={METRIC_HINTS.benchmark} on={selected.metrics.includes("benchmark")} onChange={() => toggleMetric(selected, "benchmark")} />
-                {selected.metrics.includes("benchmark") ? (
-                  <Field label="Benchmark name" hint="Results are tracked under this name every time it is programmed." className="mt-3">
-                    <Input value={selected.benchmark_name ?? ""} onChange={(e) => setItem(selected.key, { benchmark_name: e.target.value })} placeholder={selected.title || "2k Row"} />
-                  </Field>
-                ) : null}
-              </>
-            ) : (
-              <p className="text-sm text-muted">Add a block from the library, then choose what athletes record.</p>
-            )}
-          </section>
-
-          {selected ? (
-            <section className="rounded-[26px] bg-surface p-5">
-              <h2 className="mb-1 text-[17px] font-semibold">Clock and targets · Block {String.fromCharCode(65 + selectedIndex)}</h2>
-              <ClockAndTargets key={selected.key} item={selected} onChange={(patch) => setItem(selected.key, patch)} />
+        <aside className="order-3 space-y-4 xl:order-none">
+          {!selected ? (
+            <section className="hidden rounded-[26px] bg-surface p-5 xl:block">
+              <h2 className="mb-1 text-[17px] font-semibold">Logging</h2>
+              <p className="text-sm text-muted">Add a block, then choose what athletes record.</p>
             </section>
-          ) : null}
+          ) : wide ? inspector("rounded-[26px] bg-surface p-5") : null}
 
           <section className="rounded-[26px] bg-surface p-5">
             <h2 className="mb-3 text-[17px] font-semibold">Publishing</h2>
@@ -361,8 +486,6 @@ export function WorkoutEditor({ initial, tracks, exercises, programLabel, defaul
                 ) : null}
               </div>
             )}
-            <p className="mt-4 text-[13px] text-muted">{items.length} {items.length === 1 ? "block" : "blocks"} · {loggingFields} logging {loggingFields === 1 ? "field" : "fields"}</p>
-            <div className="mt-3"><SubmitButton className="w-full">Save workout</SubmitButton></div>
           </section>
         </aside>
       </div>

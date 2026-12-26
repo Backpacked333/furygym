@@ -72,7 +72,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
 
       {isAdmin ? <SetupChecklist supabase={supabase} /> : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Checked in today" value={checkedIn} hint={`${booked} booked across ${classes.length} ${classes.length === 1 ? "class" : "classes"}`} />
         <Stat label="Logs to review" value={toReview.length} tone={toReview.length ? "accent" : undefined} hint={newPRs ? `${newPRs} with new PRs` : "Last 7 days"} />
         <Stat label="Online athletes behind" value={behind} hint="Missed 3+ sessions" />
@@ -85,7 +85,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
 
       <NeedsAttention supabase={supabase} gym={gym} />
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-[1.15fr_1fr_0.9fr]">
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[1.15fr_1fr_0.9fr]">
         <Card title="Today’s classes" actions={<LinkButton small href="/admin/schedule">Schedule</LinkButton>}>
           {classes.length ? (
             <Table head={["Time", "Class", "Booked", <span key="in" className="block text-right">In</span>]}>

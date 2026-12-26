@@ -33,6 +33,7 @@ but could not be exercised end to end here (says why). **Not built** = out of th
 | Capability | Status | Notes |
 |---|---|---|
 | Workout builder with exercise library, movement notes, scaling, instruction video | Built | Video is a link per item or exercise |
+| Import a workout from pasted text or a whiteboard photo (AI) | Built, needs an Anthropic account | Fills in blocks for the coach to check; nothing is saved until they press Save. Not yet tried against the real AI |
 | Clock and targets per block | Built | Optional: AMRAP, EMOM, For Time or intervals, and target sets, reps, % of max and rest. The app's live workout uses them; the TV shows the written prescription only |
 | Coach-defined metrics per item | Built | Load, sets, reps, time, distance, pace, splits, RPE, benchmark, comments |
 | Reusable templates | Built | |
@@ -50,7 +51,7 @@ but could not be exercised end to end here (says why). **Not built** = out of th
 | Live workout mode | Built, needs a real phone | Guided block by block: one-tap sets, rest countdown, workout clocks with sounds and haptics, weights worked out from the athlete's own lifts with plates per side, and a countdown on the lock screen. Leaving or losing the app keeps the session; Today offers to resume it. The log records Rx or Scaled and the session length |
 | Logging with configurable fields | Built | Form generated from the coach's metrics; drafts kept on the device |
 | History, PRs, benchmarks, adherence, charts | Built | |
-| Coach feedback | Built | Coaches write it in the console; athletes read it in the app |
+| Coach feedback | Built | Coaches write it in the console; athletes read it in the app. An AI draft can fill the box, off until an admin turns it on |
 | Unified profile, purchase history, entitlements | Built | |
 | Membership self-service | Built | Plan, renewal date, class credits, freeze, resume, cancel, billing portal |
 | Add a booked class to the phone calendar | Built | Write-only calendar permission, asked on first use |
@@ -82,8 +83,8 @@ screens), and never on a physical phone — see "Not yet verified" below.
 
 ### Not in this build
 
-E (gym licensing and other gyms), G (content hub and merchandise), H (competitions), I (AI),
-Android, and migration of data out of Wodify.
+E (gym licensing and other gyms), G (content hub and merchandise), H (competitions), AI coaching for
+athletes (I; coaches have two AI helpers, above), Android, and migration of data out of Wodify.
 
 ## Rules chosen where the framework left them open
 
@@ -127,6 +128,7 @@ Where the build differs from the mockups, and why:
 | Freeze with a monthly hold fee and a yearly allowance | Free freeze of 2, 4 or 8 weeks, no allowance tracking |
 | Program priced by duration (4, 8, 12 weeks) | One price per program |
 | Checked-in names on the TV | Off by default; a switch in Display control |
+| Every workout block open, with a list of logging switches | One block open at a time and logging as pills, so a long workout stays short; on a phone they sit inside the open block |
 
 Shown in the mockups and not built: Fury Hub content, referrals, reward fulfilment,
 suggested coach replies, "message class", QuickBooks sync, pairing several displays, timer

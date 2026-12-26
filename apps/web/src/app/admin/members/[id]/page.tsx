@@ -2,27 +2,19 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton, ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, Card, Empty, Field, Input, LinkButton, PageHeader, Select, Stat, StatusBadge, Table, Td } from "@/components/ui";
+import { aiReady } from "@/lib/ai/client";
 import { requireStaff } from "@/lib/auth";
-import { addDays, formatDate, formatDateTime, money, titleCase, todayInZone } from "@/lib/format";
-import { addFeedback, grantMembership, refundPayment, setRole, updateMembership } from "../actions";
+import { addDays, formatDate, formatDateTime, groupEntries, money, titleCase, todayInZone } from "@/lib/format";
+import { grantMembership, refundPayment, setRole, updateMembership } from "../actions";
+import { FeedbackForm } from "./feedback-form";
 
 export const metadata = { title: "Member" };
-
-function describeEntry(e: { load: number | null; load_unit: string; reps: number | null; sets: number | null; time_seconds: number | null; distance_m: number | null; rpe: number | null }) {
-  const parts: string[] = [];
-  if (e.load != null) parts.push(`${e.load} ${e.load_unit}`);
-  if (e.sets != null) parts.push(`${e.sets} sets`);
-  if (e.reps != null) parts.push(`${e.reps} reps`);
-  if (e.time_seconds != null) parts.push(`${Math.floor(e.time_seconds / 60)}:${String(Math.round(e.time_seconds % 60)).padStart(2, "0")}`);
-  if (e.distance_m != null) parts.push(`${e.distance_m} m`);
-  if (e.rpe != null) parts.push(`RPE ${e.rpe}`);
-  return parts.join(" · ");
-}
 
 export default async function MemberPage({ params }: PageProps<"/admin/members/[id]">) {
   const { supabase, gym, isAdmin, user } = await requireStaff();
   const { id } = await params;
   const today = todayInZone(gym.timezone);
+  const canDraft = aiReady() && gym.ai_replies;
 
   const [{ data: member }, { data: memberships }, { data: enrollments }, { data: bookings }, { data: logs }, { data: signatures }, { data: plans }, payments, { data: records }, { count: logCount }] = await Promise.all([
     supabase.from("gym_members").select("role, status, joined_at, profiles(*)").eq("user_id", id).maybeSingle(),
@@ -31,7 +23,7 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
     supabase.from("bookings").select("id, status, late_cancel, class_sessions(id, title, starts_at)").eq("user_id", id).order("booked_at", { ascending: false }).limit(12),
     supabase
       .from("workout_logs")
-      .select("id, performed_on, notes, rpe, tier, duration_seconds, workouts(title), workout_log_entries(id, set_index, load, load_unit, reps, sets, time_seconds, distance_m, rpe, is_pr, workout_items(title)), coach_feedback(id, body, created_at)")
+      .select("id, performed_on, notes, rpe, tier, duration_seconds, workouts(title), workout_log_entries(id, workout_item_id, set_index, load, load_unit, reps, sets, time_seconds, distance_m, pace_seconds, pace_unit, splits, rpe, is_pr, workout_items(title, position)), coach_feedback(id, body, created_at)")
       .eq("user_id", id)
       .order("performed_on", { ascending: false })
       .limit(8),
@@ -58,7 +50,7 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
         }
       />
 
-      <div className="mb-4 grid gap-4 sm:grid-cols-3">
+      <div className="mb-4 grid grid-cols-2 gap-4 *:last:col-span-2 sm:grid-cols-3 sm:*:last:col-span-1">
         <Stat label="Workouts logged" value={<span data-testid="workouts-logged">{logCount ?? logs?.length ?? 0}</span>} tone="accent" hint="Most recent sessions shown below" />
         <Stat
           label={records?.[0] ? `${records[0].exercise_name}${records[0].reps ? ` ${records[0].reps}RM` : ""}` : "Personal records"}
@@ -72,7 +64,9 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
         />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      {/* Two columns of their own, so a tall card does not leave a gap beside it. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[repeat(2,minmax(0,1fr))]">
+        <div className="space-y-4">
         <Card title="Memberships">
           {memberships?.length ? (
             <ul className="space-y-3">
@@ -98,7 +92,7 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
                         <ActionForm action={updateMembership} resetOnSuccess={false} className="flex items-end gap-2">
                           <input type="hidden" name="id" value={m.id} />
                           <input type="hidden" name="op" value="freeze" />
-                          <Field label="Freeze until"><Input type="date" name="frozen_until" min={addDays(today, 7)} max={addDays(today, 92)} required className="py-1 text-xs" /></Field>
+                          <Field label="Freeze until"><Input type="date" name="frozen_until" min={addDays(today, 7)} max={addDays(today, 92)} required className="bg-high! py-1 text-xs" /></Field>
                           <SubmitButton small variant="secondary">Freeze</SubmitButton>
                         </ActionForm>
                       )}
@@ -110,7 +104,7 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
                         <ActionForm action={updateMembership} resetOnSuccess={false} className="flex items-end gap-2">
                           <input type="hidden" name="id" value={m.id} />
                           <input type="hidden" name="op" value="set_credits" />
-                          <Field label="Credits"><Input type="number" name="credits" min={0} defaultValue={m.credits_remaining} className="w-20 py-1 text-xs" /></Field>
+                          <Field label="Credits"><Input type="number" name="credits" min={0} defaultValue={m.credits_remaining} className="w-20 bg-high! py-1 text-xs" /></Field>
                           <SubmitButton small variant="secondary">Set</SubmitButton>
                         </ActionForm>
                       ) : null}
@@ -123,9 +117,9 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
             <Empty>No memberships.</Empty>
           )}
           {isAdmin ? (
-            <ActionForm action={grantMembership} className="mt-4 flex flex-wrap items-end gap-3 border-t border-line pt-4">
+            <ActionForm action={grantMembership} className="mt-4 grid items-end gap-3 border-t border-line pt-4 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto]">
               <input type="hidden" name="user_id" value={id} />
-              <Field label="Add a membership without payment" className="min-w-44 flex-1">
+              <Field label="Add a membership without payment">
                 <Select name="plan_id" defaultValue="" required>
                   <option value="" disabled>Choose a plan…</option>
                   {(plans ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -138,6 +132,41 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
             </ActionForm>
           ) : null}
         </Card>
+
+          <Card title="Recent training">
+            {logs?.length ? (
+              <ul className="-my-4 divide-y divide-line">
+                {logs.map((log) => (
+                  <li key={log.id} className="py-4 text-sm">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                      <span className="text-[15px] font-semibold">{log.workouts?.title}</span>
+                      <span className="text-xs text-muted">{formatDate(log.performed_on)}{log.tier ? ` · ${log.tier === "rx" ? "Rx" : "Scaled"}` : ""}{log.duration_seconds ? ` · ${Math.max(1, Math.round(log.duration_seconds / 60))} min` : ""}{log.rpe != null ? ` · RPE ${log.rpe}` : ""}</span>
+                    </div>
+                    <dl className="mt-1.5 space-y-1 text-[13px]">
+                      {groupEntries(log.workout_log_entries).map((group) => (
+                        <div key={group.id} className="flex gap-3">
+                          <dt className="w-32 shrink-0 text-muted">{group.title}</dt>
+                          <dd className="min-w-0 tabular-nums">
+                            {group.lines.map((line, i) => (
+                              <span key={i} className="block">{line.sets > 1 ? <span className="text-muted">{line.sets} × </span> : null}{line.text}{line.pr ? <span className="ml-1.5 font-semibold text-accent">PR</span> : null}</span>
+                            ))}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                    {log.notes ? <p className="mt-2 border-l-2 border-line pl-3 text-[13px] text-white/85">“{log.notes}”</p> : null}
+                    {log.coach_feedback.map((f) => (
+                      <p key={f.id} className="mt-2 whitespace-pre-line rounded-2xl bg-accent/10 px-3.5 py-2 text-[13px]">Coach: {f.body}</p>
+                    ))}
+                    <FeedbackForm logId={log.id} userId={id} canDraft={canDraft} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Empty>No workouts logged yet.</Empty>
+            )}
+          </Card>
+        </div>
 
         <div className="space-y-4">
           {isAdmin && id !== user.id ? (
@@ -186,41 +215,7 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
               <p className="text-sm text-warn">No waiver signed. This athlete cannot book classes until they sign in the app.</p>
             )}
           </Card>
-        </div>
 
-        <Card title="Recent training">
-          {logs?.length ? (
-            <ul className="space-y-4">
-              {logs.map((log) => (
-                <li key={log.id} className="text-sm">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-medium">{log.workouts?.title}</span>
-                    <span className="text-xs text-muted">{formatDate(log.performed_on)}{log.tier ? ` · ${log.tier === "rx" ? "Rx" : "Scaled"}` : ""}{log.duration_seconds ? ` · ${Math.max(1, Math.round(log.duration_seconds / 60))} min` : ""}{log.rpe != null ? ` · RPE ${log.rpe}` : ""}</span>
-                  </div>
-                  <ul className="mt-1 space-y-0.5 text-xs text-muted">
-                    {log.workout_log_entries.slice().sort((a, b) => a.set_index - b.set_index).map((e) => (
-                      <li key={e.id}>{e.workout_items?.title}: {describeEntry(e)}{e.is_pr ? <span className="ml-1 font-semibold text-accent">PR</span> : null}</li>
-                    ))}
-                  </ul>
-                  {log.notes ? <p className="mt-1 text-xs italic text-muted">“{log.notes}”</p> : null}
-                  {log.coach_feedback.map((f) => (
-                    <p key={f.id} className="mt-1 rounded-xl bg-raised px-3 py-1.5 text-xs">Coach: {f.body}</p>
-                  ))}
-                  <ActionForm action={addFeedback} className="mt-2 flex gap-2">
-                    <input type="hidden" name="log_id" value={log.id} />
-                    <input type="hidden" name="user_id" value={id} />
-                    <Input name="body" placeholder="Send feedback on this session…" className="py-1 text-xs" />
-                    <SubmitButton small variant="secondary">Send</SubmitButton>
-                  </ActionForm>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <Empty>No workouts logged yet.</Empty>
-          )}
-        </Card>
-
-        <div className="space-y-4">
           <Card title="Personal records">
             {records?.length ? (
               <Table head={["Exercise", "Reps", "Best", "Date"]}>
@@ -262,7 +257,7 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
               <Table head={["Date", "For", "Charged", "Fee", "Refunded", "Status", ""]}>
                 {payments.data.map((p) => (
                   <tr key={p.id}>
-                    <Td className="text-muted">{formatDateTime(p.paid_at ?? p.created_at, gym.timezone)}</Td>
+                    <Td className="whitespace-nowrap pr-3 text-muted">{formatDateTime(p.paid_at ?? p.created_at, gym.timezone)}</Td>
                     <Td>{p.description}</Td>
                     <Td className="tabular-nums">{money(p.amount_cents, p.currency)}</Td>
                     <Td className="tabular-nums text-muted">{money(p.fee_cents, p.currency)}</Td>

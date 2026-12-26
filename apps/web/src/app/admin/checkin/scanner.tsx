@@ -70,7 +70,7 @@ export function Scanner({ timeZone }: { timeZone: string }) {
   const good = result?.result === "checked_in" || result?.result === "already_checked_in";
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.2fr]">
       <section className="rounded-[26px] bg-surface p-5">
         <h2 className="text-[17px] font-semibold">Scan a code</h2>
         <p className="mt-1 text-sm text-muted">Athletes open the red check-in button in the app. Keep this field selected and scan.</p>

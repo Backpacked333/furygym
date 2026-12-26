@@ -23,7 +23,33 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "audit_log": {
+            "ai_usage": {
+                  Row: {
+                    "created_at": string,"gym_id": string,"id": string,"input_tokens": number | null,"kind": string,"output_tokens": number | null,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"gym_id": string,"id"?: string,"input_tokens"?: number | null,"kind": string,"output_tokens"?: number | null,"user_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"gym_id"?: string,"id"?: string,"input_tokens"?: number | null,"kind"?: string,"output_tokens"?: number | null,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ai_usage_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ai_usage_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"audit_log": {
                   Row: {
                     "action": string,"actor_id": string | null,"created_at": string,"details": Json | null,"entity": string,"entity_id": string | null,"gym_id": string | null,"id": number
                   }
@@ -367,14 +393,14 @@ isOneToOne: true
                   ]
                 },"gyms": {
                   Row: {
-                    "booking_window_days": number,"cancel_cutoff_minutes": number,"created_at": string,"id": string,"ios_program_purchase_link": boolean,"is_default": boolean,"milestone_reward": string | null,"milestone_visits": number,"name": string,"slug": string,"timezone": string,"updated_at": string
+                    "ai_daily_limit": number,"ai_replies": boolean,"booking_window_days": number,"cancel_cutoff_minutes": number,"created_at": string,"id": string,"ios_program_purchase_link": boolean,"is_default": boolean,"milestone_reward": string | null,"milestone_visits": number,"name": string,"slug": string,"timezone": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "booking_window_days"?: number,"cancel_cutoff_minutes"?: number,"created_at"?: string,"id"?: string,"ios_program_purchase_link"?: boolean,"is_default"?: boolean,"milestone_reward"?: string | null,"milestone_visits"?: number,"name": string,"slug": string,"timezone"?: string,"updated_at"?: string
+                    "ai_daily_limit"?: number,"ai_replies"?: boolean,"booking_window_days"?: number,"cancel_cutoff_minutes"?: number,"created_at"?: string,"id"?: string,"ios_program_purchase_link"?: boolean,"is_default"?: boolean,"milestone_reward"?: string | null,"milestone_visits"?: number,"name": string,"slug": string,"timezone"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "booking_window_days"?: number,"cancel_cutoff_minutes"?: number,"created_at"?: string,"id"?: string,"ios_program_purchase_link"?: boolean,"is_default"?: boolean,"milestone_reward"?: string | null,"milestone_visits"?: number,"name"?: string,"slug"?: string,"timezone"?: string,"updated_at"?: string
+                    "ai_daily_limit"?: number,"ai_replies"?: boolean,"booking_window_days"?: number,"cancel_cutoff_minutes"?: number,"created_at"?: string,"id"?: string,"ios_program_purchase_link"?: boolean,"is_default"?: boolean,"milestone_reward"?: string | null,"milestone_visits"?: number,"name"?: string,"slug"?: string,"timezone"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -949,7 +975,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "apply_payment_refund":
+            "ai_requests_today":
+{ Args: { "p_gym": string }; Returns: number
+                           },
+"apply_payment_refund":
 { Args: { "p_charge": string,"p_payment": string,"p_refunded": number }; Returns: undefined
                            },
 "book_class":
@@ -1024,6 +1053,9 @@ isOneToOne: false
 "check_in_with_code":
 { Args: { "p_payload": string }; Returns: Json
                            },
+"claim_ai_request":
+{ Args: { "p_gym": string,"p_kind": string }; Returns: string
+                           },
 "default_gym_id":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -1056,6 +1088,11 @@ isOneToOne: false
                            },
 "is_staff":
 { Args: { "p_gym": string }; Returns: boolean
+                           },
+"lift_records_on":
+{ Args: { "p_exercises": string[],"p_on": string,"p_user": string }; Returns: {
+              "exercise_name": string,"load": number,"load_unit": string,"performed_on": string,"reps": number
+            }[]
                            },
 "milestones_due":
 { Args: { "p_gym": string }; Returns: {
@@ -1094,6 +1131,9 @@ isOneToOne: false
 { Args: { "p_days"?: number,"p_gym": string }; Returns: {
               "email": string,"full_name": string,"last_visit": string,"user_id": string
             }[]
+                           },
+"record_ai_tokens":
+{ Args: { "p_id": string,"p_input": number,"p_output": number }; Returns: undefined
                            },
 "report_overview":
 { Args: { "p_from": string,"p_gym": string,"p_to": string }; Returns: Json

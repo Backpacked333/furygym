@@ -14,6 +14,8 @@ const paths: Record<string, ReactNode> = {
   qr: <><rect x="4" y="4" width="6" height="6" rx="1.200" /><rect x="14" y="4" width="6" height="6" rx="1.200" /><rect x="4" y="14" width="6" height="6" rx="1.200" /><path d="M14 14h2.500v2.500H14zM18 17.500h2V20h-2zM14 18.500h2" /></>,
   dumbbell: <><path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10" /></>,
   settings: <><circle cx="12" cy="12" r="3" /><path d="M12 3.500v2.500M12 18v2.500M3.500 12H6M18 12h2.500M6 6l1.800 1.800M16.200 16.200L18 18M18 6l-1.800 1.800M7.800 16.200L6 18" /></>,
+  camera: <><path d="M4 8.500A1.500 1.500 0 015.500 7H8l1.500-2.500h5L16 7h2.500A1.500 1.500 0 0120 8.500v9a1.500 1.500 0 01-1.500 1.500h-13A1.500 1.500 0 014 17.500z" /><circle cx="12" cy="13" r="3.200" /></>,
+  chevronDown: <path d="M5.500 9.500L12 16l6.500-6.500" />,
   plus: <path d="M12 5v14M5 12h14" />,
   download: <path d="M12 4v11M7.500 11l4.500 4.500L16.500 11M5 19.500h14" />,
   clock: <><circle cx="12" cy="12" r="8.500" /><path d="M12 7.500V12l3 2" /></>,

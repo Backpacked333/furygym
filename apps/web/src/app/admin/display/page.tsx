@@ -1,6 +1,6 @@
 import { ActionButton, ActionForm, SubmitButton } from "@/components/forms";
 import { Icon } from "@/components/icons";
-import { Badge, Card, Field, Input, LinkButton, PageHeader, Select } from "@/components/ui";
+import { Badge, Card, Field, Input, LinkButton, PageHeader, Select, Toggle } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { addDays, formatDate, formatDateTime, todayInZone } from "@/lib/format";
@@ -9,16 +9,6 @@ import { createPublicClient } from "@/lib/supabase/server";
 import { rotateDisplayToken, saveDisplay } from "./actions";
 
 export const metadata = { title: "Displays" };
-
-function Toggle({ name, label, hint, on }: { name: string; label: string; hint: string; on?: boolean }) {
-  return (
-    <label className="flex cursor-pointer items-center justify-between gap-4 border-b border-line py-3 last:border-b-0">
-      <span><span className="block">{label}</span><span className="text-[13px] text-muted">{hint}</span></span>
-      <input type="checkbox" name={name} defaultChecked={on} className="peer sr-only" />
-      <span className="relative h-[31px] w-[51px] shrink-0 rounded-full bg-fill transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-[27px] after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-accent-fill peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-accent" />
-    </label>
-  );
-}
 
 export default async function DisplayControlPage() {
   const { supabase, gym, isAdmin } = await requireStaff();
@@ -45,7 +35,7 @@ export default async function DisplayControlPage() {
   return (
     <>
       <PageHeader eyebrow="Facility" title="Displays" description="What the gym screens show. Open the display link in a browser on each TV and leave it running." />
-      <div className="grid gap-4 xl:grid-cols-[380px_1fr]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[380px_1fr]">
         <div className="space-y-4">
           <div className="flex items-center gap-4 rounded-[26px] bg-surface p-4 shadow-[inset_0_0_0_1.5px_var(--color-accent)]">
             <span className="flex size-11 items-center justify-center rounded-2xl bg-raised"><Icon name="display" size={22} /></span>
@@ -90,7 +80,7 @@ export default async function DisplayControlPage() {
         </div>
 
         <Card title="Gym display">
-          <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1fr]">
             <div className="rounded-2xl bg-black p-4 shadow-[inset_0_0_0_1px_var(--color-line)]">
               <div className="flex items-center justify-between text-[11px]"><span className="brand">Fury Co.</span><span className="font-semibold">{preview?.next_class ? formatDateTime(preview.next_class.starts_at, gym.timezone).split(", ").pop() : ""}</span></div>
               {preview?.message && state?.mode !== "off" ? <p className="mt-2 rounded-lg bg-accent/15 px-2 py-1 text-xs font-semibold">{preview.message}</p> : null}

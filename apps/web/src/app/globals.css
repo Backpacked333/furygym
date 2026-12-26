@@ -72,3 +72,31 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator {
 [data-paged] [data-workout]:not([data-active="true"]) {
   display: none;
 }
+
+/* Browser-drawn ticks and dots follow the brand colour instead of the default blue. */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--color-accent-fill);
+}
+
+/* A thin bar for work with no known length. */
+.working-bar {
+  position: relative;
+  overflow: hidden;
+}
+.working-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 35%;
+  border-radius: inherit;
+  background: var(--color-accent);
+  animation: working-bar 1.4s ease-in-out infinite;
+}
+@keyframes working-bar {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(290%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .working-bar::after { width: 100%; animation: none; opacity: 0.5; }
+}

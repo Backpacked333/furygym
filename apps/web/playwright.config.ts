@@ -20,5 +20,7 @@ export default defineConfig({
     url: "http://localhost:3000/login",
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,
+    // AI goes to the stand-in that e2e/coach-ai.spec.ts starts. No real key is ever used in tests.
+    env: { ANTHROPIC_BASE_URL: "http://127.0.0.1:4010", ANTHROPIC_API_KEY: "test-key", ANTHROPIC_MODEL: "stand-in" },
   },
 });

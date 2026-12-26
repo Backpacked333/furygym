@@ -96,7 +96,7 @@ export default async function ProgramPage({ params }: PageProps<"/admin/programs
         </div>
       </Card>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card title="Settings">
           <ActionForm action={saveProgram} resetOnSuccess={false} resetKey={JSON.stringify(program)} className="space-y-3">
             <input type="hidden" name="id" value={program.id} />

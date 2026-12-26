@@ -32,11 +32,12 @@ Included (already built):
 - Gym TV display.
 - Athlete iOS app: calendar, workout logging, history, personal records, class booking, membership self-service, account deletion.
 - Live workout mode in the app: guided sets, rest and workout timers, suggested weights, lock screen countdown.
+- Optional AI help for coaches: import a workout from text or a photo, and draft replies to athletes. Hidden until an Anthropic account is connected. **Price not agreed yet**: it was not part of the original offer, and Anthropic bills for each request.
 - Online programs sold on the website and followed in the app.
 - Revenue, membership and attendance reports with CSV export; a change log of staff actions.
 
 Not included, and not planned at the current price: gym licensing and multi-gym management, a
-central content hub, merchandise, competitions, AI features, an Android app, Wodify
+central content hub, merchandise, competitions, AI coaching for athletes, an Android app, Wodify
 synchronisation, push/SMS/email notifications sent by the app, NFC check-in, and
 separately controlled screens per room. See `docs/mvp-scope.md` for the line-by-line map.
 
@@ -70,7 +71,8 @@ Things the client should know before signing off:
 | 2 | Apple Developer Program membership in the business's name | Paid yearly to Apple. Organisation enrolment needs a D-U-N-S number and can take days to weeks. Start this first; it is the slowest item. |
 | 3 | A domain or subdomain for the website, and access to its DNS | For example `app.furyco.com`. Also needed to verify the email sender. |
 | 4 | An email sending service (SMTP) on that domain | Any transactional provider. Without it, confirmation and reset emails will not reliably arrive. |
-| 5 | Email address of the first owner | That account is promoted to owner by hand once (section 5, step 4). The owner then assigns admins and coaches in the console. |
+| 5 | Only for AI: an Anthropic account with its own API key and a monthly spending limit | The gym is limited to 50 requests a day. A rough, unmeasured guess is 5 to 10 US cents for an import and less for a reply. |
+| 6 | Email address of the first owner | That account is promoted to owner by hand once (section 5, step 4). The owner then assigns admins and coaches in the console. |
 
 ### Decisions
 
@@ -84,7 +86,8 @@ Things the client should know before signing off:
 | 6 | Whether sales tax is collected | Off |
 | 7 | Whether the app shows a link to buy programs on the website | On, US App Store only. Apple may object; it can be switched off in settings without a new build. |
 | 8 | Wodify: keep it for billing and bookings during a pilot, or move everything | Not decided. Running both for the same job means staff keep two systems in step by hand. |
-| 9 | Privacy policy, terms, and a support email or page | Required by Apple before the app can be offered outside the internal test group. The pages are built; the owner pastes the text into Plans & settings. |
+| 9 | Whether to use AI for coaches, and whether draft replies may send athletes' results and notes to Anthropic | Both off. Importing sends no athlete data. Replies do, so they have their own switch and need a line in the privacy policy. |
+| 10 | Privacy policy, terms, and a support email or page | Required by Apple before the app can be offered outside the internal test group. The pages are built; the owner pastes the text into Plans & settings. |
 
 ### Content and equipment
 

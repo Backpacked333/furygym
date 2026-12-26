@@ -51,6 +51,20 @@ For who has to supply what, the acceptance tests and the handover, see `docs/shi
    `"payments":"off"` until both Stripe secrets are set. Point an uptime monitor at it: it
    answers 503 when the database cannot be reached or a required variable is missing.
 
+### AI for coaches (optional)
+
+Leave both variables empty and coaches see no AI buttons.
+
+1. Create an API key in the client's Anthropic account, in a workspace used for nothing else, and set
+   a monthly spending limit there.
+2. Set `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL` in Vercel and redeploy. Check that the model's data
+   retention suits the client: some models require Anthropic to keep requests for 30 days.
+3. **Try it before coaches do.** It has only been tested against a stand-in, not the real AI. Import
+   about ten real workouts, including messy photos, and note what was wrong and what it cost.
+4. Draft replies send athletes' results and notes to Anthropic. Before switching them on in
+   Plans & settings, add this to the privacy policy and check the App Store privacy answers.
+5. Requests can take up to two minutes; the routes ask Vercel for 180 seconds. Check the plan allows it.
+
 ## 3. Payments (Stripe)
 
 1. Decide which legal entity owns the Stripe account; payouts go to its bank account.

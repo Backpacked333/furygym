@@ -58,6 +58,9 @@ export const workoutItemSchema = z.object({
   if (item.target_percent_low != null && item.target_percent_high != null && item.target_percent_high < item.target_percent_low) problem("the second percentage must be the higher one.");
 });
 
+/** A benchmark needs something to measure as well. */
+export const onlyBenchmark = (item: { metrics: Metric[] }) => item.metrics.length === 1 && item.metrics[0] === "benchmark";
+
 export const workoutSchema = z.object({
   id: nullableUuid,
   title: z.string().trim().min(1, "Give the workout a title."),

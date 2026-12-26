@@ -6,7 +6,7 @@ import { fail, text, type ActionState } from "@/lib/action";
 import { requireStaff } from "@/lib/auth";
 import { STARTER_EXERCISES } from "@/lib/starter-exercises";
 import { zonedToUtc } from "@/lib/format";
-import { clockAndTargets, workoutSchema } from "@/lib/workouts";
+import { clockAndTargets, onlyBenchmark, workoutSchema } from "@/lib/workouts";
 
 export async function saveWorkout(_: ActionState, form: FormData): Promise<ActionState> {
   const { supabase, gym, user } = await requireStaff();
@@ -22,7 +22,7 @@ export async function saveWorkout(_: ActionState, form: FormData): Promise<Actio
   const input = parsed.data;
 
   for (const item of input.items) {
-    if (item.metrics.includes("benchmark") && item.metrics.length === 1) {
+    if (onlyBenchmark(item)) {
       return fail(`"${item.title}" is a benchmark: also pick what is measured (time, reps or load).`);
     }
   }

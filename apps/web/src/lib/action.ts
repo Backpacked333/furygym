@@ -14,6 +14,8 @@ const friendly: Record<string, string> = {
   forbidden: "You do not have permission to do that.",
   invalid_range: "Choose a range of up to 180 days.",
   program_already_started: "The program has already started.",
+  ai_replies_off: "Draft replies are switched off in Plans & settings.",
+  ai_limit_reached: "Your gym has used all of today’s AI requests. More are available tomorrow.",
   waiver_text_required: "Enter a title and the full agreement text.",
 };
 
