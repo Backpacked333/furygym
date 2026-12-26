@@ -138,7 +138,7 @@ final class Films: XCTestCase {
             pause(20) // ten seconds to get ready, then the clock itself
             shot("20-amrap-clock")
             tap(app.buttons["Stop"])
-            type("142", in: reach(app.textFields["Reps"]))
+            type("142", in: reach(app.textFields["Reps"]), orSkip: true)
             hideKeyboard()
             pause(1)
             tap(app.buttons["Finish workout"])
@@ -290,6 +290,27 @@ final class Films: XCTestCase {
         }
     }
 
+    // Named to run between 10 and 11, which signs Alex out.
+    @MainActor func test10bFuryHub() {
+        open()
+        film("13-fury-hub") {
+            reach(app.buttons["fury-hub"]).tap()
+            pause(2.5)
+            shot("60-hub")
+            scroll(0.5)
+            pause(2)
+            shot("61-hub-more")
+            scroll(-0.5)
+            pause(1)
+            tap(app.buttons["Back"])
+            tap(front("Classes"))
+            tap(app.buttons["Search classes"])
+            type("engine", in: app.textFields["Class, coach or track"])
+            pause(2)
+            shot("62-class-search")
+        }
+    }
+
     @MainActor func test11JoinTheGym() {
         open()
         tap(app.buttons["Profile"])
@@ -305,6 +326,11 @@ final class Films: XCTestCase {
             shot("48-create-account")
             tap(app.buttons["Create account"])
             need(app.buttons["Continue"], 40)
+            // iOS offers to keep the new password, on top of the app.
+            let later = [phone, app].map { $0.buttons["Not Now"] }
+            let end = Date().addingTimeInterval(8)
+            while !later.contains(where: \.exists), Date() < end { pause(0.3) }
+            later.first(where: \.exists)?.tap()
             pause(2)
             shot("49-choose-membership")
             tap(app.buttons["Continue"])
@@ -420,17 +446,21 @@ final class Films: XCTestCase {
         return found
     }
 
-    @MainActor private func type(_ text: String, in field: XCUIElement, line: UInt = #line) {
+    @MainActor private func type(_ text: String, in field: XCUIElement, orSkip: Bool = false, line: UInt = #line) {
         need(field, line: line)
         // A tap can miss while the page is still moving.
         for _ in 0..<4 {
             field.tap()
             pause(0.5)
-            if (field.value(forKey: "hasKeyboardFocus") as? Bool) == true { break }
+            if focused(field) { break }
         }
+        // Typing without the keyboard would end the film.
+        if orSkip, !focused(field) { return print("FILM: could not type \(text), line \(line)") }
         field.typeText(text)
         pause(0.4)
     }
+
+    @MainActor private func focused(_ field: XCUIElement) -> Bool { (field.value(forKey: "hasKeyboardFocus") as? Bool) == true }
 
     @MainActor private func hideKeyboard() {
         guard app.keyboards.firstMatch.exists else { return }
