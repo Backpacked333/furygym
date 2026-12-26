@@ -4,9 +4,11 @@ import { ActionButton, ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, Card, Empty, Field, Input, LinkButton, PageHeader, Select, Stat, StatusBadge, Table, Td } from "@/components/ui";
 import { aiReady } from "@/lib/ai/client";
 import { requireStaff } from "@/lib/auth";
-import { addDays, formatDate, formatDateTime, groupEntries, money, titleCase, todayInZone } from "@/lib/format";
+import { addDays, formatDate, formatDateTime, dateInZone, groupEntries, money, titleCase, todayInZone } from "@/lib/format";
+import { inUnit, liftTrends, sinceLast } from "@/lib/lifts";
 import { grantMembership, refundPayment, setRole, updateMembership } from "../actions";
 import { FeedbackForm } from "./feedback-form";
+import { LiftChart } from "./lift-chart";
 
 export const metadata = { title: "Member" };
 
@@ -16,25 +18,38 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
   const today = todayInZone(gym.timezone);
   const canDraft = aiReady() && gym.ai_replies;
 
-  const [{ data: member }, { data: memberships }, { data: enrollments }, { data: bookings }, { data: logs }, { data: signatures }, { data: plans }, payments, { data: records }, { count: logCount }] = await Promise.all([
+  const [{ data: member }, { data: memberships }, { data: enrollments }, { data: bookings }, { data: logs }, { data: signatures }, { data: plans }, payments, { data: records }, { count: logCount }, { data: adherence }, { data: lifts }, { data: lastVisit }] = await Promise.all([
     supabase.from("gym_members").select("role, status, joined_at, profiles(*)").eq("user_id", id).maybeSingle(),
     supabase.from("memberships").select("*, membership_plans(name, kind)").eq("user_id", id).order("created_at", { ascending: false }),
     supabase.from("enrollments").select("*, programs(id, name)").eq("user_id", id).order("created_at", { ascending: false }),
     supabase.from("bookings").select("id, status, late_cancel, class_sessions(id, title, starts_at)").eq("user_id", id).order("booked_at", { ascending: false }).limit(12),
     supabase
       .from("workout_logs")
-      .select("id, performed_on, notes, rpe, tier, duration_seconds, workouts(title), workout_log_entries(id, workout_item_id, set_index, load, load_unit, reps, sets, time_seconds, distance_m, pace_seconds, pace_unit, splits, rpe, is_pr, workout_items(title, position)), coach_feedback(id, body, created_at)")
+      .select("id, performed_on, notes, rpe, tier, duration_seconds, workouts(title), workout_log_entries(id, workout_item_id, set_index, load, load_unit, reps, sets, time_seconds, distance_m, pace_seconds, pace_unit, splits, rpe, is_pr, exercise_id, workout_items(title, position)), coach_feedback(id, body, created_at)")
       .eq("user_id", id)
       .order("performed_on", { ascending: false })
       .limit(8),
     supabase.from("waiver_signatures").select("signed_name, signed_at, waivers(title, version)").eq("user_id", id),
     supabase.from("membership_plans").select("id, name").eq("active", true).order("position"),
     isAdmin ? supabase.from("payments").select("*").eq("user_id", id).order("paid_at", { ascending: false, nullsFirst: true }).order("created_at", { ascending: false }).limit(20) : Promise.resolve({ data: null }),
-    supabase.from("personal_records").select("exercise_name, reps, load, load_unit, performed_on").eq("user_id", id).order("exercise_name"),
+    supabase.from("personal_records").select("exercise_id, exercise_name, reps, load, load_unit, load_kg, performed_on").eq("user_id", id).order("exercise_name"),
     supabase.from("workout_logs").select("id", { count: "exact", head: true }).eq("user_id", id),
+    supabase.rpc("athlete_adherence", { p_gym: gym.id, p_user: id }).maybeSingle(),
+    // Newest first, so a long history loses its oldest sets and not this week's.
+    supabase.from("workout_log_entries").select("exercise_id, load_kg, reps, performed_on, log_id, exercises(name)").eq("user_id", id).is("benchmark_name", null)
+      .gt("load_kg", 0).gte("performed_on", addDays(today, -365)).order("performed_on", { ascending: false }).limit(1000),
+    supabase.from("bookings").select("checked_in_at, class_sessions(title, starts_at)").eq("user_id", id).eq("status", "attended").order("checked_in_at", { ascending: false, nullsFirst: false }).limit(1).maybeSingle(),
   ]);
   if (!member?.profiles) notFound();
   const profile = member.profiles;
+  // Loads are shown in the unit this athlete logs in.
+  const unit = logs?.flatMap((l) => l.workout_log_entries).find((e) => e.load != null)?.load_unit ?? "lb";
+  const trends = liftTrends(lifts ?? [], unit);
+  const main = trends[0];
+  const best = main ? (records ?? []).filter((r) => r.exercise_id === main.id && r.load_kg).sort((a, b) => b.load_kg! - a.load_kg!)[0] : undefined;
+  const waiver = signatures?.slice().sort((a, b) => b.signed_at.localeCompare(a.signed_at))[0];
+  const share = adherence?.scheduled ? Math.round((adherence.completed / adherence.scheduled) * 100) : null;
+  const visit = lastVisit?.class_sessions;
 
   return (
     <>
@@ -44,6 +59,8 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
         description={[profile.email, profile.phone].filter(Boolean).join(" · ")}
         actions={
           <>
+            {profile.email ? <LinkButton href={`mailto:${profile.email}`}>Email</LinkButton> : null}
+            {isAdmin ? <LinkButton href="#payments">View billing</LinkButton> : null}
             <LinkButton href="/admin/members">All members</LinkButton>
             <Badge tone={member.role === "athlete" ? "neutral" : "accent"}>{titleCase(member.role)}</Badge>
           </>
@@ -51,11 +68,11 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
       />
 
       <div className="mb-4 grid grid-cols-2 gap-4 *:last:col-span-2 sm:grid-cols-3 sm:*:last:col-span-1">
-        <Stat label="Workouts logged" value={<span data-testid="workouts-logged">{logCount ?? logs?.length ?? 0}</span>} tone="accent" hint="Most recent sessions shown below" />
+        <Stat label="Adherence · 12 wk" value={<span data-testid="adherence">{share != null ? `${share}%` : "—"}</span>} tone="accent" hint={adherence?.scheduled ? `${adherence.completed} of ${adherence.scheduled} sessions` : "Nothing scheduled yet"} />
         <Stat
-          label={records?.[0] ? `${records[0].exercise_name}${records[0].reps ? ` ${records[0].reps}RM` : ""}` : "Personal records"}
-          value={records?.[0] ? `${records[0].load} ${records[0].load_unit}` : "—"}
-          hint={records?.length ? `${records.length} ${records.length === 1 ? "record" : "records"} tracked` : "No lifts logged yet"}
+          label={best ? `${best.exercise_name}${best.reps ? ` ${best.reps}RM` : ""}` : "Personal records"}
+          value={best ? `${inUnit(best.load_kg!, unit)} ${unit}` : "—"}
+          hint={best?.performed_on ? `Set ${formatDate(best.performed_on, { month: "short", day: "numeric" })}` : "No lifts logged yet"}
         />
         <Stat
           label="Plan"
@@ -67,7 +84,55 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
       {/* Two columns of their own, so a tall card does not leave a gap beside it. */}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[repeat(2,minmax(0,1fr))]">
         <div className="space-y-4">
-        <Card title="Memberships">
+          <Card title="Recent training" actions={<span className="text-[13px] text-muted"><span data-testid="workouts-logged">{logCount ?? logs?.length ?? 0}</span> logged</span>}>
+            {logs?.length ? (
+              <ul className="-my-4 divide-y divide-line">
+                {logs.map((log) => (
+                  <li key={log.id} className="py-4 text-sm">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                      <span className="text-[15px] font-semibold">{log.workouts?.title}</span>
+                      <span className="text-xs text-muted">{formatDate(log.performed_on)}{log.tier ? ` · ${log.tier === "rx" ? "Rx" : "Scaled"}` : ""}{log.duration_seconds ? ` · ${Math.max(1, Math.round(log.duration_seconds / 60))} min` : ""}{log.rpe != null ? ` · RPE ${log.rpe}` : ""}</span>
+                    </div>
+                    {log.workout_log_entries.length ? (
+                      <table className="mt-2 w-full text-left text-[13px]">
+                        <thead>
+                          <tr className="border-b border-line text-[11px] uppercase tracking-[0.4px] text-muted">
+                            <th className="w-[34%] pb-1.5 pr-3 font-semibold">Block</th><th className="pb-1.5 pr-3 font-semibold">Result</th><th className="pb-1.5 text-right font-semibold">Vs last</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-line">
+                          {groupEntries(log.workout_log_entries).map((group) => {
+                            const exercise = log.workout_log_entries.find((e) => (e.workout_item_id ?? "") === group.id && e.exercise_id && e.load != null)?.exercise_id;
+                            const change = exercise ? sinceLast(lifts ?? [], exercise, log.id, log.performed_on, unit) : null;
+                            return (
+                              <tr key={group.id} className="align-top">
+                                <td className="py-1.5 pr-3 text-muted">{group.title}</td>
+                                <td className="py-1.5 pr-3 tabular-nums">
+                                  {group.lines.map((line, i) => (
+                                    <span key={i} className="block">{line.sets > 1 ? <span className="text-muted">{line.sets} × </span> : null}{line.text}{line.pr ? <span className="ml-1.5 font-semibold text-gold">PR</span> : null}</span>
+                                  ))}
+                                </td>
+                                <td className={`whitespace-nowrap py-1.5 text-right tabular-nums ${change && change > 0 ? "text-good" : "text-muted"}`}>{change == null ? "—" : change === 0 ? "Same" : `${change > 0 ? "+" : "−"}${Math.abs(change)} ${unit}`}</td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    ) : null}
+                    {log.notes ? <p className="mt-2 rounded-2xl bg-raised px-3.5 py-2 text-[13px] text-white/85">“{log.notes}”</p> : null}
+                    {log.coach_feedback.map((f) => (
+                      <p key={f.id} className="mt-2 whitespace-pre-line rounded-2xl bg-accent/10 px-3.5 py-2 text-[13px]">Coach: {f.body}</p>
+                    ))}
+                    <FeedbackForm logId={log.id} userId={id} canDraft={canDraft} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Empty>No workouts logged yet.</Empty>
+            )}
+          </Card>
+
+          <Card title="Memberships">
           {memberships?.length ? (
             <ul className="space-y-3">
               {memberships.map((m) => (
@@ -132,43 +197,21 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
             </ActionForm>
           ) : null}
         </Card>
-
-          <Card title="Recent training">
-            {logs?.length ? (
-              <ul className="-my-4 divide-y divide-line">
-                {logs.map((log) => (
-                  <li key={log.id} className="py-4 text-sm">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                      <span className="text-[15px] font-semibold">{log.workouts?.title}</span>
-                      <span className="text-xs text-muted">{formatDate(log.performed_on)}{log.tier ? ` · ${log.tier === "rx" ? "Rx" : "Scaled"}` : ""}{log.duration_seconds ? ` · ${Math.max(1, Math.round(log.duration_seconds / 60))} min` : ""}{log.rpe != null ? ` · RPE ${log.rpe}` : ""}</span>
-                    </div>
-                    <dl className="mt-1.5 space-y-1 text-[13px]">
-                      {groupEntries(log.workout_log_entries).map((group) => (
-                        <div key={group.id} className="flex gap-3">
-                          <dt className="w-32 shrink-0 text-muted">{group.title}</dt>
-                          <dd className="min-w-0 tabular-nums">
-                            {group.lines.map((line, i) => (
-                              <span key={i} className="block">{line.sets > 1 ? <span className="text-muted">{line.sets} × </span> : null}{line.text}{line.pr ? <span className="ml-1.5 font-semibold text-accent">PR</span> : null}</span>
-                            ))}
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
-                    {log.notes ? <p className="mt-2 border-l-2 border-line pl-3 text-[13px] text-white/85">“{log.notes}”</p> : null}
-                    {log.coach_feedback.map((f) => (
-                      <p key={f.id} className="mt-2 whitespace-pre-line rounded-2xl bg-accent/10 px-3.5 py-2 text-[13px]">Coach: {f.body}</p>
-                    ))}
-                    <FeedbackForm logId={log.id} userId={id} canDraft={canDraft} />
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <Empty>No workouts logged yet.</Empty>
-            )}
-          </Card>
         </div>
 
         <div className="space-y-4">
+          {main ? <LiftChart lifts={trends} unit={unit} today={today} /> : null}
+
+          <Card title="Profile">
+            <dl className="-my-2.5 divide-y divide-line text-[15px] *:flex *:justify-between *:gap-4 *:py-2.5 [&_dd]:text-right [&_dt]:shrink-0 [&_dt]:text-muted">
+              <div><dt>Member since</dt><dd>{formatDate(dateInZone(new Date(member.joined_at), gym.timezone), { month: "short", day: "numeric", year: "numeric" })}</dd></div>
+              <div><dt>Workouts logged</dt><dd className="tabular-nums">{logCount ?? 0}</dd></div>
+              <div><dt>Emergency contact</dt><dd>{[profile.emergency_contact_name, profile.emergency_contact_phone].filter(Boolean).join(" · ") || "Not given"}</dd></div>
+              <div><dt>Waiver</dt>{waiver ? <dd>Signed v{waiver.waivers?.version}<span className="block text-[13px] text-muted">“{waiver.signed_name}” · {formatDateTime(waiver.signed_at, gym.timezone)}</span></dd> : <dd className="text-warn">Not signed. Cannot book classes until they sign in the app.</dd>}</div>
+              <div><dt>Last visit</dt><dd>{visit ? `${formatDateTime(visit.starts_at, gym.timezone)} · ${visit.title}` : "None yet"}</dd></div>
+            </dl>
+          </Card>
+
           {isAdmin && id !== user.id ? (
             <Card title="Role">
               <ActionForm action={setRole} resetOnSuccess={false} resetKey={member.role} className="flex items-end gap-3">
@@ -201,18 +244,6 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
               </ul>
             ) : (
               <Empty>Not enrolled in any program. Enrol from the program page.</Empty>
-            )}
-          </Card>
-
-          <Card title="Waivers">
-            {signatures?.length ? (
-              <ul className="space-y-1 text-sm">
-                {signatures.map((s, i) => (
-                  <li key={i}>{s.waivers?.title} (v{s.waivers?.version}) — signed “{s.signed_name}” on {formatDateTime(s.signed_at, gym.timezone)}</li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-warn">No waiver signed. This athlete cannot book classes until they sign in the app.</p>
             )}
           </Card>
 
@@ -252,7 +283,7 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
         </div>
 
         {isAdmin ? (
-          <Card title="Payments" className="xl:col-span-2">
+          <Card title="Payments" id="payments" className="scroll-mt-4 xl:col-span-2">
             {payments.data?.length ? (
               <Table head={["Date", "For", "Charged", "Fee", "Refunded", "Status", ""]}>
                 {payments.data.map((p) => (

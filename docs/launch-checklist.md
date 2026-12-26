@@ -154,7 +154,8 @@ its credits and existing expiry are unchanged by a renewal-cancellation request.
 
    The lanes read their settings from environment variables listed at the top of
    `apps/ios/fastlane/Fastfile`. They are untested; expect to adjust signing on the first run.
-7. App Store Connect listing: screenshots, description, support URL, privacy policy URL, and the
+7. Replace the generated stock pictures with the gym’s own ([where they are](mvp-scope.md#pictures)), then the
+   App Store Connect listing: screenshots, description, support URL, privacy policy URL, and the
    App Privacy answers (match `PrivacyInfo.xcprivacy`: name, email, phone, fitness, purchase
    history, user ID, device ID — linked to the user, not used for tracking).
 8. For App Review, provide a demo athlete account that has a membership and a program, and note:

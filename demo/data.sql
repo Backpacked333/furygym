@@ -246,6 +246,20 @@ begin
       select person, alex, l, e.id, '2k Row', (array[462, 449, 437])[i], today - d from public.exercises e where e.gym_id = g and e.name = 'Row';
   end loop;
 
+  -- Movement videos ------------------------------------------------------------------------------
+  update public.exercises set video_url = 'https://www.youtube.com/results?search_query=' || replace(lower(name), ' ', '+') || '+technique' where gym_id = g;
+  update public.workout_items i set video_url = e.video_url from public.exercises e where e.id = i.exercise_id and e.gym_id = g;
+
+  -- Fury Hub ------------------------------------------------------------------------------------
+  delete from public.hub_posts where gym_id = g;
+  insert into public.hub_posts (gym_id, kind, title, body, link, duration, ends_on, published, created_at) values
+    (g, 'announcement', 'New Year schedule', 'One 8:00 AM team workout on Jan 1. No evening classes.', null, null, today + 12, true, now() - interval '2 hours'),
+    (g, 'video', 'Ruck gear breakdown', 'What to carry, how to pack it, and what to leave at home.', 'https://www.youtube.com/results?search_query=how+to+pack+a+ruck', '12:04', null, true, now() - interval '1 day'),
+    (g, 'shop', 'Shop merch', 'Tees, hoodies and wraps.', 'https://example.com/', null, null, true, now() - interval '3 days'),
+    (g, 'offer', 'Member offer', '15% off recovery at Kinetic PT', 'https://example.com/', null, today + 40, true, now() - interval '4 days'),
+    (g, 'video', 'Pacing the 2k row', 'Coach Casey on splits and where to hold back.', 'https://www.youtube.com/results?search_query=2k+row+pacing', '8:31', null, true, now() - interval '9 days'),
+    (g, 'announcement', 'In-house competition', 'Teams of three, sign up at the desk.', null, null, null, false, now() - interval '1 hour');
+
   -- Money in the bank, and the staff change log ------------------------------------------------
   delete from public.payouts where gym_id = g;
   insert into public.payouts (gym_id, stripe_payout_id, amount_cents, status, arrival_date)

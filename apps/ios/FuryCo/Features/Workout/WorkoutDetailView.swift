@@ -30,7 +30,7 @@ struct WorkoutDetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     ZStack(alignment: .bottomLeading) {
-                        HeroBackdrop().frame(height: 230)
+                        HeroBackdrop(photo: .matching(detail.workout.title, detail.workout.items.first?.title)).frame(height: 320)
                         VStack(alignment: .leading, spacing: 8) {
                             Text(detail.workout.title).font(.title.bold())
                             Text(DateText.longDay(route.date, in: model.timeZone)).font(.subheadline).foregroundStyle(FC.label2)
@@ -177,7 +177,7 @@ private struct BlockCard: View {
                 Spacer(minLength: 8)
                 if let video {
                     Button { openVideo(video) } label: {
-                        Image(systemName: "play.fill").font(.footnote).frame(width: 52, height: 36).background(FC.bg3, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        VideoThumb(photo: .matching(item.title, item.section))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Watch \(item.title) video")

@@ -1,6 +1,8 @@
 import { ActionButton, ActionForm, SubmitButton } from "@/components/forms";
+import { PhotoThumb } from "@/components/photo";
 import { Badge, Card, Empty, Field, Input, PageHeader, Textarea } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
+import { photoFor } from "@/lib/photos";
 import { METRICS, METRIC_LABELS, type Metric } from "@/lib/workouts";
 import { STARTER_EXERCISES } from "@/lib/starter-exercises";
 import { addStarterExercises, saveExercise } from "../programming/actions";
@@ -52,7 +54,7 @@ export default async function ExercisesPage() {
                 <li key={e.id} className="py-2">
                   <details>
                     <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 text-sm">
-                      <span className="font-medium">{e.name} <span className="font-normal text-muted">{e.category}</span></span>
+                      <span className="flex items-center gap-3"><PhotoThumb name={photoFor(e.name, e.category)} video={Boolean(e.video_url)} /><span className="font-medium">{e.name} <span className="font-normal text-muted">{e.category}</span></span></span>
                       <span className="flex flex-wrap gap-1">
                         {e.archived ? <Badge tone="warn">Archived</Badge> : null}
                         {e.video_url ? <Badge>Video</Badge> : null}

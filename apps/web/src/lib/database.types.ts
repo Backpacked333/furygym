@@ -405,6 +405,26 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"hub_posts": {
+                  Row: {
+                    "body": string | null,"created_at": string,"duration": string | null,"ends_on": string | null,"gym_id": string,"id": string,"kind": string,"link": string | null,"published": boolean,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string | null,"created_at"?: string,"duration"?: string | null,"ends_on"?: string | null,"gym_id": string,"id"?: string,"kind": string,"link"?: string | null,"published"?: boolean,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "body"?: string | null,"created_at"?: string,"duration"?: string | null,"ends_on"?: string | null,"gym_id"?: string,"id"?: string,"kind"?: string,"link"?: string | null,"published"?: boolean,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "hub_posts_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"membership_plans": {
                   Row: {
                     "active": boolean,"billing_interval": string | null,"class_credits": number | null,"created_at": string,"currency": string,"description": string | null,"duration_days": number | null,"gym_id": string,"id": string,"is_public": boolean,"kind": Database["public"]['Enums']["plan_kind"],"name": string,"position": number,"price_cents": number,"stripe_price_id": string | null,"updated_at": string
@@ -1044,6 +1064,11 @@ isOneToOne: false
                            },
 "apply_payment_refund":
 { Args: { "p_charge": string,"p_payment": string,"p_refunded": number }; Returns: undefined
+                           },
+"athlete_adherence":
+{ Args: { "p_days"?: number,"p_gym": string,"p_user": string }; Returns: {
+              "completed": number,"scheduled": number
+            }[]
                            },
 "book_class":
 { Args: { "p_session": string,"p_user"?: string }; Returns: {

@@ -26,6 +26,7 @@ but could not be exercised end to end here (says why). **Not built** = out of th
 | Payout reconciliation | Built | Payouts and per-payment fees recorded from Stripe |
 | Notifications | Built, unverified | Push to the iPhone app when a waitlist place opens, the gym cancels a class, or a coach replies, each with its own switch. Tested against a stand-in for Apple; never delivered to a real phone, and off until the Apple key is set. Class reminders are set on the phone. A cancelled class also shows on the Today screen, and staff get the list with an "Email all" link that opens their own email. No email or SMS is sent by the server |
 | Attendance milestone | Partial | The app counts check-ins toward a reward set in the console (Plans & settings; default every 20 visits). The dashboard lists who has earned it until staff mark it given; handing it over is manual |
+| Fury Hub | Built | News, video links, member offers and a link to the shop, posted in the console and opened from Today in the app. Everything opens in the browser; nothing is sold or redeemed there |
 | Referrals | Not built | |
 
 ### B. Coach programming and facility display
@@ -130,9 +131,18 @@ Where the build differs from the mockups, and why:
 | Checked-in names on the TV | Off by default; a switch in Display control |
 | Every workout block open, with a list of logging switches | One block open at a time and logging as pills, so a long workout stays short; on a phone they sit inside the open block |
 
-Shown in the mockups and not built: Fury Hub content, referrals, reward fulfilment,
-suggested coach replies, "message class", QuickBooks sync, pairing several displays, timer
-and leaderboard display modes, and NFC check-in.
+| Photo spots, a coach's brief as the workout picture, a still from each video | Ten made-up stock pictures, chosen by the words in the title or track ([below](#pictures)) |
+| Bookmarks and likes, a bell with a message centre | Left out. Notifications open the right screen when tapped |
+
+Shown in the mockups and not built: referrals, reward fulfilment, "message class", QuickBooks sync,
+pairing several displays, timer and leaderboard display modes, and NFC check-in.
+
+### Pictures
+
+The photographs were generated, not taken: they show nobody real, not this gym and not its products. They are in
+`apps/web/public/photos` and, the same ten, in the app's asset catalogue under `Photos`. **Replace
+them with the gym's own before launch**, above all the shop picture: keep the file names and nothing else has to change.
+Which words pick which picture is in `apps/web/src/lib/photos.ts` and `StockPhoto.swift`; change both together.
 
 ## Not yet verified
 

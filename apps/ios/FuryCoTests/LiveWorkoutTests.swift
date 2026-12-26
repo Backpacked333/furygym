@@ -117,6 +117,26 @@ final class LiveWorkoutTests: XCTestCase {
         XCTAssertEqual(player.duration, 0.25, accuracy: 0.01)
     }
 
+    /// The keyboard shrinks the page as it rises. The field that was tapped has to survive that.
+    func testTheScoreKeepsTheKeyboard() async throws {
+        let finished = running(3, for: 100)
+        finished.tick(at: Date().addingTimeInterval(1000))
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        let host = UIHostingController(rootView: screen(finished))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        try await Task.sleep(for: .seconds(1))
+        func fields(_ view: UIView) -> [UITextField] { (view as? UITextField).map { [$0] } ?? view.subviews.flatMap(fields) }
+        let score = try XCTUnwrap(fields(window).first { window.bounds.contains($0.convert($0.bounds, to: window)) }, "no score field")
+        XCTAssertTrue(score.becomeFirstResponder())
+        // What the keyboard does to the page, whether or not this simulator shows one.
+        host.additionalSafeAreaInsets.bottom = 320
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertTrue(score.isFirstResponder, "the score field was made again and lost the keyboard")
+    }
+
     // MARK: Pictures
 
     func testScreensRender() async throws {

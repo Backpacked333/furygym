@@ -4,7 +4,7 @@ import UserNotifications
 
 /// Screens reachable from the profile and from prompts elsewhere in the app.
 enum AccountRoute: Hashable {
-    case profile, membership, billing, waiver, purchases, settings, programs
+    case profile, membership, billing, waiver, purchases, settings, programs, hub
     case program(UUID)
 
     @ViewBuilder var destination: some View {
@@ -16,6 +16,7 @@ enum AccountRoute: Hashable {
         case .purchases: PurchasesView()
         case .settings: SettingsView()
         case .programs: ProgramsView()
+        case .hub: HubView()
         case .program(let id): ProgramPlanView(enrollmentID: id)
         }
     }

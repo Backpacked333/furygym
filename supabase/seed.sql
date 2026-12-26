@@ -314,4 +314,8 @@ begin
   insert into public.payouts (gym_id, stripe_payout_id, amount_cents, status, arrival_date)
   values (v_gym, 'po_demo_1', 37323, 'paid', v_today - 15),
          (v_gym, 'po_demo_2', 14438, 'paid', v_today - 8);
+
+  insert into public.hub_posts (gym_id, kind, title, body, link, duration, created_at) values
+    (v_gym, 'video', 'Ruck gear breakdown', 'What to carry, how to pack it, and what to leave at home.', 'https://www.youtube.com/results?search_query=ruck+packing', '12:04', now()),
+    (v_gym, 'announcement', 'Holiday schedule', 'One 8:00 AM team workout. No evening classes.', null, null, now() - interval '1 day');
 end $$;

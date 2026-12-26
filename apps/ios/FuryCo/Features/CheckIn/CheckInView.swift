@@ -29,7 +29,7 @@ struct CheckInView: View {
                                     .transition(reduceMotion ? .opacity : .scale(scale: 0.5).combined(with: .opacity))
                             } else if let secret, let userID = model.backend.currentUserID,
                                let image = Self.qrImage(CheckInCode.payload(userID: userID, code: Self.code(secret: secret, at: context.date))) {
-                                Image(uiImage: image).interpolation(.none).resizable().scaledToFit().padding(22)
+                                Image(uiImage: image).resizable().scaledToFit().padding(22)
                             } else if let error {
                                 Text(error).font(.footnote).foregroundStyle(.black).multilineTextAlignment(.center).padding(24)
                             } else {
@@ -38,7 +38,6 @@ struct CheckInView: View {
                         }
                         .frame(width: 276, height: 276)
                         .background(.white, in: RoundedRectangle(cornerRadius: 36, style: .continuous))
-                        .shadow(color: FC.redFill.opacity(0.35), radius: 40)
                         .accessibilityLabel(checkedIn ? "Checked in" : "Your check-in code")
 
                         Text(model.profile?.fullName ?? "").font(.headline)
@@ -120,13 +119,49 @@ struct CheckInView: View {
         return String(mac.map { String(format: "%02x", $0) }.joined().prefix(10))
     }
 
+    /// The code drawn as on the design board: separate rounded dots and three rounded corner marks.
     static func qrImage(_ text: String) -> UIImage? {
         let filter = CIFilter.qrCodeGenerator()
         filter.message = Data(text.utf8)
         filter.correctionLevel = "M"
-        guard let output = filter.outputImage?.transformed(by: CGAffineTransform(scaleX: 10, y: 10)),
-              let cgImage = CIContext().createCGImage(output, from: output.extent)
+        guard let output = filter.outputImage, let code = CIContext().createCGImage(output, from: output.extent) else { return nil }
+        let width = code.width, height = code.height
+        var pixels = [UInt8](repeating: 255, count: width * height)
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+                                          space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
+            context.draw(code, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        let dark = { (x: Int, y: Int) in pixels[y * width + x] < 128 }
+        // The corner marks touch three edges, so the first dark row and column are where the code starts.
+        guard drawn, let top = (0..<height).first(where: { y in (0..<width).contains { dark($0, y) } }),
+              let left = (0..<width).first(where: { x in (0..<height).contains { dark(x, $0) } })
         else { return nil }
-        return UIImage(cgImage: cgImage)
+        let count = width - 2 * left
+        guard count >= 21, top + count <= height else { return nil }
+
+        let size: CGFloat = 20
+        let side = CGFloat(count) * size
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { _ in
+            UIColor.black.setFill()
+            let corners = [(0, 0), (count - 7, 0), (0, count - 7)]
+            for y in 0..<count {
+                for x in 0..<count where dark(left + x, top + y) && !corners.contains(where: { x >= $0.0 && x < $0.0 + 7 && y >= $0.1 && y < $0.1 + 7 }) {
+                    let dot = CGRect(x: CGFloat(x) * size, y: CGFloat(y) * size, width: size, height: size).insetBy(dx: 0.8, dy: 0.8)
+                    UIBezierPath(roundedRect: dot, cornerRadius: size * 0.3).fill()
+                }
+            }
+            for (x, y) in corners {
+                let mark = CGRect(x: CGFloat(x) * size, y: CGFloat(y) * size, width: 7 * size, height: 7 * size)
+                let ring = UIBezierPath(roundedRect: mark, cornerRadius: size * 1.9)
+                ring.append(UIBezierPath(roundedRect: mark.insetBy(dx: size, dy: size), cornerRadius: size * 1.1))
+                ring.usesEvenOddFillRule = true
+                ring.fill()
+                UIBezierPath(roundedRect: mark.insetBy(dx: 2 * size, dy: 2 * size), cornerRadius: size * 0.7).fill()
+            }
+        }
     }
 }

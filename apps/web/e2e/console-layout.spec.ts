@@ -6,7 +6,7 @@ const ATHLETE = "00000000-0000-4000-a000-000000000011";
 test("no staff page scrolls sideways on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page, "owner@furyco.test");
-  for (const path of ["", "/members", `/members/${ATHLETE}`, "/memberships", "/plans", "/programming", "/programming/workouts/new", "/programs", "/schedule", "/exercises", "/checkin", "/display", "/reports", "/activity"]) {
+  for (const path of ["", "/members", `/members/${ATHLETE}`, "/memberships", "/plans", "/programming", "/programming/workouts/new", "/programs", "/schedule", "/exercises", "/checkin", "/display", "/reports", "/activity", "/hub"]) {
     await page.goto(`/admin${path}`);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path || "/").toBeLessThanOrEqual(390);
   }

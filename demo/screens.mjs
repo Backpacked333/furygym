@@ -17,7 +17,7 @@ const STAFF = [
   ["dashboard", "/admin"], ["programming", "/admin/programming"], ["workout-editor", `/admin/programming/workouts/${workout}`], ["exercises", "/admin/exercises"],
   ["schedule", "/admin/schedule"], ["class-roster", `/admin/schedule/sessions/${session}`], ["athletes", "/admin/members"], ["athlete", `/admin/members/${member}`],
   ["online-programs", "/admin/programs"], ["online-program", `/admin/programs/${program}`], ["memberships", "/admin/memberships"], ["revenue", "/admin/reports"],
-  ["plans-settings", "/admin/plans"], ["activity", "/admin/activity"], ["displays", "/admin/display"], ["check-in", "/admin/checkin"],
+  ["plans-settings", "/admin/plans"], ["activity", "/admin/activity"], ["displays", "/admin/display"], ["check-in", "/admin/checkin"], ["hub", "/admin/hub"],
 ];
 const PUBLIC = [["home", "/"], ["join", "/join"], ["sign-in", "/login"], ["program", "/programs/selection-prep-6"], ["support", "/support"], ["privacy", "/privacy"], ["terms", "/terms"], ["reset-password", "/reset-password?request=1"]];
 

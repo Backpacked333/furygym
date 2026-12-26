@@ -112,9 +112,9 @@ struct FloatingTabBar: View {
     @Environment(AppModel.self) private var model
 
     private let tabs: [(AppModel.Tab, String, String)] = [
-        (.today, "Today", "house.fill"),
+        (.today, "Today", "house"),
         (.classes, "Classes", "calendar"),
-        (.train, "Train", "dumbbell.fill"),
+        (.train, "Train", "dumbbell"),
         (.progress, "Progress", "chart.line.uptrend.xyaxis"),
     ]
 
@@ -127,7 +127,7 @@ struct FloatingTabBar: View {
                         model.tab = tab
                     } label: {
                         VStack(spacing: 2) {
-                            Image(systemName: icon).font(.system(size: 20, weight: .medium))
+                            Image(systemName: icon).symbolVariant(active ? .fill : .none).font(.system(size: 20, weight: .medium))
                             Text(title).font(.system(size: 10, weight: .semibold))
                         }
                         .foregroundStyle(active ? FC.red : .white)
@@ -141,7 +141,7 @@ struct FloatingTabBar: View {
                 }
             }
             .padding(4)
-            .background(GlassBackground(shape: Capsule()))
+            .background(GlassBackground(shape: Capsule(), dark: true))
 
             Button {
                 model.tab = .checkIn

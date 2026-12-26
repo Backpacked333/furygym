@@ -21,11 +21,19 @@ struct ProgramsView: View {
                     if let featured = snapshot.programs.first {
                         NavigationLink(value: featured) {
                             ZStack(alignment: .bottomLeading) {
-                                HeroBackdrop().frame(height: 270)
+                                HeroBackdrop(photo: .matching(featured.name, featured.summary)).frame(height: 320)
                                 VStack(alignment: .leading, spacing: 8) {
                                     Chip(text: owned.contains(featured.id) ? "Enrolled" : "Featured", color: FC.indigo, solid: true)
                                     Text(featured.name).font(.title.bold()).multilineTextAlignment(.leading)
                                     Text("\(featured.durationWeeks) weeks · \(featured.daysPerWeek) days/wk").font(.subheadline).foregroundStyle(FC.label2)
+                                    HStack(spacing: 8) {
+                                        Text("View program").foregroundStyle(.black).padding(.horizontal, 14).frame(height: 34).background(.white, in: Capsule())
+                                        if !owned.contains(featured.id) {
+                                            Text(price(featured)).padding(.horizontal, 14).frame(height: 34).overlay(Capsule().stroke(Color.white.opacity(0.55), lineWidth: 1.5))
+                                        }
+                                    }
+                                    .font(.subheadline.weight(.semibold))
+                                    .padding(.top, 4)
                                 }
                                 .padding(18)
                             }
@@ -40,7 +48,7 @@ struct ProgramsView: View {
                     ForEach(snapshot.programs) { program in
                         NavigationLink(value: program) {
                             HStack(spacing: 14) {
-                                HeroBackdrop().frame(width: 76, height: 76).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                                Photo(.matching(program.name, program.summary)).frame(width: 84, height: 84).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(program.name).font(.headline).multilineTextAlignment(.leading)
                                     Text("\(program.durationWeeks) weeks · \(program.daysPerWeek) days/wk").font(.footnote).foregroundStyle(FC.label2)
@@ -49,7 +57,7 @@ struct ProgramsView: View {
                                 if owned.contains(program.id) {
                                     Chip(text: "Enrolled", color: FC.green)
                                 } else {
-                                    Text(Format.money(cents: program.priceCents, currency: program.currency).replacingOccurrences(of: ".00", with: "")).font(.headline.monospacedDigit())
+                                    Text(price(program)).font(.headline.monospacedDigit())
                                 }
                             }
                             .padding(12)
@@ -76,6 +84,10 @@ struct ProgramsView: View {
         .toolbarBackground(.hidden, for: .navigationBar)
     }
 
+    private func price(_ program: Program) -> String {
+        Format.money(cents: program.priceCents, currency: program.currency).replacingOccurrences(of: ".00", with: "")
+    }
+
     private func load() async throws -> Snapshot {
         async let programs = model.backend.programs()
         async let enrollments = model.backend.enrollments()
@@ -94,7 +106,7 @@ struct ProgramDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 ZStack(alignment: .bottomLeading) {
-                    HeroBackdrop().frame(height: 250)
+                    HeroBackdrop(photo: .matching(program.name, program.summary)).frame(height: 340)
                     VStack(alignment: .leading, spacing: 8) {
                         Chip(text: "Online program", color: FC.indigo, dot: true)
                         Text(program.name).font(.title.bold())
@@ -221,7 +233,7 @@ struct StartDateView: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Confirm purchase").font(.title2.bold()).padding(.top, 8)
             HStack(spacing: 12) {
-                HeroBackdrop().frame(width: 52, height: 52).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                Photo(.matching(program.name, program.summary)).frame(width: 52, height: 52).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(program.name)").font(.headline)
                     Text("Starts \(DateText.day(start, in: model.timeZone)) · access to \(DateText.shortDay(accessEnds, in: model.timeZone))").font(.footnote).foregroundStyle(FC.label2)
