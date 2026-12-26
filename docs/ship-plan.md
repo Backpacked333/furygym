@@ -57,7 +57,7 @@ Things the client should know before signing off:
 | # | Needed | Why |
 |---|---|---|
 | 1 | Go-ahead to merge PR #4 then PR #5 into `main` | Production should deploy from `main`. |
-| 2 | Go-ahead to create the production Supabase and Vercel projects | Provisioning is paused. Quoted earlier: about US$10/month more on the existing Supabase organisation; the existing Vercel plan covers the project, usage is metered. |
+| 2 | Go-ahead to create the production Supabase and Vercel projects | Provisioning is paused. Supabase's paid plan starts at US$25 a month for an organisation and includes one small database; each further project adds about US$10 a month; the existing Vercel plan covers the project, usage is metered. |
 | 3 | Who owns the accounts long term | Either the client owns Supabase, Vercel, Stripe and Apple from day one, or Backpacked hosts and bills. Transferring later is possible but is extra work, and an App Store listing is tied to the Apple account that publishes it. |
 | 4 | Whether a staging copy is wanted | A second database and preview site for testing changes safely. Roughly doubles the database cost. |
 | 5 | Support terms | Who the client calls, response times, and what is charged after handover. |

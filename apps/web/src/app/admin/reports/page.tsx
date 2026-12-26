@@ -69,7 +69,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
               <Field label="To"><Input type="date" name="to" defaultValue={to} className="h-9 py-0" /></Field>
               <button className={buttonClass("secondary")}>Apply</button>
             </form>
-            <LinkButton href={exportHref("payments")}><Icon name="download" size={18} />Export CSV</LinkButton>
+            <LinkButton prefetch={false} href={exportHref("payments")}><Icon name="download" size={18} />Export CSV</LinkButton>
           </>
         }
       />
@@ -129,7 +129,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
             )}
           </Card>
 
-          <Card title="Members & attendance" actions={<Link href={exportHref("attendance")} className="underline">Attendance CSV</Link>}>
+          <Card title="Members & attendance" actions={<Link prefetch={false} href={exportHref("attendance")} className="underline">Attendance CSV</Link>}>
             <dl className="grid grid-cols-2 gap-3 text-[15px]">
               <div><dt className="text-[13px] text-muted">Active members</dt><dd className="font-semibold tabular-nums">{stats.active_members ?? 0}</dd></div>
               <div><dt className="text-[13px] text-muted">New / cancelled</dt><dd className="font-semibold tabular-nums">{stats.new_memberships ?? 0} / {stats.cancelled_memberships ?? 0}</dd></div>
@@ -175,7 +175,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
           )}
           {unlisted ? (
             <p className="mt-3 text-[13px] text-muted" data-testid="transactions-more">
-              Showing the newest {listed.length} of {listed.length + unlisted}. <Link href={`${exportHref("payments")}${show === "all" ? "" : `&show=${show}`}`} className="underline">Export CSV</Link> for the full list{show === "all" ? "" : show === "refunds" ? " of refunds" : " of failed payments"}.
+              Showing the newest {listed.length} of {listed.length + unlisted}. <Link prefetch={false} href={`${exportHref("payments")}${show === "all" ? "" : `&show=${show}`}`} className="underline">Export CSV</Link> for the full list{show === "all" ? "" : show === "refunds" ? " of refunds" : " of failed payments"}.
             </p>
           ) : null}
         </Card>

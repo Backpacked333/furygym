@@ -26,7 +26,11 @@ export default async function ProgrammingPage({ searchParams }: PageProps<"/admi
       .order("created_at"),
     supabase.from("workouts").select("id, title, track_id, tracks(name, color)").eq("is_template", true).order("title"),
   ]);
-  const facilityTracks = (tracks ?? []).filter((t) => t.kind === "facility");
+  // A workout saved without a track, or on one that was since retired, gets a row of its own. Otherwise
+  // it would be live for athletes and nowhere to be found here.
+  const facilityTracks: { id: string | null; name: string; color: string | null }[] = (tracks ?? []).filter((t) => t.kind === "facility");
+  const known = new Set(facilityTracks.map((t) => t.id));
+  const rows = (workouts ?? []).some((w) => !known.has(w.track_id)) ? [...facilityTracks, { id: null, name: "Other", color: null }] : facilityTracks;
 
   return (
     <>
@@ -52,11 +56,11 @@ export default async function ProgrammingPage({ searchParams }: PageProps<"/admi
               {formatDate(day, { weekday: "short", day: "numeric" })}
             </div>
           ))}
-          {facilityTracks.map((track) => (
+          {rows.map((track) => (
             <div key={track.id} className="contents">
               <div className="pt-2"><TrackChip name={track.name} color={track.color} /></div>
               {days.map((day) => {
-                const list = (workouts ?? []).filter((w) => w.scheduled_date === day && w.track_id === track.id);
+                const list = (workouts ?? []).filter((w) => w.scheduled_date === day && (known.has(w.track_id) ? w.track_id : null) === track.id);
                 return (
                   <div key={day} className="flex min-h-28 flex-col gap-2">
                     {list.map((w) => {
@@ -79,7 +83,7 @@ export default async function ProgrammingPage({ searchParams }: PageProps<"/admi
                       );
                     })}
                     <Link
-                      href={`/admin/programming/workouts/new?date=${day}&track=${track.id}`}
+                      href={`/admin/programming/workouts/new?date=${day}${track.id ? `&track=${track.id}` : ""}`}
                       aria-label={`Add ${track.name} workout for ${formatDate(day)}`}
                       className={`flex items-center justify-center rounded-2xl text-faint shadow-[inset_0_0_0_1px_var(--color-line)] hover:text-ink ${list.length ? "h-8" : "flex-1"}`}
                     >
