@@ -128,6 +128,7 @@ Where the build differs from the mockups, and why:
 | Freeze with a monthly hold fee and a yearly allowance | Free freeze of 2, 4 or 8 weeks, no allowance tracking |
 | Program priced by duration (4, 8, 12 weeks) | One price per program |
 | Checked-in names on the TV | Off by default; a switch in Display control |
+| Every workout block open, with a list of logging switches | One block open at a time and logging as pills, so a long workout stays short; on a phone they sit inside the open block |
 
 Shown in the mockups and not built: Fury Hub content, referrals, reward fulfilment,
 suggested coach replies, "message class", QuickBooks sync, pairing several displays, timer

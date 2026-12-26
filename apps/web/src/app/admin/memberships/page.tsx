@@ -64,7 +64,7 @@ export default async function MembershipsPage({ searchParams }: PageProps<"/admi
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <Stat label="Active members" value={stats.active_members ?? 0} hint={`+${stats.new_memberships ?? 0} in 30 days`} />
         <Stat label="On intro offer" value={intro.length} hint="Convert or lapse when it ends" />
         <Stat label="Frozen" value={stats.frozen_members ?? 0} />
@@ -72,7 +72,7 @@ export default async function MembershipsPage({ searchParams }: PageProps<"/admi
         <Stat label="30-day churn" value={stats.churn_rate != null ? `${(Number(stats.churn_rate) * 100).toFixed(1)}%` : "—"} hint={`${stats.recurring_churned ?? 0} of ${stats.recurring_at_period_start ?? 0} recurring`} />
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-[1.9fr_1fr]">
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[1.9fr_1fr]">
         <Card title="All members" actions={<Segmented active={filter} options={FILTERS.map((f) => ({ label: f, href: f === "All" ? "/admin/memberships" : `/admin/memberships?show=${f.toLowerCase().replace(" ", "-")}` }))} />}>
           {rows.length ? (
             <Table head={["Member", "Plan", "Status", "Next", <span key="a" className="block text-right">Amount</span>]}>

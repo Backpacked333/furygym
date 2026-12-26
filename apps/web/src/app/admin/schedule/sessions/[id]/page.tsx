@@ -64,7 +64,7 @@ export default async function SessionPage({ params }: PageProps<"/admin/schedule
         }
       />
 
-      <div className="grid gap-4 xl:grid-cols-[300px_1fr]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[300px_1fr]">
         <Card title={formatDate(day, { weekday: "short", month: "short", day: "numeric" })}>
           <ul className="space-y-1">
             {(siblings ?? []).map((s) => (
@@ -83,7 +83,7 @@ export default async function SessionPage({ params }: PageProps<"/admin/schedule
         </Card>
 
         <div className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <Stat label="Booked" value={`${session.booked_count} / ${session.capacity}`} />
             <Stat label="Checked in" value={session.checked_in_count ?? 0} tone="good" hint={minutes > 0 ? `Class starts in ${minutes >= 90 ? `${Math.round(minutes / 60)} hr` : `${minutes} min`}` : minutes > -90 ? "In progress" : "Finished"} />
             <Stat label="Waitlist" value={waitlist.length} />
@@ -144,7 +144,7 @@ export default async function SessionPage({ params }: PageProps<"/admin/schedule
             )}
           </Card>
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Card title={`Waitlist (${waitlist.length})`}>
               {waitlist.length ? (
                 <ol className="space-y-2">

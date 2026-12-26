@@ -1,5 +1,5 @@
 import { ActionForm, SubmitButton } from "@/components/forms";
-import { Badge, Card, Empty, Field, Input, PageHeader, Select, Textarea } from "@/components/ui";
+import { Badge, Card, Empty, Field, Input, PageHeader, Select, Textarea, Toggle } from "@/components/ui";
 import { aiReady } from "@/lib/ai/client";
 import { requireAdmin } from "@/lib/auth";
 import { formatDateTime, money, titleCase } from "@/lib/format";
@@ -67,7 +67,8 @@ export default async function PlansPage() {
         </p>
       ) : null}
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[repeat(2,minmax(0,1fr))]">
+        <div className="space-y-4">
         <Card title="Membership plans">
           {plans?.length ? (
             <ul className="divide-y divide-line">
@@ -119,6 +120,9 @@ export default async function PlansPage() {
           </ActionForm>
         </Card>
 
+        </div>
+
+        <div className="space-y-4">
         <Card title="Gym settings">
           <ActionForm action={saveGymSettings} resetOnSuccess={false} className="space-y-3">
             <Field label="Gym name"><Input name="name" defaultValue={gym.name} required /></Field>
@@ -131,22 +135,36 @@ export default async function PlansPage() {
               <Field label="Attendance milestone (visits)" hint="The app counts check-ins toward this."><Input name="milestone_visits" type="number" min={1} max={1000} defaultValue={gym.milestone_visits} /></Field>
               <Field label="Milestone reward" hint="Shown as “20 visits earns …”. Leave empty for no reward."><Input name="milestone_reward" defaultValue={gym.milestone_reward ?? ""} placeholder="a free Fury Co. tee" /></Field>
             </div>
-            <label className="flex items-start gap-2 text-sm">
-              <input type="checkbox" name="ios_program_purchase_link" defaultChecked={gym.ios_program_purchase_link} className="mt-1" />
-              <span>Show the “buy on the web” link for online programs in the iOS app<span className="block text-xs text-muted">US App Store only. Switch off if App Review objects; athletes can still buy on the website.</span></span>
-            </label>
-            <div className="flex items-start gap-2 text-sm">
-              <input id="ai-replies" type="checkbox" name="ai_replies" defaultChecked={gym.ai_replies} aria-describedby="ai-replies-hint" className="mt-1" />
-              <div>
-                <label htmlFor="ai-replies">Let coaches draft replies to athletes with AI</label>
-                <p id="ai-replies-hint" className="text-xs text-muted">
-                  Sends the athlete&apos;s results and notes for that workout, and their results and records for the same lifts, to Anthropic, which may keep them for 30 days. Their name, email and phone number are taken out first, but notes are free text and may still mention injuries or other personal details. Say so in your privacy policy before you switch this on. Coaches always read, edit and send the reply themselves.
-                </p>
-              </div>
+            <div className="border-t border-line">
+              <Toggle
+                name="ios_program_purchase_link"
+                label="Show the “buy on the web” link for online programs in the iOS app"
+                hint="US App Store only. Switch off if App Review objects; athletes can still buy on the website."
+                on={gym.ios_program_purchase_link}
+              />
+              <Toggle
+                name="ai_replies"
+                label="Let coaches draft replies to athletes with AI"
+                hint={
+                  <ul className="list-disc space-y-1 pl-4">
+                    <li>Coaches always read, edit and send the reply themselves.</li>
+                    <li>Sends the athlete&apos;s results and notes for that workout, and their results and records for the same lifts, to Anthropic, which may keep them for 30 days.</li>
+                    <li>Their name, email and phone number are taken out first, but notes are free text and may still mention injuries or other personal details.</li>
+                    <li>Say so in your privacy policy before you switch this on.</li>
+                  </ul>
+                }
+                on={gym.ai_replies}
+              />
             </div>
-            <p className="text-xs text-muted">
-              {aiReady() ? <>AI requests today: {aiToday ?? 0} of {gym.ai_daily_limit}. Importing a workout and drafting a reply each use one, even if it fails.</> : "AI is not connected, so coaches do not see its buttons yet."}
-            </p>
+            <div className="rounded-2xl bg-raised px-4 py-3 text-[13px] text-muted">
+              {aiReady() ? (
+                <>
+                  <p className="font-semibold text-ink">AI requests today: {aiToday ?? 0} of {gym.ai_daily_limit}.</p>
+                  <div aria-hidden className="my-2 h-1.5 overflow-hidden rounded-full bg-high"><div className="h-full rounded-full bg-accent-fill" style={{ width: `${Math.min(100, ((aiToday ?? 0) / Math.max(1, gym.ai_daily_limit)) * 100)}%` }} /></div>
+                  <p>Importing a workout and drafting a reply each use one, even if it fails.</p>
+                </>
+              ) : "AI is not connected, so coaches do not see its buttons yet."}
+            </div>
             <SubmitButton variant="secondary">Save settings</SubmitButton>
           </ActionForm>
         </Card>
@@ -162,6 +180,7 @@ export default async function PlansPage() {
             <SubmitButton variant="secondary">Save pages</SubmitButton>
           </ActionForm>
         </Card>
+        </div>
       </div>
     </>
   );

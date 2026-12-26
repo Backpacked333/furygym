@@ -44,7 +44,7 @@ export default async function ExercisesPage() {
   return (
     <>
       <PageHeader eyebrow="Coaching" title="Exercise library" description="Movements with cues, instruction video and the fields athletes record by default. Pick them in the workout builder." />
-      <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_22rem]">
         <Card title={`${exercises?.length ?? 0} exercises`}>
           {exercises?.length ? (
             <ul className="divide-y divide-line">

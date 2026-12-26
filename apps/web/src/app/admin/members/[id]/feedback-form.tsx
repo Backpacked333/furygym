@@ -1,9 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useFormStatus } from "react-dom";
 import { ActionForm, SubmitButton } from "@/components/forms";
-import { Button, Textarea } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { addFeedback } from "../actions";
+
+/** Not while a reply is being sent: the draft would land in the box that sending has just emptied. */
+function DraftButton({ onClick }: { onClick: () => void }) {
+  const { pending } = useFormStatus();
+  return <Button type="button" small variant="ghost" disabled={pending} onClick={onClick}>Draft reply</Button>;
+}
 
 /** The coach's reply to one session. A draft only ever fills the box; the coach edits it and presses Send. */
 export function FeedbackForm({ logId, userId, canDraft }: { logId: string; userId: string; canDraft: boolean }) {
@@ -15,10 +22,13 @@ export function FeedbackForm({ logId, userId, canDraft }: { logId: string; userI
 
   const stop = () => {
     running.current?.abort();
+    running.current = null;
     setDrafting(false);
   };
 
   const draft = async () => {
+    // A quick second press lands before the button has gone. Each request counts against the daily limit.
+    if (running.current) return;
     const before = box.current?.value ?? "";
     const replace = "Replace what you have written with a draft?";
     if (before.trim() && !window.confirm(replace)) return;
@@ -41,24 +51,35 @@ export function FeedbackForm({ logId, userId, canDraft }: { logId: string; userI
       if (controller.signal.aborted) return;
       setError("The draft could not be completed. Check your connection and try again.");
     }
+    running.current = null;
     setDrafting(false);
   };
 
   return (
     // Sending makes a draft that is still on its way pointless.
-    <ActionForm action={addFeedback} className="mt-2" onSubmit={() => { stop(); setError(null); }}>
+    <ActionForm action={addFeedback} className="mt-3" onSubmit={() => { stop(); setError(null); }}>
       <input type="hidden" name="log_id" value={logId} />
       <input type="hidden" name="user_id" value={userId} />
-      <Textarea ref={box} name="body" aria-label="Feedback on this session" placeholder="Send feedback on this session…" rows={2} className="field-sizing-content min-h-0 py-2 text-[13px]" />
-      <div className="mt-1.5 flex items-center justify-end gap-2">
-        {canDraft ? (
-          drafting ? (
-            <><span role="status" className="text-xs text-muted">Drafting…</span><Button type="button" small variant="ghost" onClick={stop}>Cancel</Button></>
-          ) : (
-            <Button type="button" small variant="ghost" onClick={() => void draft()}>Draft reply</Button>
-          )
-        ) : null}
-        <SubmitButton small variant="secondary">Send</SubmitButton>
+      {/* One line until it is needed, so a page of sessions stays short. */}
+      <div className="flex flex-wrap items-end gap-1 rounded-2xl bg-raised p-1.5 focus-within:shadow-[0_0_0_2px_var(--color-accent)]">
+        <textarea
+          ref={box}
+          name="body"
+          rows={1}
+          aria-label="Feedback on this session"
+          placeholder={drafting ? "Drafting a reply…" : "Write a reply…"}
+          className="field-sizing-content max-h-60 min-h-7 min-w-0 flex-[1_1_13rem] resize-none bg-transparent px-2.5 py-1 text-sm leading-5 outline-none placeholder:text-faint not-supports-[field-sizing:content]:min-h-16"
+        />
+        <span className="ml-auto flex items-center gap-1">
+          {canDraft ? (
+            drafting ? (
+              <><span role="status" className="animate-pulse text-xs text-muted motion-reduce:animate-none">Drafting…</span><Button type="button" small variant="ghost" onClick={stop}>Cancel</Button></>
+            ) : (
+              <DraftButton onClick={() => void draft()} />
+            )
+          ) : null}
+          <SubmitButton small variant="secondary">Send</SubmitButton>
+        </span>
       </div>
       {error ? <p role="alert" className="mt-2 rounded-2xl bg-bad/15 px-3 py-2 text-xs text-bad">{error}</p> : null}
     </ActionForm>

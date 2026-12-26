@@ -74,6 +74,13 @@ test("pasted text becomes blocks to check, then a saved workout", async ({ page 
     await expect(checks).toHaveCount(3);
     await item(page, 1).getByLabel("Scaling").fill("Goblet squat");
     await expect(checks).toHaveCount(2);
+    // One that is already right needs no edit, and the next one opens.
+    await expect(page.getByText("2 imported, still to check")).toBeVisible();
+    await item(page, 2).getByRole("button", { name: /Finisher/ }).click();
+    await item(page, 2).getByRole("button", { name: "Looks right" }).click();
+    await expect(checks).toHaveCount(1);
+    await expect(item(page, 2).getByLabel("Prescription")).toBeHidden();
+    await expect(item(page, 3).getByLabel("Prescription")).toBeVisible();
     await page.screenshot({ path: "test-results/ai-import.png", fullPage: true });
 
     // Nothing is saved until the coach saves.
@@ -169,7 +176,7 @@ test("a failed or cancelled import changes nothing, and never holds up saving", 
     // Still running: Save does not wait for it.
     ai.respond({ ...answer(WORKOUT), delayMs: 20_000 });
     await add.click();
-    await expect(page.getByText("You can keep editing below.")).toBeVisible();
+    await expect(page.getByText("You can keep editing meanwhile.")).toBeVisible();
     await page.getByRole("button", { name: "Save workout" }).click();
     await expect(page).toHaveURL(/\/admin\/programming\?week=/, { timeout: 10_000 });
   } finally {
@@ -270,6 +277,15 @@ test("a coach drafts, edits and sends a reply once an admin allows it", async ({
     await box.fill("Typed meanwhile");
     await page.waitForEvent("dialog").then((d) => d.dismiss());
     await expect(box).toHaveValue("Typed meanwhile");
+
+    // Two quick presses are one request.
+    await box.fill("");
+    const asked = ai.sent.length;
+    ai.respond({ ...answer({ reply: "Once" }), delayMs: 500 });
+    await draft.evaluate((button: HTMLButtonElement) => { button.click(); button.click(); });
+    await expect(box).toHaveValue("Once");
+    expect(ai.sent).toHaveLength(asked + 1);
+    await box.fill("Typed meanwhile");
 
     // Sending while a draft is on its way sends the coach's words and drops the draft.
     ai.respond({ ...answer({ reply: "Too late" }), delayMs: 1500 });

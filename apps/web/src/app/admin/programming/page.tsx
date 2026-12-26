@@ -44,7 +44,7 @@ export default async function ProgrammingPage({ searchParams }: PageProps<"/admi
       />
 
       {/* Track rows × day columns. Each cell is a workout card or an empty slot. */}
-      <div className="overflow-x-auto pb-2">
+      <div className="relative overflow-x-auto pb-2">
         <div className="grid min-w-[1040px] grid-cols-[120px_repeat(7,minmax(0,1fr))] gap-3">
           <div />
           {days.map((day) => (

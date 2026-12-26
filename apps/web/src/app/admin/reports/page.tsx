@@ -64,7 +64,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
         title="Revenue"
         actions={
           <>
-            <form className="flex items-end gap-2">
+            <form className="flex flex-wrap items-end gap-2">
               <Field label="From"><Input type="date" name="from" defaultValue={from} className="h-9 py-0" /></Field>
               <Field label="To"><Input type="date" name="to" defaultValue={to} className="h-9 py-0" /></Field>
               <button className={buttonClass("secondary")}>Apply</button>
@@ -74,7 +74,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <Stat label="Gross sales" value={money(gross)} hint="Before tax, fees and refunds" />
         <Stat label="Processing fees" value={`−${money(sum("fee_cents"))}`} hint={feeRate ? `${feeRate}% effective` : undefined} />
         <Stat label="Refunds" value={`−${money(sum("refunded_cents"))}`} hint={<span data-testid="refund-count">{refundCount} refunded {refundCount === 1 ? "payment" : "payments"}</span>} />
@@ -82,7 +82,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
         <Stat label="Net to bank" value={money(sum("net_cents"))} tone="good" hint={`Payouts received ${money(Number(stats.payouts_cents ?? 0))}`} />
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-[1fr_1.9fr]">
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[1fr_1.9fr]">
         <div className="space-y-4">
           <Card title="By stream">
             {revenue.error ? (

@@ -49,9 +49,9 @@ export function Card({ title, actions, children, className }: { title?: ReactNod
   return (
     <section className={cx("rounded-[26px] bg-surface p-5", className)}>
       {title || actions ? (
-        <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-[17px] font-semibold tracking-[-0.3px]">{title}</h2>
-          {actions ? <div className="flex items-center gap-2 text-sm">{actions}</div> : null}
+          {actions ? <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-sm">{actions}</div> : null}
         </div>
       ) : null}
       {children}
@@ -101,6 +101,23 @@ export function Input({ className, ...props }: ComponentProps<"input">) {
 
 export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
   return <textarea className={cx(inputClass, "min-h-20", className)} {...props} />;
+}
+
+/** A named on/off switch for a form. The hint describes it without becoming part of its name. */
+export function Toggle({ name, label, hint, on }: { name: string; label: string; hint?: ReactNode; on?: boolean }) {
+  const id = `toggle-${name}`;
+  return (
+    <div className="flex items-start justify-between gap-4 border-b border-line py-3 last:border-b-0">
+      <div className="min-w-0">
+        <label htmlFor={id} className="block cursor-pointer text-[15px]">{label}</label>
+        {hint ? <div id={`${id}-hint`} className="mt-0.5 text-[13px] text-muted">{hint}</div> : null}
+      </div>
+      <span className="relative h-[31px] w-[51px] shrink-0">
+        <input id={id} type="checkbox" name={name} defaultChecked={on} aria-describedby={hint ? `${id}-hint` : undefined} className="peer absolute inset-0 z-10 size-full cursor-pointer opacity-0" />
+        <span aria-hidden className="absolute inset-0 rounded-full bg-fill transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-[27px] after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-accent-fill peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-accent" />
+      </span>
+    </div>
+  );
 }
 
 export function Select({ className, ...props }: ComponentProps<"select">) {
@@ -207,9 +224,9 @@ export function CapacityBar({ booked, capacity }: { booked: number; capacity: nu
 /** Pill-shaped filter/segment links. */
 export function Segmented({ options, active }: { options: { label: string; href: string }[]; active: string }) {
   return (
-    <div className="inline-flex h-9 rounded-full bg-fill p-0.5">
+    <div className="inline-flex h-9 max-w-full overflow-x-auto rounded-full bg-fill p-0.5 [scrollbar-width:none]">
       {options.map((o) => (
-        <Link key={o.href} href={o.href} className={cx("inline-flex items-center rounded-full px-4 text-[13px] font-semibold", o.label === active ? "bg-white/20 text-white shadow-[0_3px_8px_rgba(0,0,0,0.18)]" : "text-white/90")}>
+        <Link key={o.href} href={o.href} className={cx("inline-flex shrink-0 items-center rounded-full px-4 text-[13px] font-semibold", o.label === active ? "bg-white/20 text-white shadow-[0_3px_8px_rgba(0,0,0,0.18)]" : "text-white/90")}>
           {o.label}
         </Link>
       ))}

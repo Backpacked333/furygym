@@ -3,7 +3,7 @@ import { ActionButton } from "@/components/forms";
 import { LinkButton, PageHeader } from "@/components/ui";
 import { aiReady } from "@/lib/ai/client";
 import { requireStaff } from "@/lib/auth";
-import { addDays, dateInZone, timeInputValue } from "@/lib/format";
+import { addDays, dateInZone, formatDate, timeInputValue } from "@/lib/format";
 import { publishState, type Metric, type TimerKind, type WorkoutInput } from "@/lib/workouts";
 import { deleteWorkout } from "../../actions";
 import { WorkoutEditor } from "./editor";
@@ -116,7 +116,7 @@ export default async function WorkoutPage({ params, searchParams }: PageProps<"/
   return (
     <>
       <PageHeader
-        eyebrow={programLabel ?? (initial.is_template ? "Programming · Template" : `Programming${initial.scheduled_date ? ` · ${initial.scheduled_date}` : ""}`)}
+        eyebrow={programLabel ?? (initial.is_template ? "Programming · Template" : `Programming${initial.scheduled_date ? ` · ${formatDate(initial.scheduled_date)}` : ""}`)}
         title={initial.title || (initial.is_template ? "New template" : "New workout")}
         actions={
           <>

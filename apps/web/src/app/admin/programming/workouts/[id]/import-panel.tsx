@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
-import { Button, Textarea, buttonClass, cx } from "@/components/ui";
+import { Button, Textarea, cx } from "@/components/ui";
 import type { ImportedWorkout } from "@/lib/ai/import";
 
 /** Longest side in pixels: enough to read a whiteboard, small enough to send from a phone. */
@@ -37,7 +37,13 @@ export function ImportPanel({ onImport }: { onImport: (workout: ImportedWorkout)
   // Whatever is running now. Anything older finishes into nothing.
   const running = useRef<AbortController | null>(null);
 
+  const panel = useRef<HTMLElement>(null);
+
   useEffect(() => () => running.current?.abort(), []);
+  // The panel folds up when it is done, which on a phone would leave the result above the screen.
+  useEffect(() => {
+    if (result && !document.activeElement?.closest("[data-block], [data-inspector]")) panel.current?.scrollIntoView({ block: "nearest" });
+  }, [result]);
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url); }, [photo]);
 
   const begin = (what: "photo" | "import") => {
@@ -92,69 +98,82 @@ export function ImportPanel({ onImport }: { onImport: (workout: ImportedWorkout)
   };
 
   return (
-    <section aria-label="Import a workout" className="mb-4 rounded-[26px] bg-surface p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-[17px] font-semibold">Import a workout</h2>
-          <p className="text-[13px] text-muted">Paste it or photograph the whiteboard. AI turns it into blocks for you to check.</p>
+    <section ref={panel} aria-label="Import a workout" className="scroll-mb-28 scroll-mt-4 rounded-[26px] bg-surface p-5">
+      <div className="flex items-center gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent-hi"><Icon name="camera" size={20} /></span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[17px] font-semibold leading-tight">Import a workout</h2>
+          <p className="mt-0.5 text-[13px] text-muted">Paste it or photograph the whiteboard.</p>
         </div>
-        <Button type="button" aria-expanded={open} onClick={() => { if (open) stop(); setOpen(!open); }}>{open ? "Close" : "Import"}</Button>
+        <Button type="button" variant={open ? "ghost" : "tinted"} aria-expanded={open} onClick={() => { if (open) stop(); setOpen(!open); }}>{open ? "Close" : "Import"}</Button>
       </div>
 
       {open ? (
-        <div className="mt-4 space-y-3">
-          <Textarea
-            aria-label="Workout text"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            disabled={busy === "import"}
-            maxLength={20_000}
-            rows={7}
-            placeholder={"Back squat 5 x 5 @ 75-80%, rest 2 min\n\nAMRAP 12\n10 kettlebell swings\n200 m run"}
-          />
-          <div className="flex flex-wrap items-center gap-3">
-            <label className={cx(buttonClass("secondary"), "cursor-pointer focus-within:shadow-[0_0_0_2px_var(--color-accent)]", busy === "import" && "pointer-events-none opacity-50")}>
-              {photo ? "Change photo" : "Choose photo"}
-              <input
-                type="file"
-                accept="image/*"
-                className="sr-only"
-                disabled={busy === "import"}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = ""; // so the same photo can be chosen again
-                  if (file) void choosePhoto(file);
-                }}
-              />
-            </label>
-            {photo ? (
-              <span className="flex items-center gap-2">
-                {/* A preview of a file on this device: there is nothing for next/image to optimise. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={photo.url} alt="The photo to import" className="h-16 rounded-xl" />
-                <Button type="button" small variant="ghost" disabled={busy === "import"} onClick={() => setPhoto(null)}>Remove photo</Button>
-              </span>
-            ) : null}
-            <span className="ml-auto flex gap-2">
-              {busy === "import" ? <Button type="button" variant="ghost" onClick={stop}>Cancel</Button> : null}
-              <Button type="button" variant="primary" disabled={busy !== null || (!text.trim() && !photo)} onClick={() => void run()}>
-                {busy === "import" ? "Reading…" : busy === "photo" ? "Opening photo…" : "Add blocks"}
-              </Button>
-            </span>
+        <div className="mt-4">
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_190px]">
+            <Textarea
+              aria-label="Workout text"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              disabled={busy === "import"}
+              maxLength={20_000}
+              rows={7}
+              className="disabled:opacity-60"
+              placeholder={"Back squat 5 x 5 @ 75-80%, rest 2 min\n\nAMRAP 12\n10 kettlebell swings\n200 m run"}
+            />
+            <div className="flex flex-col gap-1">
+              <label className={cx("relative flex min-h-28 flex-1 cursor-pointer flex-col items-center justify-center gap-1.5 overflow-hidden rounded-2xl text-[13px] font-semibold focus-within:shadow-[0_0_0_2px_var(--color-accent)]", photo ? "bg-raised" : "border border-dashed border-white/25 text-muted hover:bg-fill-soft hover:text-ink", busy === "import" && "pointer-events-none opacity-60")}>
+                {photo ? (
+                  <>
+                    {/* A preview of a file on this device: there is nothing for next/image to optimise. */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={photo.url} alt="The photo to import" className="absolute inset-0 size-full object-cover" />
+                    <span className="absolute inset-x-0 bottom-0 bg-raised py-1.5 text-center text-white">Change photo</span>
+                  </>
+                ) : (
+                  <><Icon name="camera" size={22} />Choose photo</>
+                )}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  disabled={busy === "import"}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = ""; // so the same photo can be chosen again
+                    if (file) void choosePhoto(file);
+                  }}
+                />
+              </label>
+              {photo ? <Button type="button" small variant="ghost" disabled={busy === "import"} onClick={() => setPhoto(null)}>Remove photo</Button> : null}
+            </div>
           </div>
-          {busy === "import" ? <p role="status" className="text-[13px] text-muted">This can take up to a minute. You can keep editing below.</p> : null}
+          {busy === "import" ? <div className="working-bar mt-4 h-1 rounded-full bg-fill" /> : null}
+          <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+            <p role="status" className="mr-auto text-[13px] text-muted">
+              {busy === "import" ? "This can take up to a minute. You can keep editing meanwhile." : "AI turns it into blocks for you to check. Nothing is saved until you save."}
+            </p>
+            {busy === "import" ? <Button type="button" variant="ghost" onClick={stop}>Cancel</Button> : null}
+            <Button type="button" variant="primary" disabled={busy !== null || (!text.trim() && !photo)} onClick={() => void run()}>
+              {busy === "import" ? "Reading…" : busy === "photo" ? "Opening photo…" : "Add blocks"}
+            </Button>
+          </div>
         </div>
       ) : null}
 
       {error ? <p role="alert" className="mt-3 rounded-2xl bg-bad/15 px-3 py-2 text-sm text-bad">{error}</p> : null}
       {result ? (
-        <div role="status" className="mt-3 rounded-2xl bg-raised px-4 py-3 text-sm">
+        <div role="status" className="mt-4 border-t border-line pt-4 text-sm">
           <div className="flex items-start gap-2">
             <span className="mt-0.5 text-good"><Icon name="check" size={16} /></span>
-            <p className="flex-1 font-semibold">Added {result.count} {result.count === 1 ? "block" : "blocks"} below. Check them, then press Save workout: nothing is saved yet.</p>
+            <p className="flex-1"><span className="font-semibold">Added {result.count} {result.count === 1 ? "block" : "blocks"} below.</span> <span className="text-muted">Check each one, then save.</span></p>
             <Button type="button" small variant="ghost" onClick={() => setResult(null)}>Dismiss</Button>
           </div>
-          {result.notes.length ? <ul className="mt-2 list-disc space-y-1 pl-10 text-[13px] text-muted">{result.notes.map((n, i) => <li key={i}>{n}</li>)}</ul> : null}
+          {result.notes.length ? (
+            <ul className="mt-3 space-y-1.5 rounded-2xl bg-warn/10 px-4 py-3 text-[13px] text-white/85">
+              {result.notes.map((n, i) => <li key={i} className="flex gap-2"><span aria-hidden className="mt-[7px] size-1.5 shrink-0 rounded-full bg-warn" />{n}</li>)}
+            </ul>
+          ) : null}
         </div>
       ) : null}
     </section>
