@@ -1,0 +1,129 @@
+name: Demo of the iPhone app
+
+# Films and photographs the real app in the iPhone simulator, with a made-up gym behind it. macOS
+# runners bill at ten times the Linux rate, so this runs only when the walkthrough itself changes.
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - "demo/iphone/**"
+      - ".github/workflows/demo.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # GitHub's Macs cannot run Docker, so the gym is made here and handed over as a file.
+  gym:
+    name: Make the demo gym (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:start
+      - run: demo/load.sh
+      - run: demo/iphone/dump.sh > gym.sql
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gym
+          path: gym.sql
+          retention-days: 1
+
+  film:
+    name: Film the app (macOS)
+    needs: gym
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      # Signs sessions for this throwaway backend only.
+      DEMO_JWT_SECRET: demo-only-secret-that-signs-nothing-real-0123456789
+      DEMO_OUT: ${{ github.workspace }}/iphone
+      DEMO_PSQL: psql -h 127.0.0.1 -p 54329 -U runner -d furyco
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: gym
+
+      - name: Start the backend
+        run: |
+          brew install --quiet postgresql@17 postgrest xcodegen
+          echo "$(brew --prefix postgresql@17)/bin" >> "$GITHUB_PATH"
+          export PATH="$(brew --prefix postgresql@17)/bin:$PATH"
+          initdb -D "$RUNNER_TEMP/pg" -U runner -A trust -E UTF8 --locale=C >/dev/null
+          pg_ctl -D "$RUNNER_TEMP/pg" -o "-p 54329 -k /tmp" -l "$RUNNER_TEMP/pg.log" -w start
+          createdb -h 127.0.0.1 -p 54329 -U runner furyco
+          $DEMO_PSQL -q -v ON_ERROR_STOP=1 -f demo/iphone/prepare.sql
+          $DEMO_PSQL -q -v ON_ERROR_STOP=1 -f gym.sql >/dev/null
+          mkdir -p "$DEMO_OUT"
+          export PGRST_DB_URI=postgres://authenticator:demo@127.0.0.1:54329/furyco PGRST_DB_SCHEMAS=public PGRST_DB_EXTRA_SEARCH_PATH=public,extensions
+          export PGRST_DB_ANON_ROLE=anon PGRST_JWT_SECRET="$DEMO_JWT_SECRET" PGRST_DB_MAX_ROWS=1000 PGRST_SERVER_PORT=54330
+          nohup postgrest > "$DEMO_OUT/postgrest.log" 2>&1 &
+          nohup node demo/iphone/gateway.mjs > "$DEMO_OUT/backend.log" 2>&1 &
+          sleep 5
+          curl -fsS "http://127.0.0.1:54321/auth/v1/token?grant_type=password" -H 'content-type: application/json' \
+            -d '{"email":"alex@furyco.test","password":"FuryDemo123!"}' | jq -e .user.email
+          curl -fsS "http://127.0.0.1:54321/rest/v1/tracks?select=name" | jq -e 'length > 0'
+
+      - name: Build
+        working-directory: apps/ios
+        run: |
+          {
+            echo 'SUPABASE_URL = http:/$()/localhost:54321'
+            echo "SUPABASE_ANON_KEY = $(node ../../demo/iphone/gateway.mjs key)"
+            echo 'WEB_BASE_URL = http:/$()/localhost:3000'
+          } > Config/Config.xcconfig
+          xcodegen generate --spec demo.yml
+          DEVICE=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | test("^iPhone [0-9]+ Pro$"))] | last | .udid')
+          test -n "$DEVICE" && test "$DEVICE" != "null"
+          echo "DEMO_DEVICE=$DEVICE" >> "$GITHUB_ENV"
+          xcrun simctl list devices available | grep "$DEVICE"
+          # Signed to run locally: without a signature the simulator refuses the keychain, where the session is kept.
+          xcodebuild build-for-testing -project FuryCo.xcodeproj -scheme Films \
+            -destination "id=$DEVICE" -derivedDataPath build \
+            -skipMacroValidation -skipPackagePluginValidation CODE_SIGN_IDENTITY=- 2>&1 | tee "$DEMO_OUT/build.log" | grep -E "error:|error |\*\* " || true
+          grep -q "TEST BUILD SUCCEEDED" "$DEMO_OUT/build.log"
+
+      - name: Set up the phone
+        run: |
+          xcrun simctl boot "$DEMO_DEVICE" || true
+          xcrun simctl bootstatus "$DEMO_DEVICE" -b
+          xcrun simctl ui "$DEMO_DEVICE" appearance dark
+          xcrun simctl status_bar "$DEMO_DEVICE" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 --operatorName ""
+          # iOS explains swipe typing over the keyboard the first time it is shown.
+          xcrun simctl spawn "$DEMO_DEVICE" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+          # The backend passes these on to simctl.
+          pkill -f demo/iphone/gateway.mjs && sleep 1
+          nohup node demo/iphone/gateway.mjs >> "$DEMO_OUT/backend.log" 2>&1 &
+          sleep 1
+
+      - name: Film
+        working-directory: apps/ios
+        env:
+          # xcodebuild passes TEST_RUNNER_ variables on to the tests, without the prefix.
+          TEST_RUNNER_DEMO_OUT: ${{ github.workspace }}/iphone
+        run: |
+          xcodebuild test-without-building -project FuryCo.xcodeproj -scheme Films \
+            -destination "id=$DEMO_DEVICE" -derivedDataPath build -parallel-testing-enabled NO 2>&1 \
+            | tee "$DEMO_OUT/film.log" | grep -E "Test Case|error:|\*\* |Executed" || true
+          curl -s http://127.0.0.1:54321/film
+          ls -la "$DEMO_OUT"
+          grep -q "TEST EXECUTE SUCCEEDED" "$DEMO_OUT/film.log"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone
+          path: iphone
+          retention-days: 14
