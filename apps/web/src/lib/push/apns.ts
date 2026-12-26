@@ -45,10 +45,11 @@ export async function sendPushes<T extends Push>(pushes: T[], done: (push: T, re
     const batch = pushes.filter((p) => p.sandbox === sandbox);
     if (!batch.length) return;
     const session = connect(process.env.APNS_BASE_URL || (sandbox ? "https://api.sandbox.push.apple.com" : "https://api.push.apple.com"));
-    // Every open request fails with the connection, so each still gets its own result.
+    // Every open request fails with the connection, and one that cannot be opened is caught below, so
+    // each still gets its own result.
     session.on("error", () => {});
     try {
-      await Promise.all(batch.map(async (push) => done(push, await send(session, push, auth, apns.bundleId))));
+      await Promise.all(batch.map(async (push) => done(push, await send(session, push, auth, apns.bundleId).catch((): PushResult => "Could not reach Apple"))));
     } finally {
       session.destroy();
     }

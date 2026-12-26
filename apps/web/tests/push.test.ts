@@ -99,6 +99,10 @@ describe("sending to Apple", () => {
     expect(new Set(apple.sent.map((p) => p.headers.authorization)).size).toBe(2);
   });
 
+  it("still sends the rest when one cannot be sent at all", async () => {
+    expect(await send(push(), push({ payload: { broken: BigInt(1) } }), push())).toEqual(["sent", "Could not reach Apple", "sent"]);
+  });
+
   it("does not hang or throw when Apple cannot be reached or never answers", async () => {
     apple.respond("silence");
     expect(await send(push())).toEqual(["Apple took too long"]);

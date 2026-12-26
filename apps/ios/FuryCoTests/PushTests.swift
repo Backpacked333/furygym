@@ -11,6 +11,7 @@ final class PushTests: XCTestCase {
         PushProtocol.loginExpired = false
         PushProtocol.booked = false
         PushProtocol.classQueries = []
+        PushProtocol.slow = [:]
         let session = URLSessionConfiguration.ephemeral
         session.protocolClasses = [PushProtocol.self]
         let url = URL(string: "https://push-tests.invalid")!
@@ -117,6 +118,30 @@ final class PushTests: XCTestCase {
         }
     }
 
+    func testSigningOutWaitsForARegistrationOnItsWay() async throws {
+        try await signedIn { model in
+            PushProtocol.slow = ["register_push_device": 0.5]
+            let registering = Task { await model.registerPhone("abc123") }
+            try await eventually("on its way") { PushProtocol.body(of: "/rest/v1/rpc/register_push_device") != nil }
+            await model.signOut()
+            await registering.value
+            let order = PushProtocol.requests.map(\.path).filter { $0.contains("push_device") }
+            XCTAssertEqual(order.prefix(3), ["/rest/v1/rpc/register_push_device", "answered /rest/v1/rpc/register_push_device", "/rest/v1/rpc/remove_push_device"],
+                           "arriving after the removal, it would put the phone back")
+        }
+    }
+
+    func testTheLaterOfTwoTapsDecidesWhatIsOpen() async throws {
+        try await signedIn { model in
+            PushProtocol.slow = [PushProtocol.classID.uuidString: 0.5]
+            let first = Task { await model.show(PushNotice(kind: .waitlist, id: PushProtocol.classID)) }
+            try await eventually("the first is loading") { model.tab == .classes }
+            await model.show(PushNotice(kind: .cancelled, id: UUID()))
+            await first.value
+            XCTAssertEqual(model.classesPath.count, 0, "the slower, earlier tap must not come back on top")
+        }
+    }
+
     func testAPhoneIsNotRegisteredWithNobodySignedIn() async {
         let model = model()
         await model.registerPhone("abc123")
@@ -163,6 +188,8 @@ private final class PushProtocol: URLProtocol {
     /// Whether the athlete has the place in the timetable.
     static var booked = false
     static var classQueries: [String] = []
+    /// Answers that take a while: part of the address, and the seconds.
+    static var slow: [String: Double] = [:]
     private static let lock = NSLock()
     private static var _requests: [(path: String, body: Data)] = []
     static var requests: [(path: String, body: Data)] {
@@ -193,7 +220,7 @@ private final class PushProtocol: URLProtocol {
             body = """
             [{"id":"\(Self.classID)","title":"CrossFit","starts_at":"2030-01-01T12:00:00+00:00","ends_at":"2030-01-01T13:00:00+00:00","capacity":10,"status":"scheduled","booked_count":10,"waitlist_count":0,"my_booking_status":"booked","my_class_cancelled":false}]
             """
-        case "/rest/v1/class_session_overview":
+        case "/rest/v1/class_session_overview" where query.contains("starts_at="):
             Self.lock.withLock { Self.classQueries.append(query) }
             body = """
             [{"id":"\(Self.classID)","title":"CrossFit","starts_at":"2030-01-01T12:00:00+00:00","ends_at":"2030-01-01T13:00:00+00:00","capacity":10,"status":"scheduled","booked_count":10,"waitlist_count":1,"my_booking_status":"\(Self.booked ? "booked" : "waitlisted")","my_class_cancelled":false}]
@@ -210,6 +237,13 @@ private final class PushProtocol: URLProtocol {
             body = #"[{"push_waitlist":true,"push_cancelled":true,"push_replies":false}]"#
         default: body = "[]"
         }
+        let wait = Self.slow.first { url.absoluteString.lowercased().contains($0.key.lowercased()) }?.value ?? 0
+        guard wait > 0 else { return answer(url, body) }
+        DispatchQueue.global().asyncAfter(deadline: .now() + wait) { [self] in answer(url, body) }
+    }
+
+    private func answer(_ url: URL, _ body: String) {
+        Self.lock.withLock { Self._requests.append(("answered " + url.path, Data())) }
         client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Data(body.utf8))
         client?.urlProtocolDidFinishLoading(self)

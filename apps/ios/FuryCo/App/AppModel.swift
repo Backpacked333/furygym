@@ -35,6 +35,10 @@ final class AppModel {
     private var waitingNotice: PushNotice?
     /// This phone's address with Apple, while it belongs to the signed-in athlete.
     private(set) var phoneToken: String?
+    /// The latest try at telling the server so.
+    private var registering: Task<Bool, Never>?
+    /// How many notifications have been opened, to tell the latest from one still loading.
+    private var opened = 0
     /// The classes they were booked into when last checked.
     private var bookedClasses: Set<UUID>?
     /// Set on the welcome screen so the right flow opens once the account exists.
@@ -223,7 +227,9 @@ final class AppModel {
         for delay in [0.0, 10, 60] {
             if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
             guard phoneToken == token else { return }
-            if (try? await backend.registerPhone(token: token, sandbox: Push.sandbox)) != nil { return }
+            let attempt = Task { (try? await backend.registerPhone(token: token, sandbox: Push.sandbox)) != nil }
+            registering = attempt
+            if await attempt.value { return }
         }
     }
 
@@ -241,6 +247,9 @@ final class AppModel {
 
     func show(_ notice: PushNotice) async {
         let userID = backend.currentUserID
+        // Two taps in a row: the later one decides what is on screen, however slow the first was.
+        opened += 1
+        let turn = opened
         flow = nil
         switch notice.kind {
         case .waitlist, .cancelled:
@@ -248,13 +257,13 @@ final class AppModel {
             tab = .classes
             classesPath = NavigationPath()
             let session = try? await backend.classSession(id: notice.id)
-            guard backend.currentUserID == userID else { return }
+            guard backend.currentUserID == userID, turn == opened else { return }
             if let session { classesPath = NavigationPath([session]) }
         case .reply:
             tab = .progress
             progressPath = NavigationPath()
             let log = try? await backend.log(id: notice.id)
-            guard backend.currentUserID == userID else { return }
+            guard backend.currentUserID == userID, turn == opened else { return }
             if let log { progressPath = NavigationPath([log]) }
         }
         await refreshAfterNotice()
@@ -283,9 +292,13 @@ final class AppModel {
     func signOut() async {
         // Pushes stop on the phone itself in clear(), so a slow connection must not hold this up.
         if let token = phoneToken {
+            // Ends the retries, and lets a registration already on its way arrive first, so neither
+            // puts the phone back after it was removed.
+            phoneToken = nil
+            let last = registering
             // Not simply cancelled after three seconds, because renewing a login ignores that.
             let (finished, finish) = AsyncStream.makeStream(of: Void.self)
-            Task { try? await backend.removePhone(token: token); finish.finish() }
+            Task { _ = await last?.value; try? await backend.removePhone(token: token); finish.finish() }
             Task { try? await Task.sleep(for: .seconds(3)); finish.finish() }
             for await _ in finished {}
         }
