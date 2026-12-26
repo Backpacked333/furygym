@@ -102,8 +102,14 @@ struct CheckInView: View {
             self.error = Backend.message(for: error)
         }
         let sessions = (try? await model.backend.classes(from: Date().addingTimeInterval(-1800), to: Date().addingTimeInterval(86_400))) ?? []
+        // Replaced by a newer load, which has the answer.
+        guard !Task.isCancelled else { return }
         // Once checked in, that class is no longer the next one, but it is the one to show.
-        if !checkedIn { nextClass = sessions.first { $0.myBookingStatus == .booked } }
+        if !checkedIn {
+            nextClass = sessions.first { $0.myBookingStatus == .booked }
+        } else if nextClass == nil {
+            nextClass = sessions.last { $0.myBookingStatus == .attended }
+        }
     }
 
     /// First ten hex characters of HMAC-SHA256(secret, counter) — the same sum the server checks.

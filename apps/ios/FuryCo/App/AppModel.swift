@@ -106,7 +106,8 @@ final class AppModel {
                         }
                         openWaitingNotice()
                         await Push.registerIfAllowed()
-                        await syncBookings()
+                        // Not waited for: signing out again must be noticed at once.
+                        Task { await syncBookings() }
                     }
                 } else if event == .initialSession {
                     // An expired session is normally renewed a moment later, so the tap waits for that.
@@ -319,9 +320,15 @@ final class AppModel {
             // puts the phone back after it was removed.
             phoneToken = nil
             let last = registering
+            let userID = backend.currentUserID
             // Not simply cancelled after three seconds, because renewing a login ignores that.
             let (finished, finish) = AsyncStream.makeStream(of: Void.self)
-            Task { _ = await last?.value; try? await backend.removePhone(token: token); finish.finish() }
+            Task {
+                _ = await last?.value
+                // Too late once someone has signed in again: the phone is theirs by then.
+                if backend.currentUserID == userID, phoneToken == nil { try? await backend.removePhone(token: token) }
+                finish.finish()
+            }
             Task { try? await Task.sleep(for: .seconds(3)); finish.finish() }
             for await _ in finished {}
         }

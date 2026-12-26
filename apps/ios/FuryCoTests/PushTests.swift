@@ -10,6 +10,7 @@ final class PushTests: XCTestCase {
         PushProtocol.requests = []
         PushProtocol.loginExpired = false
         PushProtocol.booked = false
+        PushProtocol.athlete = 1
         PushProtocol.classQueries = []
         PushProtocol.slow = [:]
         let session = URLSessionConfiguration.ephemeral
@@ -147,6 +148,37 @@ final class PushTests: XCTestCase {
         }
     }
 
+    func testALateRemovalLeavesTheNextAthletesPhoneAlone() async throws {
+        try await signedIn { model in
+            PushProtocol.slow = ["register_push_device": 5]
+            Task { await model.registerPhone("abc123") }
+            try await eventually("on its way") { PushProtocol.body(of: "/rest/v1/rpc/register_push_device") != nil }
+            await model.signOut()
+            try await eventually("signed out") { model.phase == .signedOut }
+            PushProtocol.athlete = 2
+            try await model.backend.signIn(email: "next@example.invalid", password: "fixture")
+            try await eventually("the first registration is through") { PushProtocol.requests.contains { $0.path == "answered /rest/v1/rpc/register_push_device" } }
+            try await Task.sleep(for: .milliseconds(500))
+            XCTAssertNil(PushProtocol.body(of: "/rest/v1/rpc/remove_push_device"), "by now the phone belongs to the next athlete")
+        }
+    }
+
+    func testSigningOutIsNoticedDuringASlowBookingCheck() async throws {
+        try await signedIn { model in
+            await model.syncBookings()
+            await model.signOut()
+            try await eventually("signed out") { model.phase == .signedOut }
+            PushProtocol.slow = ["starts_at=": 5]
+            PushProtocol.classQueries = []
+            PushProtocol.requests = []
+            try await model.backend.signIn(email: "athlete@example.invalid", password: "fixture")
+            try await eventually("checking the bookings") { !PushProtocol.classQueries.isEmpty }
+            await model.signOut()
+            try await eventually("signed out") { model.phase == .signedOut }
+            XCTAssertFalse(PushProtocol.requests.contains { $0.path == "answered /rest/v1/class_session_overview" }, "it must not wait for the answer")
+        }
+    }
+
     func testBookingsAreCheckedOneAtATime() async throws {
         try await signedIn { model in
             await model.refreshAccount()
@@ -220,6 +252,8 @@ private final class PushProtocol: URLProtocol {
     /// Whether the athlete has the place in the timetable.
     static var booked = false
     static var classQueries: [String] = []
+    /// Who the next sign-in is.
+    static var athlete = 1
     /// Answers that take a while: part of the address, and the seconds.
     static var slow: [String: Double] = [:]
     private static let lock = NSLock()
@@ -246,7 +280,7 @@ private final class PushProtocol: URLProtocol {
         case "/auth/v1/token":
             let expires = Date().timeIntervalSince1970 + (Self.loginExpired && query.contains("password") ? -60 : 3600)
             body = """
-            {"access_token":"fixture-access-token","token_type":"bearer","expires_in":3600,"expires_at":\(expires),"refresh_token":"fixture-refresh-token","user":{"id":"00000000-0000-4000-a000-000000000001","aud":"authenticated","role":"authenticated","app_metadata":{},"user_metadata":{},"created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z"}}
+            {"access_token":"fixture-access-token","token_type":"bearer","expires_in":3600,"expires_at":\(expires),"refresh_token":"fixture-refresh-token","user":{"id":"00000000-0000-4000-a000-00000000000\(Self.athlete)","aud":"authenticated","role":"authenticated","app_metadata":{},"user_metadata":{},"created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z"}}
             """
         case "/rest/v1/class_session_overview" where query.lowercased().contains(Self.classID.uuidString.lowercased()):
             body = """
