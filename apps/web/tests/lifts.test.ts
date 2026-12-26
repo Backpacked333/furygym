@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { liftTrends, sinceLast, type LiftEntry } from "@/lib/lifts";
 
-const set = (performed_on: string, load_kg: number, reps: number | null, log_id = performed_on, exercise_id = "squat"): LiftEntry => ({ performed_on, load_kg, reps, log_id, exercise_id, exercises: { name: exercise_id } });
+const set = (performed_on: string, load_kg: number, reps: number | null, log_id = performed_on, exercise_id = "squat", at = "08:00"): LiftEntry => ({ performed_on, load_kg, reps, log_id, workout_logs: { created_at: `${performed_on}T${at}:00+00:00` }, exercise_id, exercises: { name: exercise_id } });
 
 describe("liftTrends", () => {
   it("keeps the best estimate of each day, oldest first, in the asked unit", () => {
@@ -17,10 +17,15 @@ describe("liftTrends", () => {
 describe("sinceLast", () => {
   const entries = [set("2026-03-01", 100, 5), set("2026-03-08", 95, 5), set("2026-03-15", 97.5, 5), set("2026-03-15", 90, 5)];
   it("compares top sets with the session before, not the best ever", () => {
-    expect(sinceLast(entries, "squat", "2026-03-15", "2026-03-15", "kg")).toBe(2.5);
-    expect(sinceLast(entries, "squat", "2026-03-08", "2026-03-08", "kg")).toBe(-5);
+    expect(sinceLast(entries, "squat", "2026-03-15", "kg")).toBe(2.5);
+    expect(sinceLast(entries, "squat", "2026-03-08", "kg")).toBe(-5);
+  });
+  it("counts an earlier session on the same day", () => {
+    const twice = [...entries, set("2026-03-15", 105, 3, "evening", "squat", "18:00")];
+    expect(sinceLast(twice, "squat", "evening", "kg")).toBe(7.5);
+    expect(sinceLast(twice, "squat", "2026-03-15", "kg")).toBe(2.5);
   });
   it("says nothing about a first session", () => {
-    expect(sinceLast(entries, "squat", "2026-03-01", "2026-03-01", "kg")).toBeNull();
+    expect(sinceLast(entries, "squat", "2026-03-01", "kg")).toBeNull();
   });
 });

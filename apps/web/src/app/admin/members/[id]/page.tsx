@@ -36,14 +36,14 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
     supabase.from("workout_logs").select("id", { count: "exact", head: true }).eq("user_id", id),
     supabase.rpc("athlete_adherence", { p_gym: gym.id, p_user: id }).maybeSingle(),
     // Newest first, so a long history loses its oldest sets and not this week's.
-    supabase.from("workout_log_entries").select("exercise_id, load_kg, reps, performed_on, log_id, exercises(name)").eq("user_id", id).is("benchmark_name", null)
+    supabase.from("workout_log_entries").select("exercise_id, load_kg, load_unit, reps, performed_on, log_id, workout_logs(created_at), exercises(name)").eq("user_id", id).is("benchmark_name", null)
       .gt("load_kg", 0).gte("performed_on", addDays(today, -365)).order("performed_on", { ascending: false }).limit(1000),
     supabase.from("bookings").select("checked_in_at, class_sessions(title, starts_at)").eq("user_id", id).eq("status", "attended").order("checked_in_at", { ascending: false, nullsFirst: false }).limit(1).maybeSingle(),
   ]);
   if (!member?.profiles) notFound();
   const profile = member.profiles;
   // Loads are shown in the unit this athlete logs in.
-  const unit = logs?.flatMap((l) => l.workout_log_entries).find((e) => e.load != null)?.load_unit ?? "lb";
+  const unit = lifts?.[0]?.load_unit ?? logs?.flatMap((l) => l.workout_log_entries).find((e) => e.load != null)?.load_unit ?? "lb";
   const trends = liftTrends(lifts ?? [], unit);
   const main = trends[0];
   const best = main ? (records ?? []).filter((r) => r.exercise_id === main.id && r.load_kg).sort((a, b) => b.load_kg! - a.load_kg!)[0] : undefined;
@@ -103,7 +103,7 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
                         <tbody className="divide-y divide-line">
                           {groupEntries(log.workout_log_entries).map((group) => {
                             const exercise = log.workout_log_entries.find((e) => (e.workout_item_id ?? "") === group.id && e.exercise_id && e.load != null)?.exercise_id;
-                            const change = exercise ? sinceLast(lifts ?? [], exercise, log.id, log.performed_on, unit) : null;
+                            const change = exercise ? sinceLast(lifts ?? [], exercise, log.id, unit) : null;
                             return (
                               <tr key={group.id} className="align-top">
                                 <td className="py-1.5 pr-3 text-muted">{group.title}</td>

@@ -65,7 +65,7 @@ struct TodayView: View {
         async let classes = model.backend.classes(from: Date().addingTimeInterval(-1800), to: Date().addingTimeInterval(7 * 86_400))
         async let enrollments = model.backend.enrollments()
         async let programCalendar = model.backend.calendar(from: today.adding(days: -180), to: today.adding(days: 180))
-        async let hub = model.backend.hubPosts()
+        async let hub = model.backend.hubPosts(today: today)
         let upcoming = try await classes
         let booked = upcoming.first { $0.myBookingStatus == .booked || $0.myBookingStatus == .waitlisted }
         let cancelled = upcoming.filter { $0.cancelledOnAthlete(now: Date()) }

@@ -1,4 +1,4 @@
-export type LiftEntry = { exercise_id: string | null; load_kg: number | null; reps: number | null; performed_on: string; log_id: string; exercises: { name: string } | null };
+export type LiftEntry = { exercise_id: string | null; load_kg: number | null; reps: number | null; performed_on: string; log_id: string; workout_logs: { created_at: string }; exercises: { name: string } | null };
 export type LiftDay = { date: string; max: number };
 export type Lift = { id: string; name: string; days: LiftDay[] };
 
@@ -23,12 +23,13 @@ export function liftTrends(entries: LiftEntry[], unit: string): Lift[] {
 }
 
 /** Change in the heaviest load of a lift since the last session that had it. Null when there is nothing to compare. */
-export function sinceLast(entries: LiftEntry[], exerciseId: string, logId: string, performedOn: string, unit: string): number | null {
+export function sinceLast(entries: LiftEntry[], exerciseId: string, logId: string, unit: string): number | null {
   const loads = entries.filter((e) => e.exercise_id === exerciseId && e.load_kg);
-  const top = (of: LiftEntry[]) => Math.max(...of.map((e) => e.load_kg!));
-  const now = loads.filter((e) => e.log_id === logId);
-  const before = loads.filter((e) => e.log_id !== logId && e.performed_on < performedOn);
-  if (!now.length || !before.length) return null;
-  const lastDay = before.reduce((day, e) => (e.performed_on > day ? e.performed_on : day), "");
-  return inUnit(top(now), unit) - inUnit(top(before.filter((e) => e.performed_on === lastDay)), unit);
+  const top = (id: string) => Math.max(...loads.filter((e) => e.log_id === id).map((e) => e.load_kg!));
+  // Two sessions can share a day; the one logged first came first.
+  const when = (e: LiftEntry) => `${e.performed_on} ${e.workout_logs.created_at}`;
+  const now = loads.find((e) => e.log_id === logId);
+  if (!now) return null;
+  const last = loads.filter((e) => e.log_id !== logId && when(e) < when(now)).sort((a, b) => when(b).localeCompare(when(a)))[0];
+  return last ? inUnit(top(logId), unit) - inUnit(top(last.log_id), unit) : null;
 }

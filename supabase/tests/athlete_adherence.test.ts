@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { gymId, signIn } from "./helpers";
+import { gymId, service, signIn } from "./helpers";
 
 const ALEX = "00000000-0000-4000-a000-000000000011";
 
@@ -16,4 +16,11 @@ it("gives a coach the adherence the athlete sees, and tells an athlete nothing",
   expect(seen.error).toBeNull();
   expect(seen.data).toEqual([{ scheduled: due.length, completed: due.filter((d) => d.log_id).length }]);
   expect((await alex.rpc("athlete_adherence", { p_gym: gym, p_user: ALEX })).data).toEqual([{ scheduled: 0, completed: 0 }]);
+
+  // Someone who has left the gym has nothing due, as in their app.
+  const db = service();
+  await db.from("gym_members").update({ status: "inactive" }).eq("gym_id", gym).eq("user_id", ALEX);
+  const left = await coach.rpc("athlete_adherence", { p_gym: gym, p_user: ALEX });
+  await db.from("gym_members").update({ status: "active" }).eq("gym_id", gym).eq("user_id", ALEX);
+  expect(left.data).toEqual([{ scheduled: 0, completed: 0 }]);
 });

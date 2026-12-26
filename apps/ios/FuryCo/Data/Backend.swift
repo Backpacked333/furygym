@@ -346,10 +346,11 @@ struct Backend: Sendable {
         try await fetch(client.from("programs").select(Backend.programColumns).eq("status", value: "published").order("position"))
     }
 
-    /// What the gym shows in the Fury Hub, newest first. Coaches can read their drafts, so those are left out here.
-    func hubPosts() async throws -> [HubPost] {
+    /// What the gym shows in the Fury Hub, newest first. Coaches can also read drafts and posts that have ended, so both are left out here.
+    func hubPosts(today: DayDate) async throws -> [HubPost] {
         guard currentUserID != nil else { return [] }
-        return try await fetch(client.from("hub_posts").select("id,kind,title,body,link,duration").eq("published", value: true).order("created_at", ascending: false))
+        return try await fetch(client.from("hub_posts").select("id,kind,title,body,link,duration").eq("published", value: true)
+            .or("ends_on.is.null,ends_on.gte.\(today)").order("created_at", ascending: false))
     }
 
     func enrollments() async throws -> [Enrollment] {

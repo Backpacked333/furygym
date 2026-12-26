@@ -6,7 +6,7 @@ struct HubView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        AsyncContent(reloadKey: model.revision, load: { try await model.backend.hubPosts() }) { posts in
+        AsyncContent(reloadKey: model.revision, load: { try await model.backend.hubPosts(today: model.today) }) { posts in
             ScrollView { HubPosts(posts: posts).padding(16) }.screenBackground()
         }
         .fcNavigation()
