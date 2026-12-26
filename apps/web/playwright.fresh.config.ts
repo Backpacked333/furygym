@@ -22,7 +22,7 @@ export default defineConfig({
     url: "http://localhost:3000/login",
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,
-    // As on a new gym: no AI account yet, whatever this machine has set.
-    env: { ANTHROPIC_API_KEY: "", ANTHROPIC_MODEL: "" },
+    // As on a new gym: no AI or Apple account yet, whatever this machine has set.
+    env: { ANTHROPIC_API_KEY: "", ANTHROPIC_MODEL: "", APNS_PRIVATE_KEY: "", PUSH_SECRET: "" },
   },
 });

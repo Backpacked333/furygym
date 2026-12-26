@@ -4,6 +4,7 @@ import { ActionButton, ActionForm, SubmitButton } from "@/components/forms";
 import { Avatar, Badge, Card, Empty, Field, Input, LinkButton, PageHeader, Select, Stat, Table, Td, TrackBar } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { addDays, dateInZone, formatDate, formatTime, zonedToUtc } from "@/lib/format";
+import { pushReady } from "@/lib/push/apns";
 import { setAttendance, staffBook, staffCancelBooking, updateSession } from "../../actions";
 
 export const metadata = { title: "Class roster" };
@@ -92,7 +93,7 @@ export default async function SessionPage({ params }: PageProps<"/admin/schedule
 
           {toTell.length ? (
             <Card title={`Tell ${toTell.length} ${toTell.length === 1 ? "athlete" : "athletes"} this class is cancelled`} actions={emails.length ? <LinkButton small variant="primary" href={mailto}>Email all</LinkButton> : null}>
-              <p className="mb-3 text-[13px] text-muted">The app shows each of them a notice on their Today screen. Nothing is emailed automatically: “Email all” opens your own email with everyone in Bcc.</p>
+              <p className="mb-3 text-[13px] text-muted">The app shows each of them a notice on their Today screen{pushReady() ? " and notifies those who allow it, though they may not see it in time" : ""}. Nothing is emailed automatically: “Email all” opens your own email with everyone in Bcc.</p>
               <ul className="divide-y divide-line" data-testid="cancelled-athletes">
                 {toTell.map((b) => (
                   <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
