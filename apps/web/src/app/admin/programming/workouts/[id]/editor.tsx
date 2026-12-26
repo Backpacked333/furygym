@@ -5,7 +5,7 @@ import { flushSync } from "react-dom";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Icon } from "@/components/icons";
 import { Badge, Button, Field, Input, Select, Textarea, cx } from "@/components/ui";
-import { parseDuration, formatClock, METRICS, METRIC_LABELS, TIMER_FIELDS, TIMER_KINDS, TIMER_LABELS, describeClockAndTargets, type Metric, type TimerKind, type WorkoutInput, type WorkoutItemInput } from "@/lib/workouts";
+import { onlyBenchmark, parseDuration, formatClock, workoutItemSchema, METRICS, METRIC_LABELS, TIMER_FIELDS, TIMER_KINDS, TIMER_LABELS, describeClockAndTargets, type Metric, type TimerKind, type WorkoutInput, type WorkoutItemInput } from "@/lib/workouts";
 import type { ImportedWorkout } from "@/lib/ai/import";
 import { saveWorkout } from "../../actions";
 import { ImportPanel } from "./import-panel";
@@ -295,6 +295,15 @@ export function WorkoutEditor({ initial, tracks, exercises, programLabel, defaul
         const field = e.target as HTMLElement;
         const key = field.closest<HTMLElement>("[data-block]")?.dataset.block;
         if (key && field === e.currentTarget.querySelector("input:invalid, select:invalid, textarea:invalid")) flushSync(() => setSelectedKey(key));
+      }}
+      // A closed block's clock is not on the page, so the browser cannot check it. Open the block, then let the browser or the server say what is wrong.
+      onSubmit={(e) => {
+        const form = e.currentTarget;
+        const bad = items.find((i) => !workoutItemSchema.safeParse(i).success || onlyBenchmark(i));
+        if (!bad) return;
+        flushSync(() => setSelectedKey(bad.key));
+        if (form.reportValidity()) block(bad.key)?.scrollIntoView({ block: "nearest" });
+        else e.preventDefault();
       }}
       footer={
         <div className="flex items-center gap-3 pl-3">

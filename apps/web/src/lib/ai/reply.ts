@@ -69,17 +69,6 @@ const clip = (text: string, most: number, person: ReplyFacts["person"]) => {
   return safe.length > most ? `${safe.slice(0, most)}…` : safe;
 };
 
-type Lift = { exercise_id: string | null; reps: number | null; load_kg: number | null };
-/** The best load for each exercise and rep count, as public.personal_records picks it, from lifts sorted heaviest first. */
-export const bestLifts = <T extends Lift>(heaviestFirst: T[]): T[] => {
-  const best = new Map<string, T>();
-  for (const lift of heaviestFirst) {
-    const key = `${lift.exercise_id} ${lift.reps}`;
-    if (!best.has(key)) best.set(key, lift);
-  }
-  return [...best.values()];
-};
-
 function session(s: SessionFacts, person: ReplyFacts["person"]): string {
   const summary = [
     s.workout,

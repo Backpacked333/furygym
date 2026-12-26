@@ -1089,6 +1089,11 @@ isOneToOne: false
 "is_staff":
 { Args: { "p_gym": string }; Returns: boolean
                            },
+"lift_records_on":
+{ Args: { "p_exercises": string[],"p_on": string,"p_user": string }; Returns: {
+              "exercise_name": string,"load": number,"load_unit": string,"performed_on": string,"reps": number
+            }[]
+                           },
 "milestones_due":
 { Args: { "p_gym": string }; Returns: {
               "email": string,"full_name": string,"milestone": number,"user_id": string,"visits": number

@@ -23,7 +23,7 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
     supabase.from("bookings").select("id, status, late_cancel, class_sessions(id, title, starts_at)").eq("user_id", id).order("booked_at", { ascending: false }).limit(12),
     supabase
       .from("workout_logs")
-      .select("id, performed_on, notes, rpe, tier, duration_seconds, workouts(title), workout_log_entries(id, set_index, load, load_unit, reps, sets, time_seconds, distance_m, pace_seconds, pace_unit, splits, rpe, is_pr, workout_items(title)), coach_feedback(id, body, created_at)")
+      .select("id, performed_on, notes, rpe, tier, duration_seconds, workouts(title), workout_log_entries(id, workout_item_id, set_index, load, load_unit, reps, sets, time_seconds, distance_m, pace_seconds, pace_unit, splits, rpe, is_pr, workout_items(title, position)), coach_feedback(id, body, created_at)")
       .eq("user_id", id)
       .order("performed_on", { ascending: false })
       .limit(8),
@@ -144,7 +144,7 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
                     </div>
                     <dl className="mt-1.5 space-y-1 text-[13px]">
                       {groupEntries(log.workout_log_entries).map((group) => (
-                        <div key={group.title} className="flex gap-3">
+                        <div key={group.id} className="flex gap-3">
                           <dt className="w-32 shrink-0 text-muted">{group.title}</dt>
                           <dd className="min-w-0 tabular-nums">
                             {group.lines.map((line, i) => (

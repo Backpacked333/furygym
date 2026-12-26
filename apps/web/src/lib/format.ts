@@ -109,13 +109,19 @@ export function describeEntry(e: LogEntry): string {
   return parts.join(" · ");
 }
 
-/** A session's results by exercise, with sets that were the same counted instead of repeated. */
-export function groupEntries<T extends LogEntry & { set_index: number; is_pr: boolean; workout_items: { title: string } | null }>(entries: T[]) {
-  const groups: { title: string; lines: { text: string; sets: number; pr: boolean }[] }[] = [];
-  for (const entry of entries.slice().sort((a, b) => a.set_index - b.set_index)) {
-    const title = entry.workout_items?.title ?? "";
-    let group = groups.find((g) => g.title === title);
-    if (!group) groups.push((group = { title, lines: [] }));
+type InBlock = { set_index: number; workout_item_id: string | null; workout_items: { title: string; position: number } | null };
+
+/** Results block by block, as the workout has them. Sets are numbered from one in each block. Removed blocks come last. */
+export const inBlockOrder = <T extends InBlock>(entries: T[]): T[] =>
+  entries.slice().sort((a, b) => (a.workout_items?.position ?? Infinity) === (b.workout_items?.position ?? Infinity) ? a.set_index - b.set_index : (a.workout_items?.position ?? Infinity) - (b.workout_items?.position ?? Infinity));
+
+/** A session's results by block, with sets that were the same counted instead of repeated. Two blocks can share a title. */
+export function groupEntries<T extends LogEntry & InBlock & { is_pr: boolean }>(entries: T[]) {
+  const groups: { id: string; title: string; lines: { text: string; sets: number; pr: boolean }[] }[] = [];
+  for (const entry of inBlockOrder(entries)) {
+    const id = entry.workout_item_id ?? "";
+    let group = groups.find((g) => g.id === id);
+    if (!group) groups.push((group = { id, title: entry.workout_items?.title ?? "", lines: [] }));
     const text = describeEntry(entry);
     const last = group.lines.at(-1);
     // An entry that already says how many sets it covers is not one set.

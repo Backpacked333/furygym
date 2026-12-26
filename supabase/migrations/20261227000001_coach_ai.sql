@@ -63,3 +63,18 @@ returns void language sql security definer set search_path = '' as $$
 $$;
 revoke all on function public.record_ai_tokens(uuid, int, int) from public, anon;
 grant execute on function public.record_ai_tokens(uuid, int, int) to authenticated, service_role;
+
+-- Best load per exercise and rep count as it stood on a day. public.personal_records only knows the
+-- best of all time, which may have come later. Row-level security decides whose lifts can be read.
+create function public.lift_records_on(p_user uuid, p_exercises uuid[], p_on date)
+returns table (exercise_name text, reps int, load numeric, load_unit text, performed_on date)
+language sql stable security invoker set search_path = '' as $$
+  select distinct on (e.exercise_id, e.reps) x.name, e.reps, e.load, e.load_unit, e.performed_on
+  from public.workout_log_entries e
+  join public.exercises x on x.id = e.exercise_id
+  where e.user_id = p_user and e.exercise_id = any (p_exercises) and e.performed_on <= p_on
+    and e.benchmark_name is null and e.load_kg > 0
+  order by e.exercise_id, e.reps, e.load_kg desc, e.performed_on;
+$$;
+revoke all on function public.lift_records_on(uuid, uuid[], date) from public, anon;
+grant execute on function public.lift_records_on(uuid, uuid[], date) to authenticated, service_role;

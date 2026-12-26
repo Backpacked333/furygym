@@ -32,6 +32,33 @@ test("a closed block with a problem opens instead of silently refusing to save",
   await expect(block(0).getByLabel("Title")).toHaveValue("Second");
 });
 
+test("a closed block with an unfinished clock or benchmark opens on save", async ({ page }) => {
+  await signIn(page, "coach@furyco.test");
+  await page.goto(`/admin/programming/workouts/new?date=${addDays(await gymToday(), 45)}`, { waitUntil: "networkidle" });
+  await page.getByLabel("Title").first().fill("Never saved");
+  const add = page.getByRole("button", { name: "Add block", exact: true });
+  const block = (n: number) => page.getByTestId("workout-item").nth(n);
+  const save = page.getByRole("button", { name: "Save workout" });
+  await add.click();
+  await block(0).getByLabel("Title").fill("Finisher");
+  await page.getByRole("radio", { name: "AMRAP" }).click();
+  await add.click();
+  await block(1).getByLabel("Title").fill("Row test");
+  await page.getByRole("switch", { name: "Feeds a benchmark" }).click();
+  await add.click();
+  await block(2).getByLabel("Title").fill("Cool-down");
+
+  await save.click();
+  await expect(page.getByLabel("Length")).toBeFocused();
+  await expect(block(0).getByLabel("Title")).toBeVisible();
+  await page.getByLabel("Length").fill("12:00");
+
+  await save.click();
+  await expect(block(1).getByLabel("Title")).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Row test" })).toContainText("also pick what is measured");
+  await expect(page).toHaveURL(/workouts\/new/);
+});
+
 test("on a phone, logging and the clock are inside the open block", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page, "coach@furyco.test");

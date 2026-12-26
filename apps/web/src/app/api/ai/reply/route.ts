@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { REPLY_SYSTEM, bestLifts, replyContent, replyFormat } from "@/lib/ai/reply";
+import { REPLY_SYSTEM, replyContent, replyFormat } from "@/lib/ai/reply";
 import { countedAsk, refuse, staffForAi } from "@/lib/ai/request";
+import { inBlockOrder } from "@/lib/format";
 
 export const maxDuration = 180;
 
-const ENTRY = "exercise_id, set_index, load, load_unit, reps, sets, time_seconds, distance_m, pace_seconds, pace_unit, splits, rpe, comments, is_pr, workout_items(title)" as const;
+const ENTRY = "workout_item_id, exercise_id, set_index, load, load_unit, reps, sets, time_seconds, distance_m, pace_seconds, pace_unit, splits, rpe, comments, is_pr, workout_items(title, position)" as const;
 
-const inOrder = <T extends { set_index: number; workout_items: { title: string } | null }>(entries: T[]) =>
-  entries.slice().sort((a, b) => a.set_index - b.set_index).map((e) => ({ ...e, title: e.workout_items?.title ?? null }));
+const inOrder = <T extends Parameters<typeof inBlockOrder>[0][number]>(entries: T[]) => inBlockOrder(entries).map((e) => ({ ...e, title: e.workout_items?.title ?? null }));
 
 // Drafts a coach's reply to one logged session. It is returned to the page, never sent to the athlete.
 export async function POST(request: Request) {
@@ -29,10 +29,10 @@ export async function POST(request: Request) {
 
   const lifts = [...new Set(log.workout_log_entries.flatMap((e) => (e.exercise_id ? [e.exercise_id] : [])))];
   // The personal_records view only knows today's best, which may have come after this session.
-  const [before, heaviest] = lifts.length
+  const [before, records] = lifts.length
     ? await Promise.all([
         supabase.from("workout_log_entries").select("log_id").eq("user_id", log.user_id).in("exercise_id", lifts).lt("performed_on", log.performed_on).order("performed_on", { ascending: false }).limit(200),
-        supabase.from("workout_log_entries").select("exercise_id, reps, load, load_unit, load_kg, performed_on, exercises(name)").eq("user_id", log.user_id).in("exercise_id", lifts).is("benchmark_name", null).gt("load_kg", 0).lte("performed_on", log.performed_on).order("load_kg", { ascending: false }).order("performed_on").limit(1000),
+        supabase.rpc("lift_records_on", { p_user: log.user_id, p_exercises: lifts, p_on: log.performed_on }),
       ])
     : [{ data: [] }, { data: [] }];
   const earlierIds = [...new Set((before.data ?? []).map((e) => e.log_id))].slice(0, 3);
@@ -55,7 +55,7 @@ export async function POST(request: Request) {
         notes: null,
         entries: inOrder(e.workout_log_entries.filter((x) => x.exercise_id && lifts.includes(x.exercise_id))).map((x) => ({ ...x, comments: null })),
       })),
-      records: bestLifts(heaviest.data ?? []).map((r) => ({ ...r, exercise_name: r.exercises?.name ?? null })),
+      records: records.data ?? [],
     }),
   }, request.signal);
   if (answer instanceof NextResponse) return answer;

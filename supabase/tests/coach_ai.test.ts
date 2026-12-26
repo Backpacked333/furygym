@@ -88,3 +88,31 @@ describe("AI requests", () => {
     await settings({ ai_replies: false });
   });
 });
+
+describe("lift records as they stood on a day", () => {
+  it("ignore what came later, keep light lifts beside many heavy ones, and stay private", async () => {
+    const db = service();
+    const made = await db.from("exercises").insert(["Heavy", "Light"].map((name) => ({ gym_id: gym, name: `${name} ${athlete.id}` }))).select("id, name").throwOnError();
+    const id = (name: string) => made.data!.find((e) => e.name.startsWith(name))!.id as string;
+    const workout = (await db.from("workouts").insert({ gym_id: gym, title: "Records" }).select("id").single().throwOnError()).data!;
+    const log = (await db.from("workout_logs").insert({ gym_id: gym, user_id: athlete.id, workout_id: workout.id, performed_on: "2026-01-05" }).select("id").single().throwOnError()).data!;
+    const lift = (exercise: string, performed_on: string, reps: number, load: number, over = {}) => ({ log_id: log.id, user_id: athlete.id, exercise_id: id(exercise), performed_on, reps, load, benchmark_name: null as string | null, ...over });
+    await db.from("workout_log_entries").insert([
+      lift("Heavy", "2026-01-05", 5, 225), lift("Heavy", "2026-01-09", 5, 235), lift("Heavy", "2026-01-05", 5, 999, { benchmark_name: "Test" }),
+      lift("Light", "2026-01-02", 10, 20), lift("Light", "2026-01-05", 10, 20),
+      // More rows than the API returns at once, all heavier than the light lift.
+      ...Array.from({ length: 1100 }, () => lift("Heavy", "2026-01-04", 5, 200)),
+    ]).throwOnError();
+    const records = async (client: SupabaseClient) => (await client.rpc("lift_records_on", { p_user: athlete.id, p_exercises: [id("Heavy"), id("Light")], p_on: "2026-01-05" }).order("load").throwOnError()).data;
+    try {
+      expect(await records(coach)).toEqual([
+        expect.objectContaining({ exercise_name: `Light ${athlete.id}`, reps: 10, load: 20, performed_on: "2026-01-02" }),
+        expect.objectContaining({ exercise_name: `Heavy ${athlete.id}`, reps: 5, load: 225, performed_on: "2026-01-05" }),
+      ]);
+      expect(await records(await signIn("sam@furyco.test"))).toEqual([]);
+    } finally {
+      await db.from("workouts").delete().eq("id", workout.id);
+      await db.from("exercises").delete().in("id", [id("Heavy"), id("Light")]);
+    }
+  });
+});

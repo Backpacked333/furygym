@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AI_MESSAGES, aiReady, askAi } from "@/lib/ai/client";
 import { IMPORT_SYSTEM, importContent, importFormat, toBlocks, type ImportAnswer } from "@/lib/ai/import";
-import { REPLY_SYSTEM, bestLifts, removePersonalDetails, replyContent, replyFormat, type ReplyFacts } from "@/lib/ai/reply";
+import { REPLY_SYSTEM, removePersonalDetails, replyContent, replyFormat, type ReplyFacts } from "@/lib/ai/reply";
 import { describeEntry, groupEntries } from "@/lib/format";
 import { workoutSchema } from "@/lib/workouts";
 import { answer, block, failure, standIn } from "./anthropic-stand-in";
@@ -154,11 +154,6 @@ describe("what a draft reply sends", () => {
     }
   });
 
-  it("knows the best lift for each exercise and rep count", () => {
-    const lift = (exercise_id: string, reps: number, load_kg: number) => ({ exercise_id, reps, load_kg });
-    expect(bestLifts([lift("a", 5, 100), lift("a", 5, 90), lift("a", 3, 80), lift("b", 5, 70)])).toEqual([lift("a", 5, 100), lift("a", 3, 80), lift("b", 5, 70)]);
-  });
-
   it("sends only the start of a very long note", () => {
     const [content] = replyContent({ person, log: session("2026-12-20", { notes: "x".repeat(1_000_000) }), prescribed: [], earlier: [], records: [] }) as [{ type: "text"; text: string }];
     expect(content.text.length).toBeLessThan(5_000);
@@ -174,10 +169,12 @@ describe("what a draft reply sends", () => {
 it("writes pace and splits, and counts sets that were the same", () => {
   const none = { load: null, load_unit: "lb", reps: null, sets: null, time_seconds: null, distance_m: null, rpe: null };
   expect(describeEntry({ ...none, distance_m: 2000, pace_seconds: 112, pace_unit: "500m", splits: [110, 113.6] })).toBe("2000 m · 1:52 / 500m · splits 1:50, 1:54");
-  const set = (set_index: number, title: string, load: number, is_pr = false, sets: number | null = null) => ({ ...none, set_index, load, reps: 5, sets, is_pr, workout_items: { title } });
-  expect(groupEntries([set(3, "Squat", 235, true), set(1, "Squat", 235), set(2, "Squat", 235), set(4, "Squat", 240), set(5, "Row", 90, false, 3), set(6, "Row", 90, false, 3)])).toEqual([
-    { title: "Squat", lines: [{ text: "235 lb · 5 reps", sets: 3, pr: true }, { text: "240 lb · 5 reps", sets: 1, pr: false }] },
-    { title: "Row", lines: [{ text: "90 lb · 3 sets · 5 reps", sets: 1, pr: false }, { text: "90 lb · 3 sets · 5 reps", sets: 1, pr: false }] },
+  // The last block has the same title as the first, and its sets start at one again.
+  const set = (position: number, title: string, set_index: number, load: number, is_pr = false, sets: number | null = null) => ({ ...none, set_index, load, reps: 5, sets, is_pr, workout_item_id: `block-${position}`, workout_items: { title, position } });
+  expect(groupEntries([set(3, "Squat", 1, 235), set(1, "Squat", 3, 235, true), set(1, "Squat", 1, 235), set(1, "Squat", 2, 235), set(1, "Squat", 4, 240), set(2, "Row", 1, 90, false, 3), set(2, "Row", 2, 90, false, 3)])).toEqual([
+    { id: "block-1", title: "Squat", lines: [{ text: "235 lb · 5 reps", sets: 3, pr: true }, { text: "240 lb · 5 reps", sets: 1, pr: false }] },
+    { id: "block-2", title: "Row", lines: [{ text: "90 lb · 3 sets · 5 reps", sets: 1, pr: false }, { text: "90 lb · 3 sets · 5 reps", sets: 1, pr: false }] },
+    { id: "block-3", title: "Squat", lines: [{ text: "235 lb · 5 reps", sets: 1, pr: false }] },
   ]);
 });
 
