@@ -318,7 +318,8 @@ struct ClassDetailView: View {
     }
 
     @ViewBuilder private var actionButton: some View {
-        if refreshing {
+        // Retry is for a check that failed, not for one that has yet to start.
+        if refreshing || (!accessReady && error == nil) {
             ProgressView("Checking access…").frame(maxWidth: .infinity, minHeight: 50)
         } else if !accessReady {
             Button("Retry") { Task { await reload() } }.buttonStyle(.fc(.gray))

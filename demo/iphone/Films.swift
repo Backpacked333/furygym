@@ -175,7 +175,8 @@ final class Films: XCTestCase {
             tab("Progress")
             pause(2.5)
             shot("27-records")
-            reach(button("Back Squat")).tap()
+            // The workout on the Today tab names the lift too, further into its label.
+            reach(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Back Squat'")).firstMatch).tap()
             pause(2.5)
             shot("28-lift-history")
             if app.buttons["6M"].exists { app.buttons["6M"].tap() }
