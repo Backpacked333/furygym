@@ -41,6 +41,7 @@ final class AppModel {
     private var opened = 0
     /// The classes they were booked into when last checked.
     private var bookedClasses: Set<UUID>?
+    private var signingOut = false
     private var syncing: Task<Void, Never>?
     /// Set on the welcome screen so the right flow opens once the account exists.
     var intentAfterSignIn: Flow?
@@ -223,6 +224,8 @@ final class AppModel {
     /// Tells the server where to reach this athlete. The phone moves with whoever signed in last.
     func registerPhone(_ token: String) async {
         guard backend.currentUserID != nil else { return Push.stop() }
+        // On the way out: iOS may hand over the address once more, which must not undo the removal.
+        guard !signingOut else { return }
         phoneToken = token
         // Until this succeeds the phone may still be listed under whoever used it before. It is also
         // tried again whenever the app is opened, so a failure needs no message.
@@ -314,6 +317,8 @@ final class AppModel {
     }
 
     func signOut() async {
+        signingOut = true
+        defer { signingOut = false }
         // Pushes stop on the phone itself in clear(), so a slow connection must not hold this up.
         if let token = phoneToken {
             // Ends the retries, and lets a registration already on its way arrive first, so neither

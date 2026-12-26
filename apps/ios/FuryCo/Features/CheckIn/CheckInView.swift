@@ -107,8 +107,9 @@ struct CheckInView: View {
         // Once checked in, that class is no longer the next one, but it is the one to show.
         if !checkedIn {
             nextClass = sessions.first { $0.myBookingStatus == .booked }
-        } else if nextClass == nil {
-            nextClass = sessions.last { $0.myBookingStatus == .attended }
+        } else if let attended = sessions.last(where: { $0.myBookingStatus == .attended }) {
+            // With two classes booked, the desk picks the nearest, which may not be the one shown so far.
+            nextClass = attended
         }
     }
 

@@ -148,6 +148,20 @@ final class PushTests: XCTestCase {
         }
     }
 
+    func testAnAddressArrivingDuringSignOutChangesNothing() async throws {
+        try await signedIn { model in
+            PushProtocol.slow = ["register_push_device": 1]
+            Task { await model.registerPhone("abc123") }
+            try await eventually("on its way") { PushProtocol.body(of: "/rest/v1/rpc/register_push_device") != nil }
+            let leaving = Task { await model.signOut() }
+            try await eventually("signing out") { model.phoneToken == nil }
+            await model.registerPhone("abc123")
+            await leaving.value
+            let order = PushProtocol.requests.map(\.path).filter { $0.hasPrefix("/rest") && $0.contains("push_device") }
+            XCTAssertEqual(order, ["/rest/v1/rpc/register_push_device", "/rest/v1/rpc/remove_push_device"])
+        }
+    }
+
     func testALateRemovalLeavesTheNextAthletesPhoneAlone() async throws {
         try await signedIn { model in
             PushProtocol.slow = ["register_push_device": 5]
