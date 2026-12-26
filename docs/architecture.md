@@ -102,6 +102,23 @@ athlete (`/api/ai/reply`). `apps/web/src/lib/ai/client.ts` is the only code that
 - **Routes, not server actions.** Next runs a page's actions one at a time, so an import run as an
   action would hold up "Save workout" until it finished.
 
+## Push notifications
+
+Booking or reply changes → `push_queue` → a database job each minute → `/api/push/send` → Apple → phone.
+
+- **Triggers fill the queue**, one row per phone, so every route that promotes a waiter or cancels a
+  class is covered. Nothing is queued for a switch that is off, or for what athletes did themselves.
+- **Checked again when sending.** `claim_push` drops rows that are no longer true: the place was given
+  up, the class is back on, the reply was deleted, the switch was turned off, or the class started.
+- **Repeats.** Two runs cannot claim the same row. A failed send is tried at most three times, five
+  minutes apart, and a retry replaces the earlier notification on the phone.
+- **Who can reach it.** Athletes can only add or remove a phone for themselves; the queue is
+  server-only. A phone belongs to whoever signed in last, and signing out removes it. The route needs
+  its own secret, which the database reads from Supabase Vault.
+- **What is sent.** Class name and time, or the workout's title. Never the coach's reply, since a
+  locked phone can be read by anyone.
+- **Only `lib/push/apns.ts` talks to Apple**, using Node's own `http2` and `crypto`.
+
 ## Dates and time zones
 
 Workout dates, program start dates and expiry dates are calendar days on the gym's clock. They are
@@ -110,6 +127,5 @@ timezone-free date type — so an athlete travelling sees the same training day 
 
 ## Deferred, by design
 
-Server-sent push notifications (the app schedules local class reminders), Sign in with Apple,
-Android, QuickBooks, Shopify, AI coaching for athletes, the competition module, and everything about licensing
+Sign in with Apple, Android, QuickBooks, Shopify, AI coaching for athletes, the competition module, and everything about licensing
 to other gyms.

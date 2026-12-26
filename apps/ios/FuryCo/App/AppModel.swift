@@ -3,6 +3,7 @@ import FuryCore
 import Observation
 import StoreKit
 import Supabase
+import SwiftUI
 
 /// Session and account state shared by every screen.
 @MainActor
@@ -27,6 +28,21 @@ final class AppModel {
     /// Which root screen is showing.
     var tab: Tab = .today
     var flow: Flow?
+    /// What is open in the two tabs a notification can lead to.
+    var classesPath = NavigationPath()
+    var progressPath = NavigationPath()
+    /// Tapped before the account had loaded, or during a workout.
+    private var waitingNotice: PushNotice?
+    /// This phone's address with Apple, while it belongs to the signed-in athlete.
+    private(set) var phoneToken: String?
+    /// The latest try at telling the server so.
+    private var registering: Task<Bool, Never>?
+    /// How many notifications have been opened, to tell the latest from one still loading.
+    private var opened = 0
+    /// The classes they were booked into when last checked.
+    private var bookedClasses: Set<UUID>?
+    private var signingOut = false
+    private var syncing: Task<Void, Never>?
     /// Set on the welcome screen so the right flow opens once the account exists.
     var intentAfterSignIn: Flow?
 
@@ -45,7 +61,9 @@ final class AppModel {
     /// Bumped whenever something changed that other tabs should reload for (a booking, a log, a purchase).
     private(set) var revision = 0
     /// A web page shown in the in-app browser: Stripe Checkout or the billing portal.
-    var browserPage: BrowserPage?
+    var browserPage: BrowserPage? { didSet { openWaitingNotice() } }
+    /// A workout is being done or logged. It covers the screen, and leaving it is the athlete's choice.
+    var isLogging = false { didSet { openWaitingNotice() } }
     /// Shown once after returning from a successful checkout.
     var purchaseNotice: String?
 
@@ -87,8 +105,14 @@ final class AppModel {
                             intentAfterSignIn = nil
                             if intent == .programs || !entitlements.hasFacilityAccess { flow = intent }
                         }
+                        openWaitingNotice()
+                        await Push.registerIfAllowed()
+                        // Not waited for: signing out again must be noticed at once.
+                        Task { await syncBookings() }
                     }
                 } else if event == .initialSession {
+                    // An expired session is normally renewed a moment later, so the tap waits for that.
+                    if session == nil { waitingNotice = nil }
                     phase = .signedOut
                 }
             case .signedOut, .userDeleted:
@@ -195,12 +219,137 @@ final class AppModel {
         revision += 1
     }
 
+    // MARK: Notifications from the gym
+
+    /// Tells the server where to reach this athlete. The phone moves with whoever signed in last.
+    func registerPhone(_ token: String) async {
+        guard backend.currentUserID != nil else { return Push.stop() }
+        // On the way out: iOS may hand over the address once more, which must not undo the removal.
+        guard !signingOut else { return }
+        phoneToken = token
+        // Until this succeeds the phone may still be listed under whoever used it before. It is also
+        // tried again whenever the app is opened, so a failure needs no message.
+        for delay in [0.0, 10, 60] {
+            if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
+            guard phoneToken == token else { return }
+            // One at a time, so that waiting for the last one in signOut() is waiting for all of them.
+            let before = registering
+            let attempt = Task {
+                _ = await before?.value
+                guard phoneToken == token else { return false }
+                return (try? await backend.registerPhone(token: token, sandbox: Push.sandbox)) != nil
+            }
+            registering = attempt
+            if await attempt.value { return }
+        }
+    }
+
+    /// Opens what a tapped notification is about.
+    func open(_ notice: PushNotice) {
+        waitingNotice = notice
+        openWaitingNotice()
+    }
+
+    private func openWaitingNotice() {
+        guard let notice = waitingNotice, phase == .signedIn, !isLogging, browserPage == nil else { return }
+        waitingNotice = nil
+        Task { await show(notice) }
+    }
+
+    func show(_ notice: PushNotice) async {
+        let userID = backend.currentUserID
+        // Two taps in a row: the later one decides what is on screen, however slow the first was.
+        opened += 1
+        let turn = opened
+        flow = nil
+        switch notice.kind {
+        case .waitlist, .cancelled:
+            // Emptied first: a class left open must not pass for the one in the notification.
+            tab = .classes
+            classesPath = NavigationPath()
+            let session = try? await backend.classSession(id: notice.id)
+            guard backend.currentUserID == userID, turn == opened else { return }
+            if let session { classesPath = NavigationPath([session]) }
+        case .reply:
+            tab = .progress
+            progressPath = NavigationPath()
+            let log = try? await backend.log(id: notice.id)
+            guard backend.currentUserID == userID, turn == opened else { return }
+            if let log { progressPath = NavigationPath([log]) }
+        }
+        await refreshAfterNotice()
+    }
+
+    /// Being given a place can use a class credit, and every tab shows bookings or replies.
+    func refreshAfterNotice() async {
+        await refreshAccount()
+        didChange()
+        await syncBookings()
+    }
+
+    /// Sets a reminder for every class they are booked into and drops the rest, as far ahead as booking
+    /// opens. The gym may have given or taken away a place while the app was closed, so this also
+    /// reloads the screens when their bookings are not what they were.
+    func syncBookings() async {
+        // One at a time, so that an older answer never undoes a newer one.
+        let before = syncing
+        let turn = Task {
+            await before?.value
+            await syncBookingsNow()
+        }
+        syncing = turn
+        await turn.value
+    }
+
+    private func syncBookingsNow() async {
+        guard let userID = backend.currentUserID, let gym else { return }
+        let until = Date().addingTimeInterval(Double(gym.bookingWindowDays + 1) * 86_400)
+        guard let classes = try? await backend.classes(from: Date(), to: until), backend.currentUserID == userID else { return }
+        await Reminders.sync(with: classes, timeZone: timeZone)
+        // Signed out meanwhile: the next athlete to use this phone must not get this one's reminders.
+        guard backend.currentUserID == userID else {
+            for session in classes { Reminders.cancel(for: session.id) }
+            return
+        }
+        let now = Set(classes.filter { $0.myBookingStatus == .booked }.map(\.id))
+        if let bookedClasses, bookedClasses != now { didChange() }
+        bookedClasses = now
+    }
+
     func signOut() async {
+        signingOut = true
+        defer { signingOut = false }
+        // Pushes stop on the phone itself in clear(), so a slow connection must not hold this up.
+        if let token = phoneToken {
+            // Ends the retries, and lets a registration already on its way arrive first, so neither
+            // puts the phone back after it was removed.
+            phoneToken = nil
+            let last = registering
+            let userID = backend.currentUserID
+            // Not simply cancelled after three seconds, because renewing a login ignores that.
+            let (finished, finish) = AsyncStream.makeStream(of: Void.self)
+            Task {
+                _ = await last?.value
+                // Too late once someone has signed in again: the phone is theirs by then.
+                if backend.currentUserID == userID, phoneToken == nil { try? await backend.removePhone(token: token) }
+                finish.finish()
+            }
+            Task { try? await Task.sleep(for: .seconds(3)); finish.finish() }
+            for await _ in finished {}
+        }
         await backend.signOut()
     }
 
     private func clear() {
         WorkoutAlerts.endAll()
+        // The next athlete to use this phone must not see this one's notifications.
+        Push.stop()
+        phoneToken = nil
+        waitingNotice = nil
+        isLogging = false
+        bookedClasses = nil
+        classesPath = NavigationPath()
+        progressPath = NavigationPath()
         profile = nil
         tab = .today
         flow = nil

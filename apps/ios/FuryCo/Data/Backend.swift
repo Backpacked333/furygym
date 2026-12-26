@@ -147,6 +147,34 @@ struct Backend: Sendable {
         try await run(client.from("profiles").update(update, returning: .minimal).eq("id", value: userID))
     }
 
+    // MARK: Notifications
+
+    private struct PhoneParams: Encodable {
+        let token: String
+        var sandbox: Bool?
+        enum CodingKeys: String, CodingKey { case token = "p_token", sandbox = "p_sandbox" }
+    }
+
+    func registerPhone(token: String, sandbox: Bool) async throws {
+        try await run(client.rpc("register_push_device", params: PhoneParams(token: token, sandbox: sandbox)))
+    }
+
+    func removePhone(token: String) async throws {
+        try await run(client.rpc("remove_push_device", params: PhoneParams(token: token)))
+    }
+
+    func pushPreferences(userID: UUID) async throws -> PushPreferences? {
+        let rows: [PushPreferences] = try await fetch(
+            client.from("profiles").select("push_waitlist,push_cancelled,push_replies").eq("id", value: userID)
+        )
+        return rows.first
+    }
+
+    /// Changes one switch, so two taps in a row cannot undo each other.
+    func setPushPreference(_ column: String, _ on: Bool, userID: UUID) async throws {
+        try await run(client.from("profiles").update([column: on], returning: .minimal).eq("id", value: userID))
+    }
+
     // MARK: Training
 
     private struct CalendarParams: Encodable {
@@ -238,10 +266,18 @@ struct Backend: Sendable {
 
     // MARK: Classes
 
+    private static let classColumns =
+        "id,title,starts_at,ends_at,capacity,status,track_name,track_color,coach_name,booked_count,waitlist_count,my_booking_id,my_booking_status,my_waitlist_position,track_id,my_class_cancelled"
+
+    func classSession(id: UUID) async throws -> ClassSession? {
+        let rows: [ClassSession] = try await fetch(client.from("class_session_overview").select(Backend.classColumns).eq("id", value: id))
+        return rows.first
+    }
+
     func classes(from: Date, to: Date) async throws -> [ClassSession] {
         try await fetch(
             client.from("class_session_overview")
-                .select("id,title,starts_at,ends_at,capacity,status,track_name,track_color,coach_name,booked_count,waitlist_count,my_booking_id,my_booking_status,my_waitlist_position,track_id,my_class_cancelled")
+                .select(Backend.classColumns)
                 .gte("starts_at", value: Timestamp.format(from))
                 .lt("starts_at", value: Timestamp.format(to))
                 .order("starts_at")
@@ -308,6 +344,13 @@ struct Backend: Sendable {
 
     func programs() async throws -> [Program] {
         try await fetch(client.from("programs").select(Backend.programColumns).eq("status", value: "published").order("position"))
+    }
+
+    /// What the gym shows in the Fury Hub, newest first. Coaches can also read drafts and posts that have ended, so both are left out here.
+    func hubPosts(today: DayDate) async throws -> [HubPost] {
+        guard currentUserID != nil else { return [] }
+        return try await fetch(client.from("hub_posts").select("id,kind,title,body,link,duration").eq("published", value: true)
+            .or("ends_on.is.null,ends_on.gte.\(today)").order("created_at", ascending: false))
     }
 
     func enrollments() async throws -> [Enrollment] {

@@ -266,7 +266,7 @@ private struct LiveBlockPage: View {
             Spacer(minLength: 8)
             if let video = item.videoUrl.flatMap(URL.init(string:)), video.scheme?.hasPrefix("http") == true {
                 Button { openVideo(video) } label: {
-                    Image(systemName: "play.fill").frame(width: 52, height: 44).background(FC.bg3, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    VideoThumb(photo: .matching(item.title, item.section))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Watch \(item.title) video")

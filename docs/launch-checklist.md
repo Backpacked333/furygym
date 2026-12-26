@@ -48,7 +48,7 @@ For who has to supply what, the acceptance tests and the handover, see `docs/shi
    a second browser, invalid/used links, and sign-in with the new password. An anonymous request
    to `/admin` must redirect to sign-in; an athlete must never see staff/financial pages.
 6. Open `https://YOUR_DOMAIN/api/health`. It must answer `{"status":"ok","database":"ok",...}`;
-   `"payments":"off"` until both Stripe secrets are set. Point an uptime monitor at it: it
+   `"payments":"off"` until both Stripe secrets are set and `"push":"off"` until the push keys are. Point an uptime monitor at it: it
    answers 503 when the database cannot be reached or a required variable is missing.
 
 ### AI for coaches (optional)
@@ -64,6 +64,40 @@ Leave both variables empty and coaches see no AI buttons.
 4. Draft replies send athletes' results and notes to Anthropic. Before switching them on in
    Plans & settings, add this to the privacy policy and check the App Store privacy answers.
 5. Requests can take up to two minutes; the routes ask Vercel for 180 seconds. Check the plan allows it.
+
+### Push notifications (optional)
+
+Until all of this is done nothing is sent, and what was queued expires instead of arriving later.
+
+1. Finish section 4 steps 1 and 2 first. Then in Apple Developer → Certificates, Identifiers &
+   Profiles: turn on **Push Notifications** for the app's bundle ID (not the `.widgets` one), and
+   create a key with **Apple Push Notifications service** enabled for both sandbox and production.
+   Apple lets you download the `.p8` file once.
+2. In Vercel set `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_BUNDLE_ID`, `APNS_PRIVATE_KEY` (the whole text
+   of the `.p8` file) and `PUSH_SECRET` (long random text), and redeploy. Health must show `"push":"on"`.
+3. In the Supabase SQL editor, with your domain and the same secret:
+
+   ```sql
+   select vault.create_secret('https://YOUR_DOMAIN', 'push_site_url');
+   select vault.create_secret('THE_SAME_PUSH_SECRET', 'push_secret');
+   ```
+
+   If deployment protection covers the production domain, the job cannot reach the site.
+4. Add to the privacy policy that the app stores a device identifier to send notifications, and
+   answer "Device ID" in App Privacy (section 4, step 7).
+5. Do the "Notifications" tests in `docs/ship-plan.md` on a real iPhone. A build run from Xcode uses
+   Apple's test service and a TestFlight build the real one, so try both. Also cancel a class an
+   athlete has a reminder for: the reminder should not fire. iOS does not promise that if the app was
+   force-quit.
+
+If one does not arrive, look at the queue. `result` is `sent`, `skipped` (no longer true), `gone`
+(the app was removed) or what went wrong; empty with `attempts = 0` means the job is not reaching
+the site:
+
+```sql
+select created_at, kind, attempts, done_at, result from public.push_queue order by created_at desc limit 20;
+select status_code, error_msg, created from net._http_response order by id desc limit 5;
+```
 
 ## 3. Payments (Stripe)
 
@@ -120,9 +154,10 @@ its credits and existing expiry are unchanged by a renewal-cancellation request.
 
    The lanes read their settings from environment variables listed at the top of
    `apps/ios/fastlane/Fastfile`. They are untested; expect to adjust signing on the first run.
-7. App Store Connect listing: screenshots, description, support URL, privacy policy URL, and the
+7. Replace the generated stock pictures with the gym’s own ([where they are](mvp-scope.md#pictures)), then the
+   App Store Connect listing: screenshots, description, support URL, privacy policy URL, and the
    App Privacy answers (match `PrivacyInfo.xcprivacy`: name, email, phone, fitness, purchase
-   history, user ID — linked to the user, not used for tracking).
+   history, user ID, device ID — linked to the user, not used for tracking).
 8. For App Review, provide a demo athlete account that has a membership and a program, and note:
    - Memberships and class packs are for in-person services at the gym, paid by card.
    - Online programs are purchased on the website; the app does not sell digital content.

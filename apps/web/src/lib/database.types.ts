@@ -405,6 +405,26 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"hub_posts": {
+                  Row: {
+                    "body": string | null,"created_at": string,"duration": string | null,"ends_on": string | null,"gym_id": string,"id": string,"kind": string,"link": string | null,"published": boolean,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string | null,"created_at"?: string,"duration"?: string | null,"ends_on"?: string | null,"gym_id": string,"id"?: string,"kind": string,"link"?: string | null,"published"?: boolean,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "body"?: string | null,"created_at"?: string,"duration"?: string | null,"ends_on"?: string | null,"gym_id"?: string,"id"?: string,"kind"?: string,"link"?: string | null,"published"?: boolean,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "hub_posts_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"membership_plans": {
                   Row: {
                     "active": boolean,"billing_interval": string | null,"class_credits": number | null,"created_at": string,"currency": string,"description": string | null,"duration_days": number | null,"gym_id": string,"id": string,"is_public": boolean,"kind": Database["public"]['Enums']["plan_kind"],"name": string,"position": number,"price_cents": number,"stripe_price_id": string | null,"updated_at": string
@@ -561,14 +581,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_url": string | null,"created_at": string,"date_of_birth": string | null,"email": string | null,"emergency_contact_name": string | null,"emergency_contact_phone": string | null,"full_name": string,"id": string,"phone": string | null,"units": string,"updated_at": string
+                    "avatar_url": string | null,"created_at": string,"date_of_birth": string | null,"email": string | null,"emergency_contact_name": string | null,"emergency_contact_phone": string | null,"full_name": string,"id": string,"phone": string | null,"push_cancelled": boolean,"push_replies": boolean,"push_waitlist": boolean,"units": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_url"?: string | null,"created_at"?: string,"date_of_birth"?: string | null,"email"?: string | null,"emergency_contact_name"?: string | null,"emergency_contact_phone"?: string | null,"full_name"?: string,"id": string,"phone"?: string | null,"units"?: string,"updated_at"?: string
+                    "avatar_url"?: string | null,"created_at"?: string,"date_of_birth"?: string | null,"email"?: string | null,"emergency_contact_name"?: string | null,"emergency_contact_phone"?: string | null,"full_name"?: string,"id": string,"phone"?: string | null,"push_cancelled"?: boolean,"push_replies"?: boolean,"push_waitlist"?: boolean,"units"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "avatar_url"?: string | null,"created_at"?: string,"date_of_birth"?: string | null,"email"?: string | null,"emergency_contact_name"?: string | null,"emergency_contact_phone"?: string | null,"full_name"?: string,"id"?: string,"phone"?: string | null,"units"?: string,"updated_at"?: string
+                    "avatar_url"?: string | null,"created_at"?: string,"date_of_birth"?: string | null,"email"?: string | null,"emergency_contact_name"?: string | null,"emergency_contact_phone"?: string | null,"full_name"?: string,"id"?: string,"phone"?: string | null,"push_cancelled"?: boolean,"push_replies"?: boolean,"push_waitlist"?: boolean,"units"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -622,6 +642,70 @@ isOneToOne: false
       columns: ["track_id"]
 isOneToOne: false
       referencedRelation: "tracks"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"push_devices": {
+                  Row: {
+                    "registered_at": string,"sandbox": boolean,"token": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "registered_at"?: string,"sandbox"?: boolean,"token": string,"user_id": string
+                  }
+                  Update: {
+                    "registered_at"?: string,"sandbox"?: boolean,"token"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_devices_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"push_queue": {
+                  Row: {
+                    "attempts": number,"booking_id": string | null,"claimed_at": string | null,"created_at": string,"done_at": string | null,"expires_at": string,"feedback_id": string | null,"id": string,"kind": string,"result": string | null,"token": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"booking_id"?: string | null,"claimed_at"?: string | null,"created_at"?: string,"done_at"?: string | null,"expires_at": string,"feedback_id"?: string | null,"id"?: string,"kind": string,"result"?: string | null,"token": string,"user_id": string
+                  }
+                  Update: {
+                    "attempts"?: number,"booking_id"?: string | null,"claimed_at"?: string | null,"created_at"?: string,"done_at"?: string | null,"expires_at"?: string,"feedback_id"?: string | null,"id"?: string,"kind"?: string,"result"?: string | null,"token"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_queue_booking_id_fkey"
+      columns: ["booking_id"]
+isOneToOne: false
+      referencedRelation: "bookings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "push_queue_booking_id_fkey"
+      columns: ["booking_id"]
+isOneToOne: false
+      referencedRelation: "class_session_overview"
+      referencedColumns: ["my_booking_id"]
+    },{
+      foreignKeyName: "push_queue_feedback_id_fkey"
+      columns: ["feedback_id"]
+isOneToOne: false
+      referencedRelation: "coach_feedback"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "push_queue_token_fkey"
+      columns: ["token"]
+isOneToOne: false
+      referencedRelation: "push_devices"
+      referencedColumns: ["token"]
+    },{
+      foreignKeyName: "push_queue_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -981,6 +1065,11 @@ isOneToOne: false
 "apply_payment_refund":
 { Args: { "p_charge": string,"p_payment": string,"p_refunded": number }; Returns: undefined
                            },
+"athlete_adherence":
+{ Args: { "p_days"?: number,"p_gym": string,"p_user": string }; Returns: {
+              "completed": number,"scheduled": number
+            }[]
+                           },
 "book_class":
 { Args: { "p_session": string,"p_user"?: string }; Returns: {
               "booked_at": string,
@@ -1056,11 +1145,19 @@ isOneToOne: false
 "claim_ai_request":
 { Args: { "p_gym": string,"p_kind": string }; Returns: string
                            },
+"claim_push":
+{ Args: { "p_limit"?: number }; Returns: {
+              "class_title": string,"expires_at": string,"id": string,"kind": string,"log_id": string,"sandbox": boolean,"session_id": string,"starts_at": string,"subject_id": string,"timezone": string,"token": string,"workout_title": string
+            }[]
+                           },
 "default_gym_id":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "display_ping":
 { Args: { "p_token": string }; Returns: undefined
+                           },
+"finish_push":
+{ Args: { "p_id": string,"p_result": string }; Returns: undefined
                            },
 "freeze_membership":
 { Args: { "p_membership": string,"p_until": string,"p_user": string }; Returns: Json
@@ -1090,7 +1187,7 @@ isOneToOne: false
 { Args: { "p_gym": string }; Returns: boolean
                            },
 "lift_records_on":
-{ Args: { "p_exercises": string[],"p_on": string,"p_user": string }; Returns: {
+{ Args: { "p_exercises": (string)[],"p_on": string,"p_user": string }; Returns: {
               "exercise_name": string,"load": number,"load_unit": string,"performed_on": string,"reps": number
             }[]
                            },
@@ -1134,6 +1231,12 @@ isOneToOne: false
                            },
 "record_ai_tokens":
 { Args: { "p_id": string,"p_input": number,"p_output": number }; Returns: undefined
+                           },
+"register_push_device":
+{ Args: { "p_sandbox"?: boolean,"p_token": string }; Returns: undefined
+                           },
+"remove_push_device":
+{ Args: { "p_token": string }; Returns: undefined
                            },
 "report_overview":
 { Args: { "p_from": string,"p_gym": string,"p_to": string }; Returns: Json

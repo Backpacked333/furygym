@@ -33,7 +33,7 @@ targets:
     platform: iOS
     sources:
       - path: FuryCo
-        excludes: ["Info.plist"]
+        excludes: ["Info.plist", "FuryCo.entitlements"]
       - path: Shared
     dependencies:
       - target: FuryCoWidgets
@@ -49,6 +49,12 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_STYLE: Automatic
+    # Push notifications. Xcode changes this to "production" itself when it signs for TestFlight
+    # and the App Store. The App ID needs the Push Notifications capability.
+    entitlements:
+      path: FuryCo/FuryCo.entitlements
+      properties:
+        aps-environment: development
     info:
       path: FuryCo/Info.plist
       properties:
@@ -69,6 +75,8 @@ targets:
             CFBundleURLSchemes: [furyco]
         # The live workout on the lock screen and in the Dynamic Island.
         NSSupportsLiveActivities: true
+        # A cancelled class wakes the app so it can drop the reminder it had set.
+        UIBackgroundModes: [remote-notification]
         # Lets a debug build reach a Supabase stack running on the developer's Mac.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true

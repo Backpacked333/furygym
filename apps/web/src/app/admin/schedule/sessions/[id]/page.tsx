@@ -2,8 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton, ActionForm, SubmitButton } from "@/components/forms";
 import { Avatar, Badge, Card, Empty, Field, Input, LinkButton, PageHeader, Select, Stat, Table, Td, TrackBar } from "@/components/ui";
+import { FindRow } from "@/components/find-row";
 import { requireStaff } from "@/lib/auth";
 import { addDays, dateInZone, formatDate, formatTime, zonedToUtc } from "@/lib/format";
+import { pushReady } from "@/lib/push/apns";
 import { setAttendance, staffBook, staffCancelBooking, updateSession } from "../../actions";
 
 export const metadata = { title: "Class roster" };
@@ -92,7 +94,7 @@ export default async function SessionPage({ params }: PageProps<"/admin/schedule
 
           {toTell.length ? (
             <Card title={`Tell ${toTell.length} ${toTell.length === 1 ? "athlete" : "athletes"} this class is cancelled`} actions={emails.length ? <LinkButton small variant="primary" href={mailto}>Email all</LinkButton> : null}>
-              <p className="mb-3 text-[13px] text-muted">The app shows each of them a notice on their Today screen. Nothing is emailed automatically: “Email all” opens your own email with everyone in Bcc.</p>
+              <p className="mb-3 text-[13px] text-muted">The app shows each of them a notice on their Today screen{pushReady() ? " and notifies those who allow it, though they may not see it in time" : ""}. Nothing is emailed automatically: “Email all” opens your own email with everyone in Bcc.</p>
               <ul className="divide-y divide-line" data-testid="cancelled-athletes">
                 {toTell.map((b) => (
                   <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
@@ -104,11 +106,11 @@ export default async function SessionPage({ params }: PageProps<"/admin/schedule
             </Card>
           ) : null}
 
-          <Card title="Roster">
+          <Card title="Roster" actions={roster.length > 1 ? <FindRow rows="tr[data-name]" label="Find athlete" /> : null}>
             {roster.length || lateCancels.length ? (
               <Table head={["Athlete", "Membership", "Notes", <span key="s" className="block text-right">Status</span>]}>
                 {roster.map((b) => (
-                  <tr key={b.id} data-testid="roster-row">
+                  <tr key={b.id} data-testid="roster-row" data-name={b.profiles?.full_name || b.profiles?.email}>
                     <Td>
                       <Link href={`/admin/members/${b.user_id}`} className="flex items-center gap-3 hover:opacity-80">
                         <Avatar name={b.profiles?.full_name} size={30} />
@@ -131,7 +133,7 @@ export default async function SessionPage({ params }: PageProps<"/admin/schedule
                   </tr>
                 ))}
                 {lateCancels.map((b) => (
-                  <tr key={b.id} className="opacity-70">
+                  <tr key={b.id} className="opacity-70" data-name={b.profiles?.full_name || b.profiles?.email}>
                     <Td><span className="flex items-center gap-3"><Avatar name={b.profiles?.full_name} size={30} /><span className="font-semibold">{b.profiles?.full_name || b.profiles?.email}</span></span></Td>
                     <Td className="text-muted">{membershipOf(b.user_id)}</Td>
                     <Td />
