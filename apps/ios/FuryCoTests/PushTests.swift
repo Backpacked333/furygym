@@ -131,6 +131,38 @@ final class PushTests: XCTestCase {
         }
     }
 
+    /// iOS can hand over the phone's address again while the first registration is still running.
+    func testSigningOutOutlastsTwoRegistrations() async throws {
+        try await signedIn { model in
+            PushProtocol.slow = ["register_push_device": 0.5]
+            Task { await model.registerPhone("abc123") }
+            try await eventually("on its way") { PushProtocol.body(of: "/rest/v1/rpc/register_push_device") != nil }
+            Task { await model.registerPhone("abc123") }
+            try await Task.sleep(for: .milliseconds(100))
+            await model.signOut()
+            try await Task.sleep(for: .seconds(1))
+            let order = PushProtocol.requests.map(\.path).filter { $0.contains("push_device") }
+            XCTAssertEqual(order, ["/rest/v1/rpc/register_push_device", "answered /rest/v1/rpc/register_push_device",
+                                   "/rest/v1/rpc/remove_push_device", "answered /rest/v1/rpc/remove_push_device"])
+        }
+    }
+
+    func testBookingsAreCheckedOneAtATime() async throws {
+        try await signedIn { model in
+            await model.refreshAccount()
+            await model.syncBookings()
+            PushProtocol.requests = []
+            PushProtocol.slow = ["starts_at=": 0.3]
+            async let older: Void = model.syncBookings()
+            async let newer: Void = model.syncBookings()
+            _ = await (older, newer)
+            let order = PushProtocol.requests.map(\.path).filter { $0.contains("class_session_overview") }
+            // The app may be doing its own at the same time, which takes its turn as well.
+            XCTAssertGreaterThanOrEqual(order.count, 4)
+            XCTAssertTrue(order.enumerated().allSatisfy { $1.hasPrefix("answered") == ($0 % 2 == 1) }, "an older answer must not arrive after a newer one: \(order)")
+        }
+    }
+
     func testTheLaterOfTwoTapsDecidesWhatIsOpen() async throws {
         try await signedIn { model in
             PushProtocol.slow = [PushProtocol.classID.uuidString: 0.5]

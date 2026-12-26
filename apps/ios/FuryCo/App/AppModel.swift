@@ -41,6 +41,7 @@ final class AppModel {
     private var opened = 0
     /// The classes they were booked into when last checked.
     private var bookedClasses: Set<UUID>?
+    private var syncing: Task<Void, Never>?
     /// Set on the welcome screen so the right flow opens once the account exists.
     var intentAfterSignIn: Flow?
 
@@ -227,7 +228,13 @@ final class AppModel {
         for delay in [0.0, 10, 60] {
             if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
             guard phoneToken == token else { return }
-            let attempt = Task { (try? await backend.registerPhone(token: token, sandbox: Push.sandbox)) != nil }
+            // One at a time, so that waiting for the last one in signOut() is waiting for all of them.
+            let before = registering
+            let attempt = Task {
+                _ = await before?.value
+                guard phoneToken == token else { return false }
+                return (try? await backend.registerPhone(token: token, sandbox: Push.sandbox)) != nil
+            }
             registering = attempt
             if await attempt.value { return }
         }
@@ -280,10 +287,26 @@ final class AppModel {
     /// opens. The gym may have given or taken away a place while the app was closed, so this also
     /// reloads the screens when their bookings are not what they were.
     func syncBookings() async {
+        // One at a time, so that an older answer never undoes a newer one.
+        let before = syncing
+        let turn = Task {
+            await before?.value
+            await syncBookingsNow()
+        }
+        syncing = turn
+        await turn.value
+    }
+
+    private func syncBookingsNow() async {
         guard let userID = backend.currentUserID, let gym else { return }
         let until = Date().addingTimeInterval(Double(gym.bookingWindowDays + 1) * 86_400)
         guard let classes = try? await backend.classes(from: Date(), to: until), backend.currentUserID == userID else { return }
         await Reminders.sync(with: classes, timeZone: timeZone)
+        // Signed out meanwhile: the next athlete to use this phone must not get this one's reminders.
+        guard backend.currentUserID == userID else {
+            for session in classes { Reminders.cancel(for: session.id) }
+            return
+        }
         let now = Set(classes.filter { $0.myBookingStatus == .booked }.map(\.id))
         if let bookedClasses, bookedClasses != now { didChange() }
         bookedClasses = now
