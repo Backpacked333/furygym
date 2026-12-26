@@ -59,6 +59,8 @@ export async function sendPushes<T extends Push>(pushes: T[], done: (push: T, re
 function send(session: ReturnType<typeof connect>, push: Push, auth: string, topic: string): Promise<PushResult> {
   return new Promise((resolve) => {
     if (session.destroyed) return resolve("Could not reach Apple");
+    // Before the request is opened, so that one which cannot be written never reaches Apple half made.
+    const payload = JSON.stringify(push.payload);
     const request = session.request({
       ":method": "POST",
       ":path": `/3/device/${push.token}`,
@@ -79,7 +81,7 @@ function send(session: ReturnType<typeof connect>, push: Push, auth: string, top
     request.on("error", () => resolve("Could not reach Apple"));
     // Also runs after an error or a timeout, when the first answer has already been given.
     request.on("close", () => resolve(status ? outcome(status, body) : "Could not reach Apple"));
-    request.end(JSON.stringify(push.payload));
+    request.end(payload);
   });
 }
 

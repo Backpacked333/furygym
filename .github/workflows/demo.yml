@@ -84,6 +84,10 @@ jobs:
             echo "SUPABASE_ANON_KEY = $(node ../../demo/iphone/gateway.mjs key)"
             echo 'WEB_BASE_URL = http:/$()/localhost:3000'
           } > Config/Config.xcconfig
+          # In the filmed copy only: without the password hint, iOS does not cover the screen with
+          # its offers to invent and to save a password.
+          sed -i '' 's/\.textContentType(mode == \.signUp ? \.newPassword : \.password)/.textContentType(.oneTimeCode)/' FuryCo/Features/Onboarding/WelcomeView.swift
+          grep -q oneTimeCode FuryCo/Features/Onboarding/WelcomeView.swift
           xcodegen generate --spec demo.yml
           DEVICE=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | test("^iPhone [0-9]+ Pro$"))] | last | .udid')
           test -n "$DEVICE" && test "$DEVICE" != "null"

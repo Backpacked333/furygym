@@ -21,7 +21,6 @@ final class Films: XCTestCase {
             type("FuryDemo123!", in: app.secureTextFields["Password"])
             shot("02-sign-in")
             tap(front("Sign in"))
-            settle()
             need(app.buttons["Profile"], 40)
             pause(2.5)
             shot("03-today")
@@ -106,6 +105,14 @@ final class Films: XCTestCase {
             for set in 2...4 {
                 reach(app.buttons["Complete set \(set)"]).tap()
                 pause(1)
+                // The rest timer goes on in the Dynamic Island while the athlete is in another app.
+                if set == 3 {
+                    XCUIDevice.shared.press(.home)
+                    pause(3)
+                    shot("18-dynamic-island")
+                    app.activate()
+                    pause(1.5)
+                }
                 tap(app.buttons["Skip rest"])
             }
             // Five pounds more than Alex has ever done for five.
@@ -115,15 +122,6 @@ final class Films: XCTestCase {
             reach(app.buttons["Complete set 5"]).tap()
             pause(1.5)
             shot("17-last-set")
-            // The rest timer goes on in the Dynamic Island while the athlete is in another app.
-            if app.buttons["Skip rest"].exists {
-                XCUIDevice.shared.press(.home)
-                pause(3)
-                shot("18-dynamic-island")
-                app.activate()
-                pause(1)
-                if app.buttons["Skip rest"].exists { app.buttons["Skip rest"].tap() }
-            }
             tap(button("Next: Pull-up"))
             pause(1.2)
             for (set, reps) in ["12", "10"].enumerated() {
@@ -137,7 +135,7 @@ final class Films: XCTestCase {
             tap(button("Next: 8-Minute AMRAP"))
             pause(1)
             tap(app.buttons["Start clock"])
-            pause(14)
+            pause(20) // ten seconds to get ready, then the clock itself
             shot("20-amrap-clock")
             tap(app.buttons["Stop"])
             type("142", in: reach(app.textFields["Reps"]))
@@ -303,16 +301,9 @@ final class Films: XCTestCase {
             tap(app.buttons["Join the gym"])
             type("Taylor Reed", in: app.textFields["Full name"])
             type("taylor@example.com", in: app.textFields["Email"])
-            let password = app.secureTextFields["Password (8+ characters)"]
-            type("StrongEngine26", in: password)
-            // iOS may put its own suggestion there instead of what was typed.
-            if !app.buttons["Create account"].isEnabled {
-                for host in [app, phone] where host.buttons["Choose My Own Password"].exists { host.buttons["Choose My Own Password"].tap() }
-                type("StrongEngine26", in: password)
-            }
+            type("StrongEngine26", in: app.secureTextFields["Password (8+ characters)"])
             shot("48-create-account")
             tap(app.buttons["Create account"])
-            settle()
             need(app.buttons["Continue"], 40)
             pause(2)
             shot("49-choose-membership")
@@ -362,7 +353,6 @@ final class Films: XCTestCase {
             type("alex@furyco.test", in: app.textFields["Email"])
             type("FuryDemo123!", in: app.secureTextFields["Password"])
             tap(front("Sign in"))
-            settle()
         }
         need(signedIn ? home : welcome, 40)
         pause(1.5)
@@ -382,24 +372,15 @@ final class Films: XCTestCase {
         XCUIDevice.shared.press(.home)
         pause(2)
         call("/stage?do=\(event)")
-        let banner = phone.otherElements["NotificationShortLookView"].firstMatch
-        let found = banner.waitForExistence(timeout: 8)
-        pause(1.2)
+        // On GitHub's Mac it takes the simulator ten to twenty seconds to show it.
+        let views = phone.descendants(matching: .any)
+        let banner = views.matching(NSPredicate(format: "identifier == 'NotificationShortLookView' OR label CONTAINS 'You’re in' OR label CONTAINS 'Your coach replied'")).firstMatch
+        let end = Date().addingTimeInterval(45)
+        while !banner.exists, Date() < end { pause(0.2) }
+        pause(0.8)
         shot(name)
-        if found, banner.exists { banner.tap() } else { phone.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap() }
+        phone.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15), "The notification did not open the app")
-    }
-
-    /// iOS offers to save the password after signing in.
-    @MainActor private func settle() {
-        let end = Date().addingTimeInterval(6)
-        while Date() < end {
-            for host in [app, phone] where host.buttons["Not Now"].exists {
-                host.buttons["Not Now"].tap()
-                return
-            }
-            pause(0.3)
-        }
     }
 
     @MainActor private func allowNotifications(_ seconds: Double = 8) {
@@ -434,13 +415,19 @@ final class Films: XCTestCase {
         for _ in 0..<8 {
             let middle = found.frame.midY
             if middle > height * 0.74 { scroll(0.25) } else if middle < height * 0.13 { scroll(-0.25) } else { break }
+            if abs(found.frame.midY - middle) < 2 { break } // the end of the page
         }
         return found
     }
 
     @MainActor private func type(_ text: String, in field: XCUIElement, line: UInt = #line) {
-        need(field, line: line).tap()
-        pause(0.5)
+        need(field, line: line)
+        // A tap can miss while the page is still moving.
+        for _ in 0..<4 {
+            field.tap()
+            pause(0.5)
+            if (field.value(forKey: "hasKeyboardFocus") as? Bool) == true { break }
+        }
         field.typeText(text)
         pause(0.4)
     }
@@ -463,7 +450,7 @@ final class Films: XCTestCase {
     /// Waits for something to be on screen. If it never is, saves what was, since nobody is watching.
     @MainActor @discardableResult
     private func need(_ element: XCUIElement, _ seconds: Double = 20, line: UInt = #line) -> XCUIElement {
-        if element.waitForExistence(timeout: seconds) { return element }
+        if element.exists || element.waitForExistence(timeout: seconds) { return element }
         shot("stopped-at-line-\(line)")
         try? app.debugDescription.write(to: folder.appendingPathComponent("stopped-at-line-\(line).txt"), atomically: true, encoding: .utf8)
         XCTFail("Not on screen: \(element)", line: line)

@@ -55,7 +55,7 @@ struct CheckInView: View {
         .screenBackground()
         .withTabBar()
         .toolbar(.hidden, for: .navigationBar)
-        .task(id: model.revision) { await load() }
+        .task(id: [model.revision, checkedIn ? 1 : 0]) { await load() }
         .task(id: model.tab == .checkIn) { await watchForCheckIn() }
     }
 
@@ -102,7 +102,8 @@ struct CheckInView: View {
             self.error = Backend.message(for: error)
         }
         let sessions = (try? await model.backend.classes(from: Date().addingTimeInterval(-1800), to: Date().addingTimeInterval(86_400))) ?? []
-        nextClass = sessions.first { $0.myBookingStatus == .booked }
+        // Once checked in, that class is no longer the next one, but it is the one to show.
+        if !checkedIn { nextClass = sessions.first { $0.myBookingStatus == .booked } }
     }
 
     /// First ten hex characters of HMAC-SHA256(secret, counter) — the same sum the server checks.
