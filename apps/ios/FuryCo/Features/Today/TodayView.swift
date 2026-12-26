@@ -64,8 +64,6 @@ struct TodayView: View {
         let upcoming = try await classes
         let booked = upcoming.first { $0.myBookingStatus == .booked || $0.myBookingStatus == .waitlisted }
         let cancelled = upcoming.filter { $0.cancelledOnAthlete(now: Date()) }
-        // A class they are no longer in would otherwise still say "see you there".
-        await Reminders.sync(with: upcoming, timeZone: model.timeZone)
         return Snapshot(
             entries: try await entries, nextClass: booked, cancelled: cancelled, enrollments: try await enrollments,
             programCalendar: (try? await programCalendar)?.filter { $0.source == .program } ?? [],

@@ -153,15 +153,20 @@ language plpgsql security definer set search_path = '' as $$
 declare
   v_ids uuid[];
 begin
-  -- Two senders never take the same row: the second skips what the first has locked.
-  select array_agg(due.id) into v_ids from (
-    select q.id from public.push_queue q where q.done_at is null and private.push_due(q)
-    order by q.created_at, q.id limit greatest(p_limit, 0) for update skip locked) due;
+  loop
+    -- Two senders never take the same row: the second skips what the first has locked.
+    select array_agg(due.id) into v_ids from (
+      select q.id from public.push_queue q where q.done_at is null and private.push_due(q)
+      order by q.created_at, q.id limit greatest(p_limit, 0) for update skip locked) due;
+    exit when v_ids is null;
 
-  update public.push_queue q set done_at = now(), result = 'skipped'
-    where q.id = any (v_ids) and not private.push_current(q);
-  update public.push_queue q set claimed_at = now(), attempts = q.attempts + 1
-    where q.id = any (v_ids) and q.done_at is null;
+    update public.push_queue q set done_at = now(), result = 'skipped'
+      where q.id = any (v_ids) and not private.push_current(q);
+    update public.push_queue q set claimed_at = now(), attempts = q.attempts + 1
+      where q.id = any (v_ids) and q.done_at is null;
+    -- When all of them were skipped, look further: an empty answer tells the sender it is finished.
+    exit when found;
+  end loop;
 
   return query
     select q.id, q.token, d.sandbox, q.kind, q.expires_at, g.timezone,

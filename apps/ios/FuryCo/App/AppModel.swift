@@ -35,6 +35,8 @@ final class AppModel {
     private var waitingNotice: PushNotice?
     /// This phone's address with Apple, while it belongs to the signed-in athlete.
     private(set) var phoneToken: String?
+    /// The classes they were booked into when last checked.
+    private var bookedClasses: Set<UUID>?
     /// Set on the welcome screen so the right flow opens once the account exists.
     var intentAfterSignIn: Flow?
 
@@ -99,6 +101,7 @@ final class AppModel {
                         }
                         openWaitingNotice()
                         await Push.registerIfAllowed()
+                        await syncBookings()
                     }
                 } else if event == .initialSession {
                     // An expired session is normally renewed a moment later, so the tap waits for that.
@@ -261,6 +264,20 @@ final class AppModel {
     func refreshAfterNotice() async {
         await refreshAccount()
         didChange()
+        await syncBookings()
+    }
+
+    /// Sets a reminder for every class they are booked into and drops the rest, as far ahead as booking
+    /// opens. The gym may have given or taken away a place while the app was closed, so this also
+    /// reloads the screens when their bookings are not what they were.
+    func syncBookings() async {
+        guard let userID = backend.currentUserID, let gym else { return }
+        let until = Date().addingTimeInterval(Double(gym.bookingWindowDays + 1) * 86_400)
+        guard let classes = try? await backend.classes(from: Date(), to: until), backend.currentUserID == userID else { return }
+        await Reminders.sync(with: classes, timeZone: timeZone)
+        let now = Set(classes.filter { $0.myBookingStatus == .booked }.map(\.id))
+        if let bookedClasses, bookedClasses != now { didChange() }
+        bookedClasses = now
     }
 
     func signOut() async {
@@ -282,6 +299,7 @@ final class AppModel {
         phoneToken = nil
         waitingNotice = nil
         isLogging = false
+        bookedClasses = nil
         classesPath = NavigationPath()
         progressPath = NavigationPath()
         profile = nil

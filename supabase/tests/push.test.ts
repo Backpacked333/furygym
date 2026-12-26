@@ -150,6 +150,16 @@ describe("what is sent", () => {
     expect(await claim()).toEqual([]);
   });
 
+  it("a full batch that no longer applies does not hold up what is behind it", async () => {
+    const off = await member("off", 3);
+    await reply(off);
+    await off.client.from("profiles").update({ push_replies: false }).eq("id", off.id).throwOnError();
+    const next = await member("next");
+    await reply(next);
+    expect((await claim(3)).map((r) => r.token)).toEqual(next.tokens);
+    expect(await claim(3)).toEqual([]);
+  });
+
   it("each item to one sender, however many run at once", async () => {
     const athletes = await Promise.all(Array.from({ length: 8 }, (_, i) => member(`many${i}`)));
     const session = await newSession(20);

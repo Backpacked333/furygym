@@ -47,7 +47,11 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             // Notifications may have been switched on in iPhone Settings meanwhile.
-            if phase == .active, model.phase == .signedIn { Task { await Push.registerIfAllowed() } }
+            guard phase == .active, model.phase == .signedIn else { return }
+            Task {
+                await Push.registerIfAllowed()
+                await model.syncBookings()
+            }
         }
         .sheet(item: $model.browserPage) { page in
             SafariView(url: page.url).ignoresSafeArea()

@@ -9,6 +9,8 @@ final class PushTests: XCTestCase {
     private func model() -> AppModel {
         PushProtocol.requests = []
         PushProtocol.loginExpired = false
+        PushProtocol.booked = false
+        PushProtocol.classQueries = []
         let session = URLSessionConfiguration.ephemeral
         session.protocolClasses = [PushProtocol.self]
         let url = URL(string: "https://push-tests.invalid")!
@@ -128,6 +130,24 @@ final class PushTests: XCTestCase {
         XCTAssertEqual(Push.presentation(for: ["kind": "reply", "id": PushProtocol.logID.uuidString]), [.banner, .list, .sound])
     }
 
+    /// Given a place while the app was in the background, then opened from its icon rather than the alert.
+    func testComingBackShowsAPlaceGivenMeanwhile() async throws {
+        try await signedIn { model in
+            await model.refreshAccount()
+            await model.syncBookings()
+            let before = model.revision
+            await model.syncBookings()
+            XCTAssertEqual(model.revision, before, "nothing changed, so nothing reloads")
+
+            PushProtocol.booked = true
+            await model.syncBookings()
+            XCTAssertEqual(model.revision, before + 1)
+            let asked = try XCTUnwrap(PushProtocol.classQueries.last)
+            let until = try XCTUnwrap(asked.components(separatedBy: "starts_at=lt.").last?.prefix(10)).description
+            XCTAssertGreaterThan(try XCTUnwrap(DayDate(until)), DayDate.today(in: .gmt).adding(days: 13), "as far ahead as booking opens")
+        }
+    }
+
     func testSwitchesRender() async throws {
         try await signedIn { model in
             try await picture("9-notification-switches", ScrollView { NotificationSettings().padding(16) }.background(FC.bg).environment(model))
@@ -140,6 +160,9 @@ private final class PushProtocol: URLProtocol {
     static let classID = UUID(uuidString: "00000000-0000-4000-a000-0000000000c1")!
     static let logID = UUID(uuidString: "00000000-0000-4000-a000-0000000000d1")!
     static var loginExpired = false
+    /// Whether the athlete has the place in the timetable.
+    static var booked = false
+    static var classQueries: [String] = []
     private static let lock = NSLock()
     private static var _requests: [(path: String, body: Data)] = []
     static var requests: [(path: String, body: Data)] {
@@ -169,6 +192,15 @@ private final class PushProtocol: URLProtocol {
         case "/rest/v1/class_session_overview" where query.lowercased().contains(Self.classID.uuidString.lowercased()):
             body = """
             [{"id":"\(Self.classID)","title":"CrossFit","starts_at":"2030-01-01T12:00:00+00:00","ends_at":"2030-01-01T13:00:00+00:00","capacity":10,"status":"scheduled","booked_count":10,"waitlist_count":0,"my_booking_status":"booked","my_class_cancelled":false}]
+            """
+        case "/rest/v1/class_session_overview":
+            Self.lock.withLock { Self.classQueries.append(query) }
+            body = """
+            [{"id":"\(Self.classID)","title":"CrossFit","starts_at":"2030-01-01T12:00:00+00:00","ends_at":"2030-01-01T13:00:00+00:00","capacity":10,"status":"scheduled","booked_count":10,"waitlist_count":1,"my_booking_status":"\(Self.booked ? "booked" : "waitlisted")","my_class_cancelled":false}]
+            """
+        case "/rest/v1/gyms":
+            body = """
+            [{"id":"00000000-0000-4000-a000-0000000000f1","name":"Fury Co.","timezone":"America/Chicago","booking_window_days":14,"cancel_cutoff_minutes":60,"ios_program_purchase_link":true,"milestone_visits":20,"milestone_reward":null}]
             """
         case "/rest/v1/workout_logs" where query.lowercased().contains(Self.logID.uuidString.lowercased()):
             body = """

@@ -33,7 +33,7 @@ export async function POST(request: Request) {
       console.error("could not read the push queue", error.message);
       return NextResponse.json({ error: "queue_unavailable", sent, failed }, { status: 500 });
     }
-    // Rows that are no longer true are dropped by the claim, so an empty batch is the only end.
+    // The claim looks past rows that are no longer true, so an empty batch means nothing is waiting.
     if (!rows.length) break;
     const pushes = rows.map((row) => ({ id: row.id, token: row.token, sandbox: row.sandbox, expiresAt: row.expires_at, collapseId: row.subject_id, payload: pushPayload(row) }));
     await sendPushes(pushes, async (push, result) => {
