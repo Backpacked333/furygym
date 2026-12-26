@@ -1,5 +1,6 @@
 import FuryCore
 import SwiftUI
+import UserNotifications
 
 /// Screens reachable from the profile and from prompts elsewhere in the app.
 enum AccountRoute: Hashable {
@@ -497,6 +498,8 @@ struct SettingsView: View {
                     .buttonStyle(.fcFilled)
                     .disabled(saving || fullName.trimmingCharacters(in: .whitespaces).count < 2)
 
+                NotificationSettings().padding(.top, 10)
+
                 ListGroup {
                     Link(destination: model.backend.webBaseURL.appending(path: "support")) { ListRow(title: "Help & support") }.buttonStyle(.plain)
                     Link(destination: model.backend.webBaseURL.appending(path: "privacy")) { ListRow(title: "Privacy policy") }.buttonStyle(.plain)
@@ -567,6 +570,90 @@ struct SettingsView: View {
         do {
             try await model.backend.deleteAccount()
         } catch {
+            self.error = Backend.message(for: error)
+        }
+    }
+}
+
+/// What the gym may notify this athlete about. Each switch saves by itself.
+struct NotificationSettings: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
+    @State private var preferences: PushPreferences?
+    @State private var permission: UNAuthorizationStatus?
+    @State private var error: String?
+    @State private var saving: Task<Void, Never>?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ListHeader(text: "Notifications")
+            if permission == .denied || permission == .notDetermined { blocked }
+            if preferences != nil {
+                ListGroup {
+                    toggle("A waitlist place opens", \.pushWaitlist, column: "push_waitlist")
+                    toggle("The gym cancels my class", \.pushCancelled, column: "push_cancelled")
+                    toggle("My coach replies", \.pushReplies, column: "push_replies", isLast: true)
+                }
+            }
+            ErrorText(message: error)
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            permission = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        }
+        .task { await load() }
+    }
+
+    private var blocked: some View {
+        FCard {
+            Text("Notifications are off on this iPhone").font(.headline)
+            Text("You won’t get any of these, or class reminders, until you allow them.").font(.footnote).foregroundStyle(FC.label2)
+            Button(permission == .denied ? "Open iPhone Settings" : "Allow notifications") {
+                if permission == .denied, let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                    openURL(url)
+                } else {
+                    Task { permission = await Push.askPermission() ? .authorized : .denied }
+                }
+            }
+            .buttonStyle(.fc(.filled, size: .medium, fullWidth: false))
+        }
+    }
+
+    private func toggle(_ title: String, _ key: WritableKeyPath<PushPreferences, Bool>, column: String, isLast: Bool = false) -> some View {
+        Toggle(title, isOn: Binding(get: { preferences?[keyPath: key] ?? true }, set: { on in
+            preferences?[keyPath: key] = on
+            // One after the other, so the last flick of a switch is what gets stored.
+            let previous = saving
+            saving = Task {
+                await previous?.value
+                await save(key, on, column: column)
+            }
+        }))
+        .tint(FC.redFill)
+        .padding(.horizontal, 16)
+        .frame(minHeight: 52)
+        .overlay(alignment: .bottom) { if !isLast { FC.separator.frame(height: 0.5).padding(.leading, 16) } }
+    }
+
+    private func load() async {
+        guard let userID = model.backend.currentUserID else { return }
+        do {
+            preferences = try await model.backend.pushPreferences(userID: userID)
+        } catch is CancellationError {
+        } catch {
+            self.error = Backend.message(for: error)
+        }
+    }
+
+    private func save(_ key: WritableKeyPath<PushPreferences, Bool>, _ on: Bool, column: String) async {
+        guard let userID = model.backend.currentUserID else { return }
+        do {
+            try await model.backend.setPushPreference(column, on, userID: userID)
+            error = nil
+        } catch {
+            // Show what is really stored, unless it has been switched again since.
+            if preferences?[keyPath: key] == on { preferences?[keyPath: key] = !on }
             self.error = Backend.message(for: error)
         }
     }

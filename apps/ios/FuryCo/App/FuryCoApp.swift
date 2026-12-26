@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct FuryCoApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var model: AppModel? = AppConfig.load().map { AppModel(config: $0) }
 
     var body: some Scene {
@@ -10,7 +11,10 @@ struct FuryCoApp: App {
                 if let model {
                     RootView()
                         .environment(model)
-                        .task { await model.observeSession() }
+                        .task {
+                            delegate.attach(model)
+                            await model.observeSession()
+                        }
                         .onOpenURL { model.handle(url: $0) }
                 } else {
                     NotConfiguredView()
@@ -24,6 +28,7 @@ struct FuryCoApp: App {
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         @Bindable var model = model
@@ -39,6 +44,10 @@ struct RootView: View {
             case .signedIn:
                 MainTabs()
             }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // Notifications may have been switched on in iPhone Settings meanwhile.
+            if phase == .active, model.phase == .signedIn { Task { await Push.registerIfAllowed() } }
         }
         .sheet(item: $model.browserPage) { page in
             SafariView(url: page.url).ignoresSafeArea()
@@ -56,11 +65,12 @@ struct MainTabs: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        @Bindable var model = model
         ZStack {
             root(.today) { TodayView() }
-            root(.classes) { ClassesView() }
+            root(.classes, path: $model.classesPath) { ClassesView() }
             root(.train) { TrainingView() }
-            root(.progress) { ProgressScreen() }
+            root(.progress, path: $model.progressPath) { ProgressScreen() }
             root(.checkIn) { CheckInView() }
 
             // Flows sit above the tabs rather than in a modal, so the payment browser (presented from
@@ -81,12 +91,15 @@ struct MainTabs: View {
         .background(FC.bg.ignoresSafeArea())
     }
 
-    private func root<Content: View>(_ tab: AppModel.Tab, @ViewBuilder _ content: () -> Content) -> some View {
+    /// Tabs that a notification can open a screen in have their path in the model.
+    private func root<Content: View>(_ tab: AppModel.Tab, path: Binding<NavigationPath>? = nil, @ViewBuilder _ content: () -> Content) -> some View {
         let active = model.tab == tab
-        return NavigationStack { content() }
-            .opacity(active ? 1 : 0)
-            .allowsHitTesting(active)
-            .accessibilityHidden(!active)
+        return Group {
+            if let path { NavigationStack(path: path) { content() } } else { NavigationStack { content() } }
+        }
+        .opacity(active ? 1 : 0)
+        .allowsHitTesting(active)
+        .accessibilityHidden(!active)
     }
 }
 

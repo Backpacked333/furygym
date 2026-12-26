@@ -85,6 +85,7 @@ struct WorkoutDetailView: View {
             ToolbarItem(placement: .topBarLeading) { GlassIconButton(systemName: "chevron.left", label: "Back") { dismiss() } }
         }
         .toolbarBackground(.hidden, for: .navigationBar)
+        .onChange(of: isLogging) { _, now in model.isLogging = now }
         .fullScreenCover(isPresented: Binding(get: { logging != nil }, set: { if !$0 { logging = nil } })) {
             if let detail = logging {
                 LogWorkoutView(workout: detail.workout, existing: detail.log, last: detail.last, route: route, tier: chosenTier(detail), onSaved: { saved() })
@@ -94,6 +95,8 @@ struct WorkoutDetailView: View {
             if let live { LiveWorkoutFlow(controller: live, route: route, last: live.last, onSaved: { saved() }) }
         }
     }
+
+    private var isLogging: Bool { logging != nil || live != nil }
 
     private func saved() {
         reload += 1

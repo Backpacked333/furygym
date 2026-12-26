@@ -38,7 +38,8 @@ struct ClassesView: View {
             .screenBackground()
             .withTabBar()
         }
-        .navigationDestination(for: ClassSession.self) { ClassDetailView(session: $0) }
+        // A notification can open a newer copy of the class already on screen; the id makes it start again.
+        .navigationDestination(for: ClassSession.self) { ClassDetailView(session: $0).id($0) }
         .navigationDestination(for: AccountRoute.self) { $0.destination }
         .navigationDestination(for: WorkoutRoute.self) { WorkoutDetailView(route: $0) }
         .toolbar(.hidden, for: .navigationBar)
@@ -346,6 +347,9 @@ struct ClassDetailView: View {
             if status == .booked {
                 await Reminders.schedule(for: live, timeZone: model.timeZone)
                 if addToCalendar { await CalendarExport.add(live) }
+            } else {
+                // So the gym can say when a place opens.
+                await Push.askPermission()
             }
             await model.refreshAccount()
             model.didChange()

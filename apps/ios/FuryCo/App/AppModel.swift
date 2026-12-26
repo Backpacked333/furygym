@@ -3,6 +3,7 @@ import FuryCore
 import Observation
 import StoreKit
 import Supabase
+import SwiftUI
 
 /// Session and account state shared by every screen.
 @MainActor
@@ -27,6 +28,13 @@ final class AppModel {
     /// Which root screen is showing.
     var tab: Tab = .today
     var flow: Flow?
+    /// What is open in the two tabs a notification can lead to.
+    var classesPath = NavigationPath()
+    var progressPath = NavigationPath()
+    /// Tapped before the account had loaded, or during a workout.
+    private var waitingNotice: PushNotice?
+    /// This phone's address with Apple, while it belongs to the signed-in athlete.
+    private(set) var phoneToken: String?
     /// Set on the welcome screen so the right flow opens once the account exists.
     var intentAfterSignIn: Flow?
 
@@ -45,7 +53,9 @@ final class AppModel {
     /// Bumped whenever something changed that other tabs should reload for (a booking, a log, a purchase).
     private(set) var revision = 0
     /// A web page shown in the in-app browser: Stripe Checkout or the billing portal.
-    var browserPage: BrowserPage?
+    var browserPage: BrowserPage? { didSet { openWaitingNotice() } }
+    /// A workout is being done or logged. It covers the screen, and leaving it is the athlete's choice.
+    var isLogging = false { didSet { openWaitingNotice() } }
     /// Shown once after returning from a successful checkout.
     var purchaseNotice: String?
 
@@ -87,8 +97,12 @@ final class AppModel {
                             intentAfterSignIn = nil
                             if intent == .programs || !entitlements.hasFacilityAccess { flow = intent }
                         }
+                        openWaitingNotice()
+                        await Push.registerIfAllowed()
                     }
                 } else if event == .initialSession {
+                    // An expired session is normally renewed a moment later, so the tap waits for that.
+                    if session == nil { waitingNotice = nil }
                     phase = .signedOut
                 }
             case .signedOut, .userDeleted:
@@ -195,12 +209,81 @@ final class AppModel {
         revision += 1
     }
 
+    // MARK: Notifications from the gym
+
+    /// Tells the server where to reach this athlete. The phone moves with whoever signed in last.
+    func registerPhone(_ token: String) async {
+        guard backend.currentUserID != nil else { return Push.stop() }
+        phoneToken = token
+        // Until this succeeds the phone may still be listed under whoever used it before. It is also
+        // tried again whenever the app is opened, so a failure needs no message.
+        for delay in [0.0, 10, 60] {
+            if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
+            guard phoneToken == token else { return }
+            if (try? await backend.registerPhone(token: token, sandbox: Push.sandbox)) != nil { return }
+        }
+    }
+
+    /// Opens what a tapped notification is about.
+    func open(_ notice: PushNotice) {
+        waitingNotice = notice
+        openWaitingNotice()
+    }
+
+    private func openWaitingNotice() {
+        guard let notice = waitingNotice, phase == .signedIn, !isLogging, browserPage == nil else { return }
+        waitingNotice = nil
+        Task { await show(notice) }
+    }
+
+    func show(_ notice: PushNotice) async {
+        let userID = backend.currentUserID
+        flow = nil
+        switch notice.kind {
+        case .waitlist, .cancelled:
+            // Emptied first: a class left open must not pass for the one in the notification.
+            tab = .classes
+            classesPath = NavigationPath()
+            let session = try? await backend.classSession(id: notice.id)
+            guard backend.currentUserID == userID else { return }
+            if let session { classesPath = NavigationPath([session]) }
+        case .reply:
+            tab = .progress
+            progressPath = NavigationPath()
+            let log = try? await backend.log(id: notice.id)
+            guard backend.currentUserID == userID else { return }
+            if let log { progressPath = NavigationPath([log]) }
+        }
+        await refreshAfterNotice()
+    }
+
+    /// Being given a place can use a class credit, and every tab shows bookings or replies.
+    func refreshAfterNotice() async {
+        await refreshAccount()
+        didChange()
+    }
+
     func signOut() async {
+        // Pushes stop on the phone itself in clear(), so a slow connection must not hold this up.
+        if let token = phoneToken {
+            // Not simply cancelled after three seconds, because renewing a login ignores that.
+            let (finished, finish) = AsyncStream.makeStream(of: Void.self)
+            Task { try? await backend.removePhone(token: token); finish.finish() }
+            Task { try? await Task.sleep(for: .seconds(3)); finish.finish() }
+            for await _ in finished {}
+        }
         await backend.signOut()
     }
 
     private func clear() {
         WorkoutAlerts.endAll()
+        // The next athlete to use this phone must not see this one's notifications.
+        Push.stop()
+        phoneToken = nil
+        waitingNotice = nil
+        isLogging = false
+        classesPath = NavigationPath()
+        progressPath = NavigationPath()
         profile = nil
         tab = .today
         flow = nil

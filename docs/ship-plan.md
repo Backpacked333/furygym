@@ -32,19 +32,21 @@ Included (already built):
 - Gym TV display.
 - Athlete iOS app: calendar, workout logging, history, personal records, class booking, membership self-service, account deletion.
 - Live workout mode in the app: guided sets, rest and workout timers, suggested weights, lock screen countdown.
+- Optional push notifications to the iPhone app: a waitlist place opened, a class was cancelled, a coach replied. Off until the Apple key is set. **Price not agreed yet**: it was not part of the original offer. Apple charges nothing per notification.
 - Optional AI help for coaches: import a workout from text or a photo, and draft replies to athletes. Hidden until an Anthropic account is connected. **Price not agreed yet**: it was not part of the original offer, and Anthropic bills for each request.
 - Online programs sold on the website and followed in the app.
 - Revenue, membership and attendance reports with CSV export; a change log of staff actions.
 
 Not included, and not planned at the current price: gym licensing and multi-gym management, a
 central content hub, merchandise, competitions, AI coaching for athletes, an Android app, Wodify
-synchronisation, push/SMS/email notifications sent by the app, NFC check-in, and
+synchronisation, SMS or email notifications sent by the app, NFC check-in, and
 separately controlled screens per room. See `docs/mvp-scope.md` for the line-by-line map.
 
 Things the client should know before signing off:
 
 - All TVs show the same content.
 - On a locked phone the workout clock counts down the whole block. It cannot show which EMOM or interval round it is until the phone is opened. A notification marks the end if the athlete allows notifications.
+- Push notifications normally arrive within about a minute, but no one can guarantee that a phone shows one. For a class cancelled at short notice, staff should still email or call.
 - Suggested weights need two things: a % set by the coach, and a lift the athlete has already logged. Otherwise the app says so and the athlete chooses.
 - Attendance and bookings are this app's own. Nothing is read from or written to Wodify.
 - The exercise library and class schedule start empty. One button on the Exercises page adds a starter library of 54 common movements; staff enter the schedule (section 5, step 5). The owner's dashboard shows a setup checklist until the required steps are done.
@@ -73,6 +75,7 @@ Things the client should know before signing off:
 | 4 | An email sending service (SMTP) on that domain | Any transactional provider. Without it, confirmation and reset emails will not reliably arrive. |
 | 5 | Only for AI: an Anthropic account with its own API key and a monthly spending limit | The gym is limited to 50 requests a day. A rough, unmeasured guess is 5 to 10 US cents for an import and less for a reply. |
 | 6 | Email address of the first owner | That account is promoted to owner by hand once (section 5, step 4). The owner then assigns admins and coaches in the console. |
+| 7 | Only for push notifications: a push key from the Apple Developer account | Created by the account holder or an admin. It goes straight into Vercel, never into chat or the repository. |
 
 ### Decisions
 
@@ -87,7 +90,8 @@ Things the client should know before signing off:
 | 7 | Whether the app shows a link to buy programs on the website | On, US App Store only. Apple may object; it can be switched off in settings without a new build. |
 | 8 | Wodify: keep it for billing and bookings during a pilot, or move everything | Not decided. Running both for the same job means staff keep two systems in step by hand. |
 | 9 | Whether to use AI for coaches, and whether draft replies may send athletes' results and notes to Anthropic | Both off. Importing sends no athlete data. Replies do, so they have their own switch and need a line in the privacy policy. |
-| 10 | Privacy policy, terms, and a support email or page | Required by Apple before the app can be offered outside the internal test group. The pages are built; the owner pastes the text into Plans & settings. |
+| 10 | Whether to switch on push notifications | Off. They need a line in the privacy policy saying the app stores a device identifier to send them. |
+| 11 | Privacy policy, terms, and a support email or page | Required by Apple before the app can be offered outside the internal test group. The pages are built; the owner pastes the text into Plans & settings. |
 
 ### Content and equipment
 
@@ -107,10 +111,11 @@ Each step lists what proves it worked. Nothing here has been done.
 | 1 | Merge PR #4, then PR #5, into `main` | Your go-ahead | CI green on `main` |
 | 2 | Create the production Supabase project; push the migrations. Never run `supabase/seed.sql`: it creates demo accounts with a published password. | Your go-ahead | Tables exist; one gym row; no users |
 | 3 | Auth settings: email confirmation on, site URL and `/auth/callback` redirect set to the real domain, SMTP connected, the two email templates from `supabase/templates` installed | Domain, SMTP | A real inbox receives the confirmation and reset emails and the links work |
-| 4 | Create the Vercel project (root directory `apps/web`, Node 22), set the four Supabase/site variables, attach the domain | Step 2, domain | `/api/health` answers `{"status":"ok","database":"ok","payments":"off"}` |
+| 4 | Create the Vercel project (root directory `apps/web`, Node 22), set the four Supabase/site variables, attach the domain | Step 2, domain | `/api/health` answers `{"status":"ok","database":"ok","payments":"off","push":"off"}` |
 | 5 | Owner signs up on the site and is promoted to owner with one SQL statement. Owner then sets gym name and timezone, publishes the waiver, creates plans, adds coaches, the timetable and the exercise library. | Steps 3 and 4, client decisions | Owner sees the console; a second test account sees only the athlete page |
 | 6 | Stripe test mode: add the test keys and the webhook endpoint, then buy a membership, a class pack and a program, fail a renewal, refund one | Stripe account | Each shows correctly on the member's page and in Reports; no unprocessed rows in `stripe_events` |
 | 7 | iOS: fill in the production settings, run on a real iPhone, upload to TestFlight | Apple account, steps 3 to 5 | Staff install from TestFlight and complete the athlete checks in section 6 |
+| 7a | Push notifications, if wanted: Apple key into Vercel, two secrets into Supabase Vault (`docs/launch-checklist.md`) | Steps 4 and 7 | Health shows `"push":"on"`; a real iPhone receives all three kinds |
 | 8 | Gym hardware: set up each TV and the check-in device on the gym network | Step 5 | The acceptance list in `docs/tv-display.md`, including unplugging the network and a power cycle |
 | 9 | Monitoring and backups: uptime monitor on `/api/health`, Supabase daily backups confirmed, one test restore | Step 4 | An alert arrives when the check is made to fail; the restore is readable |
 | 10 | Pilot with staff and a small group of members | Steps 1 to 9 | Section 6 passes on production |
@@ -127,11 +132,14 @@ Variables to set, with where they come from:
 | `NEXT_PUBLIC_SITE_URL` | Vercel | The production domain, with https |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Vercel, server only | Stripe. Leave unset until step 6; the app shows payments as off. |
 | `STRIPE_AUTOMATIC_TAX` | Vercel | `true` only if Stripe Tax is set up |
+| `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_BUNDLE_ID`, `APNS_PRIVATE_KEY` | Vercel, server only | Apple Developer. Leave unset until push is wanted. |
+| `PUSH_SECRET` | Vercel, server only, and Supabase Vault as `push_secret` | Any long random text; both must match |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `WEB_BASE_URL`, `DEVELOPMENT_TEAM`, `APP_BUNDLE_ID` | iOS build settings | Same Supabase project, the production domain, the Apple team |
 | `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` | Build machine only | App Store Connect API key |
 
-There are no scheduled jobs to set up. Membership expiry, freezes ending and booking windows are
-worked out from the date whenever they are read, so nothing has to run overnight.
+Membership expiry, freezes ending and booking windows are worked out from the date whenever they are
+read, so nothing has to run overnight. Push notifications use two small database jobs that the
+migration creates by itself; they do nothing until the secrets are set.
 
 ## 6. Acceptance tests on production
 
@@ -160,6 +168,12 @@ Classes
 - Cancel a class-pack booking after the free-cancellation cutoff: the credit stays used. Before the cutoff: the credit is returned.
 - Staff cancel a class: everyone is released and credits come back.
 - Check in by scanner, by typing the code and, where the browser supports it, by camera; a second scan says the athlete is already checked in.
+
+Notifications, on a real iPhone
+- With the phone locked: a waitlist place opens, the gym cancels a class, a coach replies. Each arrives within about two minutes and a tap opens that class or workout.
+- Tap one with the app fully closed, and one with the app open.
+- Turn one switch off in Settings; that kind stops and the others still arrive.
+- Sign out, then cause one: nothing arrives. Sign in as a second athlete on the same phone: only theirs arrive.
 
 Training
 - Publish a workout: it appears on the TV within 30 seconds and in the app. A scheduled workout does not appear early.
