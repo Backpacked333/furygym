@@ -87,7 +87,12 @@ export function titleCase(value: string): string {
 
 export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-export type LogEntry = { load: number | null; load_unit: string; reps: number | null; sets: number | null; time_seconds: number | null; distance_m: number | null; rpe: number | null };
+export type LogEntry = { load: number | null; load_unit: string; reps: number | null; sets: number | null; time_seconds: number | null; distance_m: number | null; rpe: number | null; pace_seconds?: number | null; pace_unit?: string | null; splits?: unknown };
+
+const clock = (time: number) => {
+  const seconds = Math.round(time);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+};
 
 /** One logged set or result in a line: "225 lb · 5 reps · RPE 8". */
 export function describeEntry(e: LogEntry): string {
@@ -95,11 +100,29 @@ export function describeEntry(e: LogEntry): string {
   if (e.load != null) parts.push(`${e.load} ${e.load_unit}`);
   if (e.sets != null) parts.push(`${e.sets} sets`);
   if (e.reps != null) parts.push(`${e.reps} reps`);
-  if (e.time_seconds != null) {
-    const seconds = Math.round(e.time_seconds);
-    parts.push(`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`);
-  }
+  if (e.time_seconds != null) parts.push(clock(e.time_seconds));
   if (e.distance_m != null) parts.push(`${e.distance_m} m`);
+  if (e.pace_seconds != null) parts.push(`${clock(e.pace_seconds)}${e.pace_unit ? ` / ${e.pace_unit}` : ""}`);
+  const splits = Array.isArray(e.splits) ? e.splits.filter((s): s is number => typeof s === "number") : [];
+  if (splits.length) parts.push(`splits ${splits.map(clock).join(", ")}`);
   if (e.rpe != null) parts.push(`RPE ${e.rpe}`);
   return parts.join(" · ");
+}
+
+/** A session's results by exercise, with sets that were the same counted instead of repeated. */
+export function groupEntries<T extends LogEntry & { set_index: number; is_pr: boolean; workout_items: { title: string } | null }>(entries: T[]) {
+  const groups: { title: string; lines: { text: string; sets: number; pr: boolean }[] }[] = [];
+  for (const entry of entries.slice().sort((a, b) => a.set_index - b.set_index)) {
+    const title = entry.workout_items?.title ?? "";
+    let group = groups.find((g) => g.title === title);
+    if (!group) groups.push((group = { title, lines: [] }));
+    const text = describeEntry(entry);
+    const last = group.lines.at(-1);
+    // An entry that already says how many sets it covers is not one set.
+    if (last?.text === text && entry.sets == null) {
+      last.sets += 1;
+      last.pr ||= entry.is_pr;
+    } else group.lines.push({ text, sets: 1, pr: entry.is_pr });
+  }
+  return groups;
 }

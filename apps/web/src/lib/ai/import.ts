@@ -1,8 +1,8 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import { METRICS, TIMER_FIELDS, TIMER_KINDS, TIMER_LABELS, workoutItemSchema, type Metric, type WorkoutItemInput } from "@/lib/workouts";
+import { METRICS, TIMER_FIELDS, TIMER_KINDS, TIMER_LABELS, workoutItemSchema, type WorkoutItemInput } from "@/lib/workouts";
 
-export type LibraryExercise = { id: string; name: string; default_metrics: Metric[]; video_url: string | null };
+export type LibraryExercise = { id: string; name: string; video_url: string | null };
 
 /** What the coach gets back: blocks to add to the editor, and anything they should know about them. */
 export type ImportedWorkout = { title: string; overview: string; items: WorkoutItemInput[]; notes: string[] };
@@ -80,15 +80,23 @@ export function importContent(input: { text: string; photo: string | null; libra
 
 /** "Back Squats" and "back-squat" are the same movement; "Front Squat" is not. */
 const nameKey = (name: string) =>
-  name.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).map((w) => (w.length > 3 && !w.endsWith("ss") ? w.replace(/s$/, "") : w)).join(" ");
+  name.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).map((w) => (w.length > 2 && !w.endsWith("ss") ? w.replace(/s$/, "") : w)).join(" ");
 
 /**
  * Turns the AI's answer into blocks the editor can save. Anything the editor would refuse is left
  * out and mentioned, so one bad number never costs the coach the whole workout.
  */
 export function toBlocks(answer: ImportAnswer, library: LibraryExercise[]): ImportedWorkout {
-  const byName = new Map(library.map((e) => [nameKey(e.name), e]));
   const notes: string[] = [];
+  const several = new Set<string>();
+  /** The exact name first. A looser match counts only when a single exercise fits it. */
+  const find = (movement: string) => {
+    const exact = library.find((e) => e.name === movement) ?? library.find((e) => e.name.toLowerCase() === movement.toLowerCase());
+    if (exact) return exact;
+    const close = library.filter((e) => nameKey(e.name) === nameKey(movement));
+    if (close.length > 1) several.add(movement);
+    return close.length === 1 ? close[0] : undefined;
+  };
   const unknown = new Set<string>();
   const items: WorkoutItemInput[] = [];
 
@@ -96,8 +104,8 @@ export function toBlocks(answer: ImportAnswer, library: LibraryExercise[]): Impo
     const movement = block.movement.trim();
     const title = block.title.trim() || movement || block.section.trim();
     if (!title && !block.prescription.trim()) continue;
-    const exercise = movement ? byName.get(nameKey(movement)) : undefined;
-    if (movement && !exercise) unknown.add(movement);
+    const exercise = movement ? find(movement) : undefined;
+    if (movement && !exercise && !several.has(movement)) unknown.add(movement);
 
     let item: WorkoutItemInput = {
       title: title || "Untitled block",
@@ -107,7 +115,8 @@ export function toBlocks(answer: ImportAnswer, library: LibraryExercise[]): Impo
       scaling: block.scaling.trim() || null,
       notes: block.notes.trim() || null,
       video_url: exercise?.video_url ?? null,
-      metrics: block.log.length ? [...new Set(block.log)] : (exercise?.default_metrics ?? []),
+      // Empty is an answer too: a warm-up squat is not something to log.
+      metrics: [...new Set(block.log)],
     };
     /** Keeps the numbers only if the editor would accept them. */
     const add = (what: string, patch: Partial<WorkoutItemInput>) => {
@@ -138,6 +147,7 @@ export function toBlocks(answer: ImportAnswer, library: LibraryExercise[]): Impo
 
   if (answer.blocks.length > MAX_BLOCKS) notes.push(`Only the first ${MAX_BLOCKS} blocks were added.`);
   if (unknown.size) notes.push(`Not in your exercise library, so added as custom blocks: ${[...unknown].join(", ")}.`);
+  if (several.size) notes.push(`More than one exercise in your library could be: ${[...several].join(", ")}. Choose the right one in the block.`);
   notes.push(...answer.unclear.map((n) => n.trim()).filter(Boolean).slice(0, 10));
   return { title: answer.title.trim(), overview: answer.overview.trim(), items, notes };
 }

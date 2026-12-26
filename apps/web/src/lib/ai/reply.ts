@@ -39,7 +39,7 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * or a phone number. It cannot recognise other personal details, which the settings page says.
  */
 export function removePersonalDetails(text: string, person: ReplyFacts["person"]): string {
-  let out = text.replace(/[^\s@<>()]+@[^\s@<>()]+\.[^\s@<>().,;:!?]+/g, "[removed]");
+  let out = text.replace(/[^\s@<>()]{1,64}@[^\s@<>()]{1,255}\.[^\s@<>().,;:!?]{1,63}/g, "[removed]");
   // The number on file, however it is spaced: in full, without its country code, without its area code.
   const own = (person.phone ?? "").replace(/\D/g, "");
   for (const digits of new Set([own, own.slice(-10), own.slice(-7)])) {
@@ -50,34 +50,53 @@ export function removePersonalDetails(text: string, person: ReplyFacts["person"]
     // 555-123-4567, (555) 123 4567, 555.123.4567, 5551234567. Not "135 185 225", which is a warm-up.
     .replace(/(?<!\d)(?:1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}(?!\d)/g, "[removed]")
     .replace(/(?<!\d)\d{3}-\d{4}(?!\d)/g, "[removed]");
-  // Whole words only, longest first, so "Al" does not eat "Always".
-  const names = (person.full_name ?? "").split(/[\s,]+/).filter((n) => n.length > 1).sort((a, b) => b.length - a.length);
-  for (const name of names) out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escape(name).replace(/['’]/g, "['’]")}(?![\\p{L}\\p{N}])`, "giu"), "[removed]");
+  // Each part of the name, "Mary" and "Jane" of "Mary-Jane" too. Whole words, so "Al" does not eat
+  // "Always", except in scripts written without spaces. An initial only as a capital: "A", not "a".
+  const names = (person.full_name ?? "").split(/[\s,.\-‐‑–]+/).filter((n) => /[\p{L}\p{N}]/u.test(n)).sort((a, b) => b.length - a.length);
+  for (const name of names) {
+    const written = escape(name).replace(/['’]/g, "['’]");
+    const spaceless = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u.test(name);
+    out = out.replace(new RegExp(spaceless ? written : `(?<![\\p{L}\\p{N}])${written}(?![\\p{L}\\p{N}])`, name.length > 1 ? "giu" : "gu"), "[removed]");
+  }
   return out;
 }
 
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 
-/** Athletes can write as much as they like; only this much is sent. */
-const clip = (text: string, most: number) => (text.length > most ? `${text.slice(0, most)}…` : text);
+/** Athletes can write as much as they like; only this much is sent. Details come out before the cut, which could split one. */
+const clip = (text: string, most: number, person: ReplyFacts["person"]) => {
+  const safe = removePersonalDetails(text, person);
+  return safe.length > most ? `${safe.slice(0, most)}…` : safe;
+};
 
-function session(s: SessionFacts): string {
+type Lift = { exercise_id: string | null; reps: number | null; load_kg: number | null };
+/** The best load for each exercise and rep count, as public.personal_records picks it, from lifts sorted heaviest first. */
+export const bestLifts = <T extends Lift>(heaviestFirst: T[]): T[] => {
+  const best = new Map<string, T>();
+  for (const lift of heaviestFirst) {
+    const key = `${lift.exercise_id} ${lift.reps}`;
+    if (!best.has(key)) best.set(key, lift);
+  }
+  return [...best.values()];
+};
+
+function session(s: SessionFacts, person: ReplyFacts["person"]): string {
   const summary = [
     s.workout,
     s.tier === "rx" ? "as prescribed" : s.tier ? "scaled" : null,
     s.duration_seconds ? `${Math.max(1, Math.round(s.duration_seconds / 60))} min` : null,
     s.rpe != null ? `felt like ${s.rpe} out of 10` : null,
   ].filter(Boolean).join(", ");
-  const results = s.entries.map((e) => `- ${[e.title ?? "Block", describeEntry(e), e.is_pr ? "personal record" : null, e.comments ? `“${clip(e.comments, 500)}”` : null].filter(Boolean).join(": ")}`);
-  return [summary, ...results, s.notes ? `Athlete’s note: “${clip(s.notes, 4_000)}”` : null].filter(Boolean).join("\n");
+  const results = s.entries.map((e) => `- ${[e.title ?? "Block", describeEntry(e), e.is_pr ? "personal record" : null, e.comments ? `“${clip(e.comments, 500, person)}”` : null].filter(Boolean).join(": ")}`);
+  return [summary, ...results, s.notes ? `Athlete’s note: “${clip(s.notes, 4_000, person)}”` : null].filter(Boolean).join("\n");
 }
 
 /** Everything the AI is told about the athlete, as one piece of text. Dates are sent as "N days before". */
 export function replyContent(facts: ReplyFacts): Anthropic.Beta.BetaContentBlockParam[] {
   const parts = [
     `<prescribed>\n${facts.prescribed.map((p) => `- ${[p.title, p.prescription, p.scaling ? `scaling: ${p.scaling}` : null].filter(Boolean).join(": ")}`).join("\n") || "Nothing written."}\n</prescribed>`,
-    `<this_session>\n${session(facts.log)}\n</this_session>`,
-    ...facts.earlier.map((e) => `<earlier_session days_before="${daysBetween(e.performed_on, facts.log.performed_on)}">\n${session(e)}\n</earlier_session>`),
+    `<this_session>\n${session(facts.log, facts.person)}\n</this_session>`,
+    ...facts.earlier.map((e) => `<earlier_session days_before="${daysBetween(e.performed_on, facts.log.performed_on)}">\n${session(e, facts.person)}\n</earlier_session>`),
     facts.records.length
       ? `<personal_records>\n${facts.records.map((r) => `- ${r.exercise_name}${r.reps ? `, ${r.reps} reps` : ""}: ${r.load} ${r.load_unit}${r.performed_on === facts.log.performed_on ? " (set this session)" : ""}`).join("\n")}\n</personal_records>`
       : null,

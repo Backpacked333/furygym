@@ -1,15 +1,15 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AI_MESSAGES, aiReady, askAi } from "@/lib/ai/client";
 import { IMPORT_SYSTEM, importContent, importFormat, toBlocks, type ImportAnswer } from "@/lib/ai/import";
-import { REPLY_SYSTEM, removePersonalDetails, replyContent, replyFormat, type ReplyFacts } from "@/lib/ai/reply";
-import { describeEntry } from "@/lib/format";
-import { workoutSchema, type Metric } from "@/lib/workouts";
+import { REPLY_SYSTEM, bestLifts, removePersonalDetails, replyContent, replyFormat, type ReplyFacts } from "@/lib/ai/reply";
+import { describeEntry, groupEntries } from "@/lib/format";
+import { workoutSchema } from "@/lib/workouts";
 import { answer, block, failure, standIn } from "./anthropic-stand-in";
 
 const SQUAT = "11111111-1111-4111-8111-111111111111";
 const library = [
-  { id: SQUAT, name: "Back Squat", default_metrics: ["load", "reps"] as Metric[], video_url: "https://example.com/squat" },
-  { id: "22222222-2222-4222-8222-222222222222", name: "Bench Press", default_metrics: ["load"] as Metric[], video_url: null },
+  { id: SQUAT, name: "Back Squat", video_url: "https://example.com/squat" },
+  { id: "22222222-2222-4222-8222-222222222222", name: "Bench Press", video_url: null },
 ];
 const reply = (...blocks: Record<string, unknown>[]) => ({ title: "Monday", overview: "", blocks: blocks.map(block), unclear: [] }) as ImportAnswer;
 
@@ -20,9 +20,16 @@ describe("turning an answer into blocks", () => {
     expect(items).toEqual([expect.objectContaining({ title: "Back squats", section: "Strength", exercise_id: SQUAT, video_url: "https://example.com/squat", metrics: ["load", "reps"], target_sets: 5, target_reps: 5, target_percent_low: 75, target_percent_high: 80, rest_seconds: 120 })]);
   });
 
-  it("uses the library's logging fields when none were given", () => {
-    expect(toBlocks(reply({ title: "Squat", movement: "Back Squat" }), library).items[0].metrics).toEqual(["load", "reps"]);
-    expect(toBlocks(reply({ title: "Press", movement: "BENCH PRESS" }), library).items[0].metrics).toEqual(["load"]);
+  it("logs nothing for a warm-up, even of a lift that is normally logged", () => {
+    expect(toBlocks(reply({ title: "Back Squat", movement: "Back Squat", log: [] }), library).items[0].metrics).toEqual([]);
+  });
+
+  it("matches the exact name first, and does not choose between two that are close", () => {
+    const twins = [{ id: SQUAT, name: "Pull-Up", video_url: null }, { id: "33333333-3333-4333-8333-333333333333", name: "Pull Up", video_url: null }];
+    for (const twin of twins) expect(toBlocks(reply({ title: "x", movement: twin.name }), twins).items[0].exercise_id).toBe(twin.id);
+    const { items, notes } = toBlocks(reply({ title: "x", movement: "pull ups" }), twins);
+    expect(items[0].exercise_id).toBeNull();
+    expect(notes).toEqual([expect.stringContaining("More than one exercise in your library could be: pull ups")]);
   });
 
   it("names movements it does not know and leaves them as custom blocks", () => {
@@ -130,6 +137,28 @@ describe("what a draft reply sends", () => {
     expect(removePersonalDetails(text, { full_name: "Al M", email: null, phone: null })).toBe(text);
   });
 
+  it("takes out every part of a name, however short or joined", () => {
+    const strip = (full_name: string, text: string) => removePersonalDetails(text, { full_name, email: null, phone: null });
+    expect(strip("Mary-Jane O'Neil", "Mary Jane, mary, JANE and Mary-Jane")).not.toMatch(/mary|jane/i);
+    expect(strip("J Smith", "J here, jumped a box")).toBe("[removed] here, jumped a box");
+    expect(strip("王 伟", "我是王伟")).toBe("我是[removed][removed]");
+  });
+
+  it("takes details out before cutting a long note, so no piece of one is left", () => {
+    for (const secret of ["alex.obrien@example.com", "555-010-7788", "O'Brien"]) {
+      for (let keep = 1; keep < secret.length; keep++) {
+        const [content] = replyContent({ person, log: session("2026-12-20", { notes: `${"y".repeat(3_999 - keep)} ${secret} end` }), prescribed: [], earlier: [], records: [] }) as [{ type: "text"; text: string }];
+        const tail = content.text.match(/y+([^y]*?)…?”/)![1];
+        expect(" [removed] end".startsWith(tail), `${secret}, ${keep}: "${tail}"`).toBe(true);
+      }
+    }
+  });
+
+  it("knows the best lift for each exercise and rep count", () => {
+    const lift = (exercise_id: string, reps: number, load_kg: number) => ({ exercise_id, reps, load_kg });
+    expect(bestLifts([lift("a", 5, 100), lift("a", 5, 90), lift("a", 3, 80), lift("b", 5, 70)])).toEqual([lift("a", 5, 100), lift("a", 3, 80), lift("b", 5, 70)]);
+  });
+
   it("sends only the start of a very long note", () => {
     const [content] = replyContent({ person, log: session("2026-12-20", { notes: "x".repeat(1_000_000) }), prescribed: [], earlier: [], records: [] }) as [{ type: "text"; text: string }];
     expect(content.text.length).toBeLessThan(5_000);
@@ -140,6 +169,16 @@ describe("what a draft reply sends", () => {
     expect(content.text).toContain("<this_session>\nLower body\n</this_session>");
     expect(content.text).not.toMatch(/null|undefined|NaN/);
   });
+});
+
+it("writes pace and splits, and counts sets that were the same", () => {
+  const none = { load: null, load_unit: "lb", reps: null, sets: null, time_seconds: null, distance_m: null, rpe: null };
+  expect(describeEntry({ ...none, distance_m: 2000, pace_seconds: 112, pace_unit: "500m", splits: [110, 113.6] })).toBe("2000 m · 1:52 / 500m · splits 1:50, 1:54");
+  const set = (set_index: number, title: string, load: number, is_pr = false, sets: number | null = null) => ({ ...none, set_index, load, reps: 5, sets, is_pr, workout_items: { title } });
+  expect(groupEntries([set(3, "Squat", 235, true), set(1, "Squat", 235), set(2, "Squat", 235), set(4, "Squat", 240), set(5, "Row", 90, false, 3), set(6, "Row", 90, false, 3)])).toEqual([
+    { title: "Squat", lines: [{ text: "235 lb · 5 reps", sets: 3, pr: true }, { text: "240 lb · 5 reps", sets: 1, pr: false }] },
+    { title: "Row", lines: [{ text: "90 lb · 3 sets · 5 reps", sets: 1, pr: false }, { text: "90 lb · 3 sets · 5 reps", sets: 1, pr: false }] },
+  ]);
 });
 
 it("writes times without a sixtieth second", () => {
