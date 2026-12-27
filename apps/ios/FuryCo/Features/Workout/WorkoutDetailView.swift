@@ -221,18 +221,18 @@ private struct BlockCard: View {
     }
 }
 
-/// What to do, set to be read from the floor: the first line like a score, the rest as text.
+/// What to do, set like a score to be read from the floor. A list of movements keeps one size, so no
+/// line looks like the main one.
 struct Prescription: View {
     let text: String
 
     var body: some View {
-        let parts = text.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: true).map { $0.trimmingCharacters(in: .whitespaces) }
-        let lead = parts.first ?? ""
-        VStack(alignment: .leading, spacing: 4) {
-            Text(lead).font(FC.score(lead.count > 44 ? .title3 : .title)).fixedSize(horizontal: false, vertical: true)
-            if parts.count > 1 { Text(parts[1]).font(.body).lineSpacing(3) }
-        }
-        .accessibilityElement(children: .combine)
+        let work = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let long = work.count > 44 || work.contains("\n")
+        Text(work)
+            .font(FC.score(long ? .title3 : .title))
+            .lineSpacing(work.contains("\n") ? 4 : 0)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

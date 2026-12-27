@@ -526,14 +526,14 @@ struct WorkoutCompleteView: View {
 
     @ViewBuilder private func headline(_ pr: LogResult.PR) -> some View {
         if let time = pr.timeSeconds {
-            Text(Format.duration(time)).font(FC.metric(112))
+            Text(Format.duration(time)).font(FC.metric(112)).lineLimit(1).minimumScaleFactor(0.5)
         } else if let kg = pr.loadKg {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(revealed || reduceMotion ? Format.number(TrainingMath.displayLoad(kilograms: kg, unit: result.unit)) : "0").font(FC.metric(112)).contentTransition(.numericText())
+                Text(revealed || reduceMotion ? Format.number(TrainingMath.displayLoad(kilograms: kg, unit: result.unit)) : "0").font(FC.metric(112)).lineLimit(1).minimumScaleFactor(0.5).contentTransition(.numericText())
                 Text("\(result.unit.rawValue)\(pr.reps.map { " × \($0)" } ?? "")").font(.title2.weight(.semibold)).foregroundStyle(FC.label2)
             }
         } else if let reps = pr.reps {
-            Text("\(reps) reps").font(FC.metric(112))
+            Text("\(reps) reps").font(FC.metric(112)).lineLimit(1).minimumScaleFactor(0.5)
         }
     }
 

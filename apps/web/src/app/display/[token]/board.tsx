@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { classTimer, clockOffset, formatResult, REFRESH_MS, ROTATE_MS, type DisplayPayload, type DisplayWorkout } from "@/lib/display";
 import { Photo } from "@/components/photo";
 import { Seats } from "@/components/seats";
+import { cx } from "@/components/ui";
 import { dateInZone } from "@/lib/format";
 import { photoFor } from "@/lib/photos";
 
@@ -27,7 +28,7 @@ type View = {
 
 /**
  * The workout as a coach would chalk it: columns split by a rule, not boxes, so the words get the room.
- * The first line of a block is what people look up for between sets, so it is set like a score.
+ * What to do is set like a score. A list of movements keeps one size, so no line looks like the main one.
  */
 function Blocks({ workout }: { workout: DisplayWorkout }) {
   const vw = (n: number) => dense(n, "--dense");
@@ -36,7 +37,8 @@ function Blocks({ workout }: { workout: DisplayWorkout }) {
   return (
     <div className="grid flex-1" style={{ rowGap: fit(2), gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
       {workout.items.map((item, index) => {
-        const [lead, ...rest] = (item.prescription ?? "").split("\n").filter((line, i, all) => line.trim() || (i > 0 && i < all.length - 1));
+        const work = (item.prescription ?? "").trim();
+        const list = work.includes("\n");
         return (
           <section key={item.id} style={{ padding: index % columns === 0 ? `0 ${vw(1.8)} 0 0` : `0 ${vw(1.8)}`, borderLeft: index % columns === 0 ? "none" : "0.12vw solid rgba(255,232,232,0.16)" }}>
             <div className="flex items-start" style={{ gap: vw(0.9) }}>
@@ -46,8 +48,7 @@ function Blocks({ workout }: { workout: DisplayWorkout }) {
                 {item.section ? <p className="text-white/65" style={{ fontSize: vw(1.3), marginTop: vw(0.2) }}>{item.section}</p> : null}
               </div>
             </div>
-            {lead ? <p className="num text-balance font-bold leading-[1.08]" style={{ fontSize: vw(lead.length > 26 ? 2.5 : 3.3), marginTop: vw(1.3) }}>{lead}</p> : null}
-            {rest.length ? <p className="whitespace-pre-line font-medium leading-[1.42] text-white/90" style={{ fontSize: vw(1.85), marginTop: vw(0.8) }}>{rest.join("\n")}</p> : null}
+            {work ? <p className={cx("num whitespace-pre-line font-bold", list ? "leading-[1.22]" : "text-balance leading-[1.08]")} style={{ fontSize: vw(list ? 2.4 : work.length > 26 ? 2.5 : 3.3), marginTop: vw(1.3) }}>{work}</p> : null}
             {item.scaling ? <p className="leading-[1.35] text-white/65" style={{ fontSize: vw(1.35), marginTop: vw(0.9) }}>Scale: {item.scaling}</p> : null}
           </section>
         );

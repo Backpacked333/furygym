@@ -64,7 +64,7 @@ export default async function SessionPage({ params }: PageProps<"/admin/schedule
           <p className="flex items-center gap-2 text-[13px] text-muted"><Link href="/admin/schedule" className="hover:text-ink hover:underline">Class schedule</Link><Icon name="chevronRight" size={13} />{formatDate(day, { weekday: "long", month: "long", day: "numeric" })}</p>
           <LinkButton href="/admin/checkin" variant="primary"><Icon name="qr" size={18} />Scan check-ins</LinkButton>
         </div>
-        <div className="mt-2 flex flex-wrap items-end gap-x-6 gap-y-2">
+        <div className="mt-5 flex flex-wrap items-end gap-x-6 gap-y-2">
           <p className="num text-[64px] font-bold leading-[0.85] sm:text-[76px]">{time}<span className="ml-1 text-[22px] font-semibold text-muted">{half}</span></p>
           <div className="min-w-0">
             <h1 className="wide text-[26px] font-bold leading-tight sm:text-[30px]">{session.title}</h1>

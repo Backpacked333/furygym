@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { AppMark, Wordmark } from "@/components/ui";
 import { createPublicClient } from "@/lib/supabase/server";
 
 /** The gym's name with its privacy, terms and support text. Readable signed out: Apple and Stripe link to these pages. */
@@ -22,9 +23,9 @@ export function LegalLinks({ className = "" }: { className?: string }) {
 
 export function LegalPage({ gymName, title, updatedAt, children }: { gymName: string; title: string; updatedAt?: string | null; children: ReactNode }) {
   return (
-    <main className="mx-auto max-w-2xl px-6 py-16">
-      <p className="text-xs font-semibold text-accent"><Link href="/">{gymName}</Link></p>
-      <h1 className="wide mt-3 text-[34px] font-bold leading-tight">{title}</h1>
+    <main className="mx-auto max-w-2xl px-6 pb-16 pt-6">
+      <Link href="/" aria-label={`${gymName}, home`} className="flex w-fit items-center gap-2.5 rounded-control"><AppMark size={34} /><Wordmark size={19} /></Link>
+      <h1 className="wide mt-16 text-[36px] font-bold leading-tight sm:text-[44px]">{title}</h1>
       {updatedAt ? <p className="mt-2 text-[13px] text-muted">Last updated {new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" }).format(new Date(updatedAt))}</p> : null}
       <div className="mt-8 whitespace-pre-wrap text-[15px] leading-7">{children}</div>
       <LegalLinks className="mt-14 border-t border-line pt-6" />
