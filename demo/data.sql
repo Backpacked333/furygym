@@ -273,6 +273,7 @@ begin
           from (select distinct on (o.user_id) o.id, o.user_id, o.performed_on, exists (select 1 from public.workout_log_entries e where e.log_id = o.id and e.is_pr) as pr
                 from public.workout_logs o join public.community_members m on m.user_id = o.user_id and m.gym_id = g
                 where o.enrollment_id is null order by o.user_id, o.performed_on desc) l) x where x.n <= 18 or x.user_id = alex;
+  update public.community_posts set heart_rate = 128 + abs(hashtext(id::text)) % 35, calories = 340 + abs(hashtext(id::text)) % 260 where gym_id = g and abs(hashtext(log_id::text)) % 3 = 0;
   insert into public.community_high_fives (post_id, gym_id, user_id)
     select p.id, g, m.user_id from public.community_posts p join public.community_members m on m.gym_id = g
     where p.gym_id = g and m.user_id <> p.user_id and abs(hashtext(p.id::text || m.user_id::text)) % 10 < 4;

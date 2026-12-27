@@ -214,8 +214,12 @@ struct Backend: Sendable {
     }
 
     /// Shares one of the athlete's own logs, or changes what they wrote about it.
-    func shareWorkout(logID: UUID, caption: String) async throws -> UUID {
-        try await call("share_workout", ["p_log": Self.json(logID), "p_caption": .string(caption)])
+    /// `effort` is what they chose to add from their watch; nil shows none.
+    func shareWorkout(logID: UUID, caption: String, effort: HealthEffort? = nil) async throws -> UUID {
+        try await call("share_workout", [
+            "p_log": Self.json(logID), "p_caption": .string(caption),
+            "p_heart_rate": effort?.averageHeartRate.map { AnyJSON.integer($0) } ?? .null, "p_calories": effort?.calories.map { AnyJSON.integer($0) } ?? .null,
+        ])
     }
 
     /// The post a log was shared as, if it was.

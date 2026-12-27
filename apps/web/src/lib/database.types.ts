@@ -379,14 +379,14 @@ isOneToOne: false
                   ]
                 },"community_posts": {
                   Row: {
-                    "caption": string | null,"created_at": string,"gym_id": string,"id": string,"log_id": string,"removed_at": string | null,"removed_by": string | null,"user_id": string
+                    "calories": number | null,"caption": string | null,"created_at": string,"gym_id": string,"heart_rate": number | null,"id": string,"log_id": string,"removed_at": string | null,"removed_by": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "caption"?: string | null,"created_at"?: string,"gym_id": string,"id"?: string,"log_id": string,"removed_at"?: string | null,"removed_by"?: string | null,"user_id": string
+                    "calories"?: number | null,"caption"?: string | null,"created_at"?: string,"gym_id": string,"heart_rate"?: number | null,"id"?: string,"log_id": string,"removed_at"?: string | null,"removed_by"?: string | null,"user_id": string
                   }
                   Update: {
-                    "caption"?: string | null,"created_at"?: string,"gym_id"?: string,"id"?: string,"log_id"?: string,"removed_at"?: string | null,"removed_by"?: string | null,"user_id"?: string
+                    "calories"?: number | null,"caption"?: string | null,"created_at"?: string,"gym_id"?: string,"heart_rate"?: number | null,"id"?: string,"log_id"?: string,"removed_at"?: string | null,"removed_by"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -1556,7 +1556,7 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "share_workout":
-{ Args: { "p_caption"?: string,"p_log": string }; Returns: string
+{ Args: { "p_calories"?: number,"p_caption"?: string,"p_heart_rate"?: number,"p_log": string }; Returns: string
                            },
 "shared_post":
 { Args: { "p_log": string }; Returns: string

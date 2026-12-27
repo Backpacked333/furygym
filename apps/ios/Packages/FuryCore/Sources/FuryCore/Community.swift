@@ -34,6 +34,9 @@ public struct CommunityPost: Codable, Hashable, Sendable, Identifiable {
     public var performedOn: DayDate
     public var tier: WorkoutTier?
     public var durationSeconds: Int?
+    /// From their watch, only when they chose to add it.
+    public var heartRate: Int?
+    public var calories: Int?
     public var prs: [LogResult.PR]
     /// The visit count, on the day it reached one the gym celebrates.
     public var milestone: Int?

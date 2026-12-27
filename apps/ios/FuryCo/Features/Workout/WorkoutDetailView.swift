@@ -58,7 +58,7 @@ struct WorkoutDetailView: View {
                     }
                     if let log = detail.log {
                         logSummary(log)
-                        ShareWorkoutCard(logID: log.id)
+                        FinishedWorkoutCards(logID: log.id, day: log.performedOn, inClass: log.enrollmentId == nil)
                     }
                     if detail.workout.isRanked {
                         ListGroup {

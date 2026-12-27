@@ -114,6 +114,17 @@ Needs no account or key: it is there once the migrations are applied, and empty 
 5. To show results on the TV, switch on "Show today's results" on the Displays page. Only members who
    agreed in the app appear.
 
+### Apple Health
+
+1. In the Apple Developer account, turn on **HealthKit** for the app's bundle ID (not the `.widgets` one).
+2. Add to the privacy policy: the app reads workouts, heart rate and active energy from Apple Health if
+   an athlete connects it, shows them on their phone, and stores only the average heart rate and calories
+   they add to a workout they share. Apple rejects apps that use HealthKit without this.
+3. In App Privacy, answer "Health" as well as "Fitness". Mention Apple Health in the App Store description.
+4. On a real iPhone with an Apple Watch: record a workout during a class and log it; log one on a day with
+   two recorded workouts; finish a live workout with and without the watch recording, and check Apple
+   Health has it once; refuse access and read the card; share with and without heart rate.
+
 ## 3. Payments (Stripe)
 
 1. Decide which legal entity owns the Stripe account; payouts go to its bank account.
@@ -173,7 +184,7 @@ its credits and existing expiry are unchanged by a renewal-cancellation request.
    `apps/ios/fastlane/Fastfile`. They are untested; expect to adjust signing on the first run.
 7. Replace the generated stock pictures with the gym’s own ([where they are](mvp-scope.md#pictures)), then the
    App Store Connect listing: screenshots, description, support URL, privacy policy URL, and the
-   App Privacy answers (match `PrivacyInfo.xcprivacy`: name, email, phone, fitness, purchase
+   App Privacy answers (match `PrivacyInfo.xcprivacy`: name, email, phone, health, fitness, purchase
    history, user ID, device ID — linked to the user, not used for tracking).
 8. For App Review, provide a demo athlete account that has a membership and a program, and note:
    - Memberships and class packs are for in-person services at the gym, paid by card.

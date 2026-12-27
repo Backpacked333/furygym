@@ -50,11 +50,12 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_STYLE: Automatic
     # Push notifications. Xcode changes this to "production" itself when it signs for TestFlight
-    # and the App Store. The App ID needs the Push Notifications capability.
+    # and the App Store. The App ID needs the Push Notifications and HealthKit capabilities.
     entitlements:
       path: FuryCo/FuryCo.entitlements
       properties:
         aps-environment: development
+        com.apple.developer.healthkit: true
     info:
       path: FuryCo/Info.plist
       properties:
@@ -82,6 +83,9 @@ targets:
           NSAllowsLocalNetworking: true
         # Asked only when an athlete switches on "Add to calendar" while reserving a class.
         NSCalendarsWriteOnlyAccessUsageDescription: Fury Co. adds the classes you reserve to your calendar.
+        # Asked only when an athlete connects Apple Health.
+        NSHealthShareUsageDescription: Fury Co. shows the heart rate and calories of workouts you log here. They stay on this iPhone unless you add them to a workout you share with the gym.
+        NSHealthUpdateUsageDescription: Fury Co. saves workouts you finish in the app to Apple Health.
         SupabaseURL: $(SUPABASE_URL)
         SupabaseAnonKey: $(SUPABASE_ANON_KEY)
         WebBaseURL: $(WEB_BASE_URL)

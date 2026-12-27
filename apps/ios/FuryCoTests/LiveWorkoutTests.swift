@@ -170,7 +170,7 @@ final class LiveWorkoutTests: XCTestCase {
         {"log_id":"\(UUID())","prs":[{"title":"Back Squat 5RM","load_kg":111.13,"reps":5}]}
         """.utf8))
         try await picture("7-personal-record", after: 4, WorkoutCompleteView(result: CompletedWorkout(
-            title: "Squat Day", result: result, submission: try LogForm.submission(from: log, workout: workout).get(), unit: .lb, weekStreak: 4
+            title: "Squat Day", result: result, submission: try LogForm.submission(from: log, workout: workout).get(), unit: .lb, weekStreak: 4, day: DayDate(year: 2026, month: 12, day: 20), inClass: true
         ), done: {}, viewProgress: {}))
 
         let now = Date()

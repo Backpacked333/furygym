@@ -35,6 +35,7 @@ Included (already built):
 - Optional push notifications to the iPhone app: a waitlist place opened, a class was cancelled, a coach replied. Off until the Apple key is set. **Price not agreed yet**: it was not part of the original offer. Apple charges nothing per notification.
 - Optional AI help for coaches: import a workout from text or a photo, and draft replies to athletes. Hidden until an Anthropic account is connected. **Price not agreed yet**: it was not part of the original offer, and Anthropic bills for each request.
 - Community in the app: members who join share finished workouts, high-five, comment and see workout leaderboards, optionally on the gym TV, with reporting, blocking and staff moderation. **Price not agreed yet**: it was not part of the original offer. Staff need to answer reports.
+- Apple Health in the app: heart rate and calories from an Apple Watch next to logged workouts, and live workouts saved to Apple Health. No watch app. **Price not agreed yet**: it was not part of the original offer.
 - Online programs sold on the website and followed in the app.
 - Revenue, membership and attendance reports with CSV export; a change log of staff actions.
 

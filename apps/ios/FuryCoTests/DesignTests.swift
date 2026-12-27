@@ -44,7 +44,7 @@ final class DesignTests: XCTestCase {
     func testTheCommunityRenders() async throws {
         let rows = """
         [{"id":"\(UUID())","user_id":"\(UUID())","name":"Alex R.","is_staff":false,"is_mine":false,"created_at":"2026-12-20T18:00:00Z","caption":"Finally! Two years in the making.",
-          "workout_title":"Squat Day","track":"Strength","track_color":"#FF4245","performed_on":"2026-12-20","tier":"rx","duration_seconds":3300,
+          "workout_title":"Squat Day","track":"Strength","track_color":"#FF4245","performed_on":"2026-12-20","tier":"rx","duration_seconds":3300,"heart_rate":148,"calories":412,
           "prs":[{"title":"Back Squat","load_kg":102.06,"reps":5,"time_seconds":null}],"milestone":100,"high_fives":12,"high_fived":true,"comments":3},
          {"id":"\(UUID())","user_id":"\(UUID())","name":"Casey C.","is_staff":true,"is_mine":false,"created_at":"2026-12-20T17:00:00Z","caption":null,
           "workout_title":"Engine 30","track":null,"track_color":null,"performed_on":"2026-12-20","tier":null,"duration_seconds":null,"prs":[],"milestone":null,"high_fives":0,"high_fived":false,"comments":0}]
@@ -65,5 +65,39 @@ final class DesignTests: XCTestCase {
         }
         let board = try JSONCoding.decoder().decode([LeaderboardRow].self, from: Data("[\(places.joined(separator: ","))]".utf8))
         try await picture("13-leaderboard", ScrollView { LeaderboardList(title: "Race day", rows: board, unit: .lb).padding(16) }.background(FC.bg))
+    }
+
+    func testTheHealthCardRenders() async throws {
+        let start = Date(timeIntervalSince1970: 1_797_000_000)
+        let watch = HealthWorkout(id: UUID(), name: "HIIT", source: "Apple Watch", start: start, end: start.addingTimeInterval(3300))
+        let ours = HealthWorkout(id: UUID(), name: "Cross training", source: "Fury Co.", start: start, end: start.addingTimeInterval(2700), logID: UUID())
+        let zone = try XCTUnwrap(TimeZone(identifier: "America/Chicago"))
+        try await picture("14-apple-health", ScrollView {
+            VStack(spacing: 14) {
+                HealthSummaryCard(workout: watch, effort: HealthEffort(averageHeartRate: 148, maxHeartRate: 181, calories: 1012), timeZone: zone) { EmptyView() }
+                HealthSummaryCard(workout: ours, effort: nil, timeZone: zone) { EmptyView() }
+            }
+            .padding(16)
+        }.background(FC.bg))
+    }
+
+    /// Two athletes can share a phone. One connecting Apple Health must not show it to the other.
+    func testAppleHealthIsOffUntilConnectedAndOfferedOnce() throws {
+        let name = "health-tests-\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let (alex, sam) = (UUID(), UUID())
+        defaults.set([alex.uuidString], forKey: "health.connected")
+        let health = Health(defaults: defaults)
+        XCTAssertTrue(health.isOn(for: alex))
+        XCTAssertFalse(health.isOn(for: sam))
+        XCTAssertFalse(health.isOn(for: nil))
+        XCTAssertTrue(health.isOffered(to: sam))
+        health.declineOffer(sam)
+        health.disconnect(alex)
+        XCTAssertFalse(health.isOffered(to: sam))
+        let later = Health(defaults: defaults)
+        XCTAssertFalse(later.isOn(for: alex))
+        XCTAssertFalse(later.isOffered(to: alex) || later.isOffered(to: sam))
     }
 }
