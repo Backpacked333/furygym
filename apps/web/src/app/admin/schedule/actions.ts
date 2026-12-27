@@ -105,6 +105,8 @@ export async function setAttendance(_: ActionState, form: FormData): Promise<Act
   const status = text(form, "status") as "attended" | "no_show" | "booked";
   const { error } = await supabase.rpc("check_in", { p_booking: text(form, "booking_id"), p_status: status });
   if (error) return fail(error);
+  revalidatePath("/admin/checkin");
+  revalidatePath("/admin");
   revalidatePath(`/admin/schedule/sessions/${text(form, "session_id")}`);
   return null;
 }

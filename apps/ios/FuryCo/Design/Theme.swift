@@ -1,21 +1,24 @@
 import FuryCore
 import SwiftUI
 
-/// Fury Co. design tokens, from "Fury Design System": a true-black canvas, iOS grouped surfaces,
-/// Fury red as the one accent, and a colour per training track.
+/// Fury Co. design tokens, shared with the website: a true-black canvas, warm dark surfaces, chalk for
+/// what is there, and a colour per training track. Fury red is kept for what is happening now and for
+/// the one thing to press.
 enum FC {
     static let bg = Color.black
-    static let bg2 = Color(hex: "#1C1C1E")
-    static let bg3 = Color(hex: "#2C2C2E")
-    static let bg4 = Color(hex: "#3A3A3C")
+    static let bg2 = Color(hex: "#181516")
+    static let bg3 = Color(hex: "#262223")
+    static let bg4 = Color(hex: "#373132")
     /// Secondary and tertiary label colours.
-    static let label2 = Color(red: 235 / 255, green: 235 / 255, blue: 245 / 255).opacity(0.7)
-    static let label3 = Color(red: 235 / 255, green: 235 / 255, blue: 245 / 255).opacity(0.3)
-    static let fill = Color(red: 118 / 255, green: 118 / 255, blue: 128 / 255).opacity(0.24)
-    static let fillSoft = Color(red: 118 / 255, green: 118 / 255, blue: 128 / 255).opacity(0.18)
-    static let separator = Color.white.opacity(0.17)
+    static let label2 = Color(red: 250 / 255, green: 238 / 255, blue: 238 / 255).opacity(0.68)
+    static let label3 = Color(red: 250 / 255, green: 238 / 255, blue: 238 / 255).opacity(0.34)
+    static let fill = Color(red: 1, green: 236 / 255, blue: 236 / 255).opacity(0.12)
+    static let fillSoft = Color(red: 1, green: 236 / 255, blue: 236 / 255).opacity(0.08)
+    static let separator = Color(red: 1, green: 236 / 255, blue: 236 / 255).opacity(0.13)
+    /// Off-white for a choice that is made and a place that is taken.
+    static let chalk = Color(hex: "#F8F3F2")
     static let red = Color(hex: "#FF4245")
-    static let redFill = Color(hex: "#E9152D")
+    static let redFill = Color(hex: "#E0182D")
     static let redHi = Color(hex: "#FF6165")
     static let green = Color(hex: "#30D158")
     static let orange = Color(hex: "#FF9230")
@@ -23,14 +26,29 @@ enum FC {
     static let indigo = Color(hex: "#6D7CFF")
     static let gray = Color(hex: "#8E8E93")
 
-    static let cardRadius: CGFloat = 26
-    static let fieldRadius: CGFloat = 16
-    static let sheetRadius: CGFloat = 46
+    static let cardRadius: CGFloat = 18
+    static let fieldRadius: CGFloat = 12
+    static let sheetRadius: CGFloat = 36
     static let screenPadding: CGFloat = 16
 
-    /// Big numbers: PRs, timers, stats.
+    /// Big numbers: PRs, timers, stats. Condensed, like a scoreboard, so they can be large.
     static func metric(_ size: CGFloat) -> Font {
-        .system(size: size, weight: size >= 30 ? .heavy : .bold).monospacedDigit()
+        .system(size: size, weight: .bold).width(.condensed).monospacedDigit()
+    }
+
+    /// Numbers and prescriptions inside text, which grow with the reader's text size.
+    static func score(_ style: Font.TextStyle) -> Font {
+        .system(style, design: .default, weight: .bold).width(.condensed).monospacedDigit()
+    }
+
+    /// Titles, set wide.
+    static func title(_ style: Font.TextStyle) -> Font {
+        .system(style, design: .default, weight: .bold).width(.expanded)
+    }
+
+    /// The voice of the wordmark: black, wide and leaning forward.
+    static func brand(_ size: CGFloat) -> Font {
+        .system(size: size, weight: .black).width(.expanded).italic()
     }
 }
 
@@ -52,7 +70,7 @@ extension Color {
 
 // MARK: Surfaces
 
-/// The standard grouped card: 26pt corners on the secondary background.
+/// The standard grouped card.
 struct FCard<Content: View>: View {
     var padding: CGFloat = 16
     var spacing: CGFloat = 12
@@ -147,8 +165,12 @@ struct FCButtonStyle: ButtonStyle {
     var fullWidth = true
     @Environment(\.isEnabled) private var isEnabled
 
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: size == .large ? 14 : size == .medium ? 10 : 8, style: .continuous)
+    }
+
     func makeBody(configuration: Configuration) -> some View {
-        let height: CGFloat = size == .large ? 50 : size == .medium ? 34 : 28
+        let height: CGFloat = size == .large ? 52 : size == .medium ? 38 : 32
         let font: Font = size == .large ? .headline : size == .medium ? .subheadline.weight(.semibold) : .footnote.weight(.semibold)
         return configuration.label
             .font(font)
@@ -157,11 +179,12 @@ struct FCButtonStyle: ButtonStyle {
             .frame(maxWidth: fullWidth && size == .large ? .infinity : nil, minHeight: height, maxHeight: height)
             .foregroundStyle(foreground)
             .background(background)
-            .clipShape(Capsule())
-            .overlay(kind == .outline ? Capsule().stroke(Color.white.opacity(0.55), lineWidth: 1.5) : nil)
-            .shadow(color: kind == .filled && isEnabled ? FC.redFill.opacity(0.32) : .clear, radius: 12, y: 8)
-            .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.4)
-            .contentShape(Capsule())
+            .clipShape(shape)
+            .overlay(kind == .outline ? shape.stroke(Color.white.opacity(0.55), lineWidth: 1.5) : nil)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.4)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            .contentShape(shape)
     }
 
     private var foreground: Color {
@@ -176,7 +199,7 @@ struct FCButtonStyle: ButtonStyle {
     @ViewBuilder private var background: some View {
         switch kind {
         case .filled: FC.redFill
-        case .glass: GlassBackground(shape: Capsule())
+        case .glass: GlassBackground(shape: shape)
         case .gray, .destructive: FC.fill
         case .tinted: FC.red.opacity(0.16)
         case .white: Color.white
@@ -227,34 +250,49 @@ struct Chip: View {
             if let systemImage { Image(systemName: systemImage).font(.system(size: 10, weight: .bold)) }
             Text(text).font(.caption.weight(.semibold))
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, 8)
         .frame(height: 24)
         .foregroundStyle(solid ? .white : color)
-        .background(solid ? color : color.opacity(0.18), in: Capsule())
+        .background(solid ? color : color.opacity(0.18), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
         .fixedSize()
     }
 }
 
-/// A track pill in the track's own colour.
+/// The forward-leaning mark that stands for a track, wherever its colour appears.
+struct Slant: Shape {
+    func path(in rect: CGRect) -> Path {
+        let lean = min(rect.width * 0.5, rect.height * 0.28)
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX + lean, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX - lean, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// A track's name beside its mark.
 struct TrackChip: View {
     let name: String?
     let hex: String?
 
     var body: some View {
-        Chip(text: name ?? "Workout", color: Color(hex: hex), dot: true)
+        HStack(spacing: 7) {
+            Slant().fill(Color(hex: hex)).frame(width: 8, height: 13)
+            Text(name ?? "Workout").font(.subheadline.weight(.semibold))
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
-/// Small uppercase label above a title or section.
+/// Small label above a title or section.
 struct Eyebrow: View {
     let text: String
     var color: Color = FC.label2
 
     var body: some View {
-        Text(text.uppercased())
-            .font(.caption.weight(.bold))
-            .tracking(1.2)
-            .foregroundStyle(color)
+        Text(text).font(.footnote.weight(.semibold)).foregroundStyle(color)
     }
 }
 
@@ -268,9 +306,9 @@ struct ScreenHeader<Trailing: View>: View {
         HStack(alignment: .bottom, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 if let eyebrow {
-                    Text(eyebrow.uppercased()).font(.footnote.weight(.semibold)).foregroundStyle(FC.label2)
+                    Text(eyebrow).font(.subheadline.weight(.medium)).foregroundStyle(FC.label2)
                 }
-                Text(title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                Text(title).font(FC.title(.largeTitle)).accessibilityAddTraits(.isHeader)
             }
             Spacer(minLength: 8)
             trailing
@@ -289,7 +327,7 @@ struct GroupTitle: View {
     let text: String
 
     var body: some View {
-        Text(text).font(.title3.weight(.semibold)).padding(.horizontal, 4).accessibilityAddTraits(.isHeader)
+        Text(text).font(FC.title(.title3)).padding(.horizontal, 4).accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -297,7 +335,7 @@ struct ListHeader: View {
     let text: String
 
     var body: some View {
-        Text(text.uppercased()).font(.footnote.weight(.semibold)).foregroundStyle(FC.label2).padding(.horizontal, 16)
+        Text(text).font(.subheadline.weight(.semibold)).foregroundStyle(FC.label2).padding(.horizontal, 4)
     }
 }
 
@@ -306,13 +344,10 @@ struct AppMark: View {
 
     var body: some View {
         Text("F")
-            .font(.system(size: size * 0.6, weight: .black).italic())
+            .font(FC.brand(size * 0.6))
             .foregroundStyle(.white)
             .frame(width: size, height: size)
-            .background(
-                LinearGradient(colors: [Color(hex: "#FF4B4E"), Color(hex: "#C8102E")], startPoint: .topLeading, endPoint: .bottomTrailing),
-                in: RoundedRectangle(cornerRadius: size * 0.27, style: .continuous)
-            )
+            .background(FC.redFill, in: RoundedRectangle(cornerRadius: size * 0.27, style: .continuous))
             .accessibilityHidden(true)
     }
 }
@@ -322,8 +357,8 @@ struct Wordmark: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: size * 0.35) {
-            Text("FURY CO.").font(.system(size: size, weight: .black).italic())
-            Text("ATHLETICS").font(.system(size: size * 0.5, weight: .bold)).tracking(size * 0.12).foregroundStyle(FC.red)
+            Text("FURY CO.").font(FC.brand(size))
+            Text("ATHLETICS").font(.system(size: size * 0.5, weight: .bold).width(.expanded)).tracking(size * 0.08).foregroundStyle(FC.red)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Fury Co. Athletics")
@@ -345,7 +380,7 @@ struct ListGroup<Content: View>: View {
 
 struct ListRow: View {
     var systemImage: String?
-    var iconColor: Color = FC.bg4
+    var iconColor: Color = FC.bg3
     let title: String
     var subtitle: String?
     var value: String?
@@ -359,8 +394,8 @@ struct ListRow: View {
                 Image(systemName: systemImage)
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(.white)
-                    .frame(width: 30, height: 30)
-                    .background(iconColor, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .frame(width: 32, height: 32)
+                    .background(iconColor, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.body).foregroundStyle(titleColor)
@@ -374,7 +409,7 @@ struct ListRow: View {
         .frame(minHeight: 52)
         .padding(.vertical, subtitle == nil ? 0 : 6)
         .overlay(alignment: .bottom) {
-            if !isLast { FC.separator.frame(height: 0.5).padding(.leading, systemImage == nil ? 16 : 58) }
+            if !isLast { FC.separator.frame(height: 0.5).padding(.leading, systemImage == nil ? 16 : 60) }
         }
         .contentShape(Rectangle())
     }
@@ -382,10 +417,11 @@ struct ListRow: View {
 
 // MARK: Controls and indicators
 
-/// The pill segmented control from the design system.
+/// The segmented control: the choice slides across in chalk.
 struct PillSegmented: View {
     let options: [String]
     @Binding var selection: Int
+    @Namespace private var space
 
     var body: some View {
         HStack(spacing: 0) {
@@ -395,39 +431,116 @@ struct PillSegmented: View {
                 } label: {
                     Text(option)
                         .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 32)
-                        .background(index == selection ? Color.white.opacity(0.22) : .clear, in: Capsule())
-                        .contentShape(Capsule())
+                        .foregroundStyle(index == selection ? Color.black : FC.label2)
+                        .frame(maxWidth: .infinity, minHeight: 36)
+                        .background {
+                            if index == selection {
+                                RoundedRectangle(cornerRadius: 9, style: .continuous).fill(FC.chalk).matchedGeometryEffect(id: "choice", in: space)
+                            }
+                        }
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(index == selection ? .isSelected : [])
             }
         }
-        .padding(2)
-        .background(FC.fill, in: Capsule())
+        .padding(3)
+        .background(FC.bg2, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
     }
 }
 
-struct CapacityBar: View {
-    let booked: Int
+/// A class as its places: one mark each. Chalk is taken, hollow is open, green is yours.
+struct Seats: View {
     let capacity: Int
+    let booked: Int
+    var mine = false
+    var color: Color = FC.chalk.opacity(0.8)
+    var height: CGFloat = 10
 
     var body: some View {
-        let full = booked >= capacity
-        HStack(spacing: 8) {
-            GeometryReader { proxy in
-                Capsule().fill(FC.fill)
-                    .overlay(alignment: .leading) {
-                        Capsule().fill(full ? FC.orange : Color.white.opacity(0.8))
-                            .frame(width: proxy.size.width * CGFloat(min(Double(booked) / Double(max(capacity, 1)), 1)))
-                    }
+        let total = min(max(capacity, 1), 40)
+        // A very large class still reads as a share of the room.
+        let taken = capacity <= 40 ? min(max(booked, 0), total) : Int((Double(booked) / Double(capacity) * 40).rounded(.up))
+        HStack(spacing: total > 20 ? 2 : 3) {
+            ForEach(0..<total, id: \.self) { index in
+                RoundedRectangle(cornerRadius: min(height * 0.2, 4), style: .continuous)
+                    .fill(fill(index, taken: taken))
+                    .frame(maxWidth: height * 2.4)
             }
-            .frame(width: 64, height: 4)
-            Text("\(booked)/\(capacity)").font(.footnote.monospacedDigit()).foregroundStyle(full ? FC.orange : FC.label2)
+        }
+        .frame(height: height)
+        .accessibilityHidden(true)
+    }
+
+    private func fill(_ index: Int, taken: Int) -> Color {
+        if mine && index == max(taken - 1, 0) { return FC.green }
+        return index < taken ? color : FC.fill
+    }
+}
+
+/// The places in a class with the count beside them.
+struct SeatRow: View {
+    let booked: Int
+    let capacity: Int
+    var mine = false
+    var height: CGFloat = 8
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Seats(capacity: capacity, booked: booked, mine: mine, height: height)
+            Text("\(booked)/\(capacity)").font(FC.score(.footnote)).foregroundStyle(booked >= capacity ? FC.orange : FC.label2).fixedSize()
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(booked) of \(capacity) places taken")
+    }
+}
+
+/// A clock time as a scoreboard shows it: the digits large, AM or PM small beside them.
+struct ClockText: View {
+    let date: Date
+    let timeZone: TimeZone
+    var size: CGFloat = 56
+
+    var body: some View {
+        let parts = DateText.time(date, in: timeZone).split(whereSeparator: \.isWhitespace).map(String.init)
+        HStack(alignment: .firstTextBaseline, spacing: size * 0.08) {
+            Text(parts.first ?? "").font(FC.metric(size))
+            if parts.count > 1 { Text(parts[1]).font(.system(size: max(size * 0.32, 11), weight: .semibold)).foregroundStyle(FC.label2) }
+        }
+        .lineLimit(1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(DateText.time(date, in: timeZone))
+    }
+}
+
+/// Numbers side by side, divided by hairlines.
+struct StatStrip: View {
+    struct Item: Identifiable {
+        let label: String
+        let value: String
+        let unit: String
+        var id: String { label }
+    }
+
+    let items: [Item]
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.label).font(.footnote).foregroundStyle(FC.label2).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(item.value).font(FC.metric(items.count > 3 ? 28 : 34)).contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.5).frame(height: 38)
+                    Text(item.unit).font(.footnote).foregroundStyle(FC.label2).lineLimit(1)
+                }
+                .padding(.leading, index == 0 ? 0 : 14)
+                .padding(.trailing, 6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(alignment: .leading) { if index > 0 { FC.separator.frame(width: 1) } }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(18)
+        .background(FC.bg2, in: RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous))
     }
 }
 
@@ -450,10 +563,10 @@ struct Ring<Center: View>: View {
     }
 }
 
-/// A small trend line with a filled area and a dot on the latest value.
+/// A small trend line in chalk, with a red dot on where the athlete is now.
 struct Sparkline: View {
     let values: [Double]
-    var color: Color = FC.red
+    var color: Color = FC.chalk.opacity(0.75)
 
     var body: some View {
         GeometryReader { proxy in
@@ -466,7 +579,7 @@ struct Sparkline: View {
                         path.addLine(to: CGPoint(x: points[points.count - 1].x, y: proxy.size.height))
                         path.closeSubpath()
                     }
-                    .fill(color.opacity(0.14))
+                    .fill(color.opacity(0.1))
                     Path { path in
                         path.move(to: points[0])
                         points.dropFirst().forEach { path.addLine(to: $0) }
@@ -474,7 +587,7 @@ struct Sparkline: View {
                     .stroke(color, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                 }
                 if let last = points.last {
-                    Circle().fill(color).frame(width: 9, height: 9).overlay(Circle().stroke(.black, lineWidth: 2)).position(last)
+                    Circle().fill(FC.red).frame(width: 9, height: 9).overlay(Circle().stroke(FC.bg2, lineWidth: 2)).position(last)
                 }
             }
         }
@@ -497,18 +610,19 @@ struct Sparkline: View {
 /// Weekly bars; the latest week is highlighted.
 struct MiniBars: View {
     let values: [Int]
+    var height: CGFloat = 64
 
     var body: some View {
         let peak = max(values.max() ?? 1, 1)
         HStack(alignment: .bottom, spacing: 6) {
             ForEach(Array(values.enumerated()), id: \.offset) { index, value in
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(index == values.count - 1 ? FC.red : Color(red: 120 / 255, green: 120 / 255, blue: 128 / 255).opacity(0.32))
-                    .frame(height: max(4, CGFloat(value) / CGFloat(peak) * 44))
+                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                    .fill(index == values.count - 1 ? FC.red : value == 0 ? FC.fill : FC.chalk.opacity(0.5))
+                    .frame(height: max(4, CGFloat(value) / CGFloat(peak) * height))
                     .frame(maxWidth: .infinity)
             }
         }
-        .frame(height: 44, alignment: .bottom)
+        .frame(height: height, alignment: .bottom)
         .accessibilityHidden(true)
     }
 }

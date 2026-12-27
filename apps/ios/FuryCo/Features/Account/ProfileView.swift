@@ -58,7 +58,7 @@ struct ProfileView: View {
                 HStack(spacing: 14) {
                     Text(model.initials).font(.title2.weight(.bold)).frame(width: 72, height: 72).background(FC.redFill.opacity(0.45), in: Circle())
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(model.profile?.fullName.isEmpty == false ? model.profile!.fullName : "Your account").font(.title2.bold())
+                        Text(model.profile?.fullName.isEmpty == false ? model.profile!.fullName : "Your account").font(FC.title(.title2))
                         Text([model.profile?.email, model.gym?.name].compactMap { $0 }.joined(separator: " · ")).font(.footnote).foregroundStyle(FC.label2).lineLimit(1)
                     }
                 }
@@ -70,20 +70,20 @@ struct ProfileView: View {
                 ListGroup {
                     ForEach(enrollments.filter { $0.status == .active }) { enrollment in
                         NavigationLink(value: AccountRoute.program(enrollment.id)) {
-                            ListRow(systemImage: "figure.hiking", iconColor: FC.indigo, title: enrollment.programs?.name ?? "Program",
+                            ListRow(systemImage: "figure.hiking", title: enrollment.programs?.name ?? "Program",
                                     subtitle: "Started \(DateText.shortDay(enrollment.startDate, in: model.timeZone))\(enrollment.expiresAt.map { " · to \(DateText.shortDay($0, in: model.timeZone))" } ?? "")")
                         }
                         .buttonStyle(.plain)
                     }
                     NavigationLink(value: AccountRoute.programs) {
-                        ListRow(systemImage: "square.grid.2x2.fill", iconColor: FC.indigo, title: "Online programs", subtitle: "Train anywhere")
+                        ListRow(systemImage: "square.grid.2x2.fill", title: "Online programs", subtitle: "Train anywhere")
                     }
                     .buttonStyle(.plain)
-                    ListRow(systemImage: "medal.fill", iconColor: Color(hex: "#A98500"), title: "Rewards", value: "\(model.milestone.visits) / \(model.milestone.target) visits", showChevron: false, isLast: true)
+                    ListRow(systemImage: "medal.fill", title: "Rewards", value: "\(model.milestone.visits) / \(model.milestone.target) visits", showChevron: false, isLast: true)
                 }
 
                 ListGroup {
-                    NavigationLink(value: AccountRoute.community) { ListRow(systemImage: "hands.clap.fill", iconColor: FC.redFill, title: "Community", isLast: true) }.buttonStyle(.plain)
+                    NavigationLink(value: AccountRoute.community) { ListRow(systemImage: "hands.clap.fill", title: "Community", isLast: true) }.buttonStyle(.plain)
                 }
 
                 ListGroup {
@@ -125,7 +125,7 @@ struct ProfileView: View {
                     Wordmark(size: 13)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(membership.planName).font(.title2.bold())
+                    Text(membership.planName).font(FC.title(.title2))
                     Text(MembershipText.summary(membership, timeZone: model.timeZone)).font(.subheadline).foregroundStyle(FC.label2)
                 }
                 NavigationLink(value: AccountRoute.membership) { Text("Manage membership").frame(maxWidth: .infinity) }
@@ -202,7 +202,7 @@ struct MembershipView: View {
                     FCard {
                         HStack(alignment: .top) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(membership.planName).font(.title2.bold())
+                                Text(membership.planName).font(FC.title(.title2))
                                 Text(membership.startedAt.map { "Since \(DateText.date($0, in: model.timeZone))" } ?? "").font(.footnote).foregroundStyle(FC.label2)
                             }
                             Spacer()
@@ -225,12 +225,12 @@ struct MembershipView: View {
                         if membership.isRecurring {
                             if membership.status == .frozen {
                                 Button { Task { await change(.resume, done: "Welcome back — your membership is active again.") } } label: {
-                                    ListRow(systemImage: "snowflake", iconColor: Color(hex: "#0A84FF"), title: "Resume membership", subtitle: "End your freeze now")
+                                    ListRow(systemImage: "snowflake", title: "Resume membership", subtitle: "End your freeze now")
                                 }
                                 .buttonStyle(.plain)
                             } else {
                                 Button { freezing = true } label: {
-                                    ListRow(systemImage: "snowflake", iconColor: Color(hex: "#0A84FF"), title: "Freeze membership", subtitle: "Pause billing for up to 2 months")
+                                    ListRow(systemImage: "snowflake", title: "Freeze membership", subtitle: "Pause billing for up to 2 months")
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -326,14 +326,14 @@ private struct FreezeSheet: View {
     var body: some View {
         let resumes = model.today.adding(days: weeks * 7)
         VStack(alignment: .leading, spacing: 16) {
-            Text("Freeze membership").font(.title2.bold()).padding(.top, 8)
+            Text("Freeze membership").font(FC.title(.title2)).padding(.top, 8)
             HStack(spacing: 10) {
                 ForEach(options, id: \.0) { value, label in
                     Button { weeks = value } label: {
                         Text(label).font(.headline)
                             .frame(maxWidth: .infinity, minHeight: 60)
-                            .background(weeks == value ? FC.red.opacity(0.16) : FC.bg3, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(weeks == value ? FC.red : .clear, lineWidth: 1.5))
+                            .background(weeks == value ? FC.red.opacity(0.16) : FC.bg3, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous).stroke(weeks == value ? FC.red : .clear, lineWidth: 1.5))
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(weeks == value ? .isSelected : [])

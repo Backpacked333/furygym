@@ -3,7 +3,7 @@ import { Icon } from "@/components/icons";
 import { Badge, Card, Field, Input, LinkButton, PageHeader, Select, Toggle } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { env } from "@/lib/env";
-import { addDays, formatDate, formatDateTime, todayInZone } from "@/lib/format";
+import { addDays, formatDate, formatDateTime, formatTime, todayInZone } from "@/lib/format";
 import { screenStatus, type DisplayPayload } from "@/lib/display";
 import { createPublicClient } from "@/lib/supabase/server";
 import { rotateDisplayToken, saveDisplay } from "./actions";
@@ -34,11 +34,11 @@ export default async function DisplayControlPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Facility" title="Displays" description="What the gym screens show. Open the display link in a browser on each TV and leave it running." />
+      <PageHeader title="Displays" description="What the gym screens show. Open the display link in a browser on each TV and leave it running." />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[380px_1fr]">
         <div className="space-y-4">
-          <div className="flex items-center gap-4 rounded-[26px] bg-surface p-4 shadow-[inset_0_0_0_1.5px_var(--color-accent)]">
-            <span className="flex size-11 items-center justify-center rounded-2xl bg-raised"><Icon name="display" size={22} /></span>
+          <div className="flex items-center gap-4 rounded-card bg-surface p-4 shadow-[inset_0_0_0_1.5px_var(--color-accent)]">
+            <span className="flex size-11 items-center justify-center rounded-field bg-raised"><Icon name="display" size={22} /></span>
             <div className="min-w-0 flex-1">
               <p className="font-semibold">Gym display</p>
               <p className="truncate text-[13px] text-muted">
@@ -64,7 +64,7 @@ export default async function DisplayControlPage() {
           <Card title="Display link">
             {path ? (
               <>
-                <p className="break-all rounded-2xl bg-raised px-3.5 py-2.5 font-mono text-xs" data-testid="display-url">{env.siteUrl}{path}</p>
+                <p className="break-all rounded-field bg-raised px-3.5 py-2.5 font-mono text-xs" data-testid="display-url">{env.siteUrl}{path}</p>
                 <p className="mt-2 text-[13px] text-muted">Anyone with this link can see the display, so share it only with gym devices. It needs no login.</p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <LinkButton href={`${path}?preview`} target="_blank" variant="tinted"><Icon name="external" size={18} />Open full preview</LinkButton>
@@ -80,35 +80,36 @@ export default async function DisplayControlPage() {
         </div>
 
         <Card title="Gym display">
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1fr]">
-            <div className="rounded-2xl bg-black p-4 shadow-[inset_0_0_0_1px_var(--color-line)]">
-              <div className="flex items-center justify-between text-[11px]"><span className="brand">Fury Co.</span><span className="font-semibold">{preview?.next_class ? formatDateTime(preview.next_class.starts_at, gym.timezone).split(", ").pop() : ""}</span></div>
-              {preview?.message && state?.mode !== "off" ? <p className="mt-2 rounded-lg bg-accent/15 px-2 py-1 text-xs font-semibold">{preview.message}</p> : null}
-              {showing ? (
-                <>
-                  <p className="brand mt-2 text-xl">{showing.track ?? "Workout"} <span className="text-xs font-semibold not-italic text-muted normal-case">· {showing.title}</span></p>
-                  <div className="mt-3 grid grid-cols-3 gap-2">
-                    {showing.items.slice(0, 3).map((item, i) => (
-                      <div key={item.id} className="rounded-xl bg-surface p-2.5">
-                        <p className="text-sm font-extrabold text-accent">{String.fromCharCode(65 + i)}</p>
-                        <p className="text-xs font-semibold leading-tight">{item.title}</p>
-                        <p className="mt-0.5 line-clamp-2 text-[11px] text-muted">{item.prescription}</p>
-                      </div>
-                    ))}
-                  </div>
-                  {preview && preview.workouts.length > 1 ? <p className="mt-2 text-[11px] text-muted">+{preview.workouts.length - 1} more on screen</p> : null}
-                </>
-              ) : (
-                <p className="py-8 text-center text-xs text-muted">{state?.mode === "off" ? "Screen is blank" : "No published workout to show right now"}</p>
-              )}
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 2xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+            <div className="@container relative isolate aspect-video overflow-hidden rounded-field bg-black shadow-[0_0_0_1px_var(--color-high)]">
+              <div className="flex h-full flex-col p-[4cqi]">
+                <div className="flex items-center justify-between"><span className="brand text-[3.4cqi] leading-none">Fury Co.</span><span className="num text-[5cqi] font-bold leading-none">{state?.mode === "off" ? "" : formatTime(new Date().toISOString(), gym.timezone).split(" ")[0]}</span></div>
+                {preview?.message && state?.mode !== "off" ? <p className="mt-[2cqi] truncate rounded-[1cqi] bg-accent-fill px-[2cqi] py-[1cqi] text-[2.8cqi] font-semibold">{preview.message}</p> : null}
+                {showing ? (
+                  <>
+                    <p className="mt-[3.5cqi] flex items-baseline gap-[2cqi]"><span className="brand text-[8cqi] leading-none" style={{ color: showing.track_color ?? undefined }}>{showing.track ?? "Workout"}</span><span className="wide truncate text-[3cqi] font-semibold text-ink/85">{showing.title}</span></p>
+                    <div className="mt-[3.5cqi] grid grid-cols-3 divide-x divide-white/20">
+                      {showing.items.slice(0, 3).map((item, i) => (
+                        <div key={item.id} className="min-w-0 px-[2cqi] first:pl-0">
+                          <p className="truncate text-[2.8cqi] font-bold"><span className="brand mr-[1.2cqi]" style={{ color: showing.track_color ?? undefined }}>{String.fromCharCode(65 + i)}</span>{item.title}</p>
+                          <p className="num mt-[1cqi] line-clamp-3 text-[3.6cqi] font-bold leading-[1.1]">{item.prescription?.split("\n").find((line) => line.trim())}</p>
+                        </div>
+                      ))}
+                    </div>
+                    {preview && preview.workouts.length > 1 ? <p className="mt-auto text-[2.6cqi] text-muted">and {preview.workouts.length - 1} more on screen</p> : null}
+                  </>
+                ) : (
+                  <p className="m-auto text-[3.4cqi] text-muted">{state?.mode === "off" ? "Screen is blank" : "No published workout to show right now"}</p>
+                )}
+              </div>
             </div>
 
             <ActionForm action={saveDisplay} resetOnSuccess={false}>
               <fieldset>
                 <legend className="mb-2 text-[13px] font-semibold text-muted">Mode</legend>
-                <div className="grid grid-cols-3 gap-1 rounded-full bg-fill p-0.5 text-center text-[13px] font-semibold">
+                <div className="grid grid-cols-3 gap-1 rounded-control bg-fill p-[3px] text-center text-[13px] font-semibold">
                   {[["auto", "Today’s workout"], ["manual", "Pinned"], ["off", "Off"]].map(([value, label]) => (
-                    <label key={value} className="cursor-pointer rounded-full px-2 py-1.5 has-[:checked]:bg-white/20">
+                    <label key={value} className="cursor-pointer rounded-[8px] px-2 py-1.5 text-muted transition-colors has-[:checked]:bg-ink has-[:checked]:text-bg has-[:focus-visible]:outline-2">
                       <input type="radio" name="mode" value={value} defaultChecked={state?.mode === value} className="sr-only" />
                       {label}
                     </label>

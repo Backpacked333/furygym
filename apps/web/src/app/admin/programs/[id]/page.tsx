@@ -64,7 +64,7 @@ export default async function ProgramPage({ params }: PageProps<"/admin/programs
                     return (
                       <td key={d} className="align-top">
                         {placedWorkout ? (
-                          <div className="rounded-2xl bg-raised p-2.5">
+                          <div className="rounded-field bg-raised p-2.5">
                             <Link href={`/admin/programming/workouts/${placedWorkout.workout_id}`} className="block text-xs font-medium leading-tight hover:underline">
                               {placedWorkout.workouts?.title}
                             </Link>
@@ -81,7 +81,7 @@ export default async function ProgramPage({ params }: PageProps<"/admin/programs
                         ) : (
                           <Link
                             href={`/admin/programming/workouts/new?program=${id}&week=${w + 1}&day=${d + 1}`}
-                            className="block rounded-2xl shadow-[inset_0_0_0_1px_var(--color-line)] px-2 py-3 text-center text-xs text-muted hover:border-muted hover:text-ink"
+                            className="block rounded-field shadow-[inset_0_0_0_1px_var(--color-line)] px-2 py-3 text-center text-xs text-muted hover:border-muted hover:text-ink"
                           >
                             + Add
                           </Link>

@@ -18,9 +18,9 @@ export function FindRow({ rows, label }: { rows: string; label: string }) {
   return (
     <>
       <span ref={status} role="status" className="text-[13px] text-muted" />
-      <label ref={box} className="flex h-9 items-center gap-2 rounded-full bg-fill px-3.5 focus-within:shadow-[0_0_0_2px_var(--color-accent)]">
+      <label ref={box} className="flex h-9 items-center gap-2 rounded-control bg-fill px-3 focus-within:shadow-[inset_0_0_0_2px_var(--color-accent-hi)]">
         <Icon name="search" size={16} className="text-muted" />
-        <input type="search" value={typed} onChange={(event) => setTyped(event.target.value)} aria-label={label} placeholder={label} className="w-36 bg-transparent text-[15px] outline-none placeholder:text-muted" />
+        <input type="search" value={typed} onChange={(event) => setTyped(event.target.value)} aria-label={label} placeholder={label} className="w-32 bg-transparent text-[14px] outline-none placeholder:text-muted" />
       </label>
     </>
   );

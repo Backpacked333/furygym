@@ -126,5 +126,7 @@ export async function addFeedback(_: ActionState, form: FormData): Promise<Actio
   const { error } = await supabase.from("coach_feedback").insert({ log_id: text(form, "log_id"), coach_id: user.id, body });
   if (error) return fail(error);
   revalidatePath(`/admin/members/${text(form, "user_id")}`);
+  // The dashboard lists the sessions still waiting for a reply.
+  revalidatePath("/admin");
   return { ok: "Feedback sent." };
 }

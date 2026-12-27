@@ -117,8 +117,9 @@ struct LogWorkoutView: View {
         let unit = draft?.loadUnit ?? .lb
         let letter = String(UnicodeScalar(UInt8(65 + index % 26)))
         return FCard {
-            HStack(alignment: .firstTextBaseline) {
-                Text("\(letter) · \(item.title)").font(.headline)
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(letter).font(FC.brand(22)).foregroundStyle(FC.red)
+                Text(item.title).font(FC.title(.title3))
                 Spacer()
                 if item.isBenchmark {
                     Chip(text: "Benchmark", color: FC.orange)
@@ -129,12 +130,12 @@ struct LogWorkoutView: View {
 
             if multiple {
                 HStack(spacing: 8) {
-                    Text("SET").frame(width: 34)
-                    if metrics.contains(.load) { Text("LOAD").frame(maxWidth: .infinity) }
-                    if metrics.contains(.reps) { Text("REPS").frame(maxWidth: .infinity) }
+                    Text("Set").frame(width: 34)
+                    if metrics.contains(.load) { Text("Load").frame(maxWidth: .infinity) }
+                    if metrics.contains(.reps) { Text("Reps").frame(maxWidth: .infinity) }
                     Color.clear.frame(width: 28)
                 }
-                .font(.caption2.weight(.bold))
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(FC.label2)
                 ForEach(sets.indices, id: \.self) { setIndex in
                     let entry = setBinding(item.id, setIndex)
@@ -180,7 +181,7 @@ struct LogWorkoutView: View {
                 TextField("How did it feel? Notes for your coach", text: first.comments, axis: .vertical)
                     .lineLimit(2...4)
                     .padding(12)
-                    .background(FC.bg3, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(FC.bg3, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
             }
         }
     }
@@ -216,7 +217,7 @@ struct LogWorkoutView: View {
             TextField("Notes for you and your coach", text: Binding(get: { draft?.notes ?? "" }, set: { draft?.notes = $0 }), axis: .vertical)
                 .lineLimit(2...6)
                 .padding(12)
-                .background(FC.bg3, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(FC.bg3, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
         }
     }
 
@@ -348,13 +349,13 @@ private struct LogCell: View {
             TextField(placeholder, text: $text)
                 .keyboardType(keyboard)
                 .multilineTextAlignment(.center)
-                .font(.headline.monospacedDigit())
+                .font(FC.metric(24))
                 .accessibilityLabel(label)
             if let unit { Text(unit).font(.footnote).foregroundStyle(FC.label2) }
         }
         .padding(.horizontal, 10)
-        .frame(maxWidth: .infinity, minHeight: 44)
-        .background(FC.bg3, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .frame(maxWidth: .infinity, minHeight: 50)
+        .background(FC.bg3, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
     }
 }
 
@@ -369,12 +370,12 @@ private struct LabeledCell: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label).font(.footnote.weight(.semibold)).foregroundStyle(FC.label2)
             HStack {
-                TextField(placeholder, text: $text).keyboardType(keyboard).font(.body.monospacedDigit()).accessibilityLabel(label)
+                TextField(placeholder, text: $text).keyboardType(keyboard).font(FC.metric(26)).accessibilityLabel(label)
                 if let unit { Text(unit).foregroundStyle(FC.label2) }
             }
             .padding(.horizontal, 14)
-            .frame(height: 48)
-            .background(FC.bg3, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .frame(height: 56)
+            .background(FC.bg3, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
         }
         .frame(maxWidth: .infinity)
     }
@@ -399,8 +400,8 @@ private struct RPEPicker: View {
                 ForEach(1...10, id: \.self) { number in
                     Button { value = selected == number ? "" : String(number) } label: {
                         Text("\(number)")
-                            .font(.footnote.weight(.semibold))
-                            .frame(maxWidth: .infinity, minHeight: 34)
+                            .font(FC.metric(19))
+                            .frame(maxWidth: .infinity, minHeight: 44)
                             .background(selected == number ? FC.redFill : FC.bg3, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                     }
                     .buttonStyle(.plain)
@@ -475,35 +476,32 @@ struct WorkoutCompleteView: View {
                     Spacer()
                     Button("Done", action: done).buttonStyle(.fc(.glass, size: .medium, fullWidth: false))
                 }
-                Image(systemName: pr == nil ? "checkmark" : "medal.fill")
-                    .font(.system(size: 38, weight: .bold))
-                    .foregroundStyle(pr == nil ? FC.green : FC.yellow)
-                    .frame(width: 88, height: 88)
-                    .background((pr == nil ? FC.green : FC.yellow).opacity(0.2), in: Circle())
-                    .scaleEffect(revealed || reduceMotion ? 1 : 0.4)
-                    .padding(.top, 12)
-                Eyebrow(text: pr == nil ? "Workout complete" : result.result.prs.count == 1 ? "New personal record" : "\(result.result.prs.count) new personal records", color: pr == nil ? FC.green : FC.yellow)
-
-                if let pr {
-                    headline(pr)
-                    Text(pr.title).font(.body).foregroundStyle(FC.label2)
-                } else {
-                    Text(result.title).font(.title.bold()).multilineTextAlignment(.center)
+                VStack(alignment: .leading, spacing: 10) {
+                    Image(systemName: pr == nil ? "checkmark" : "medal.fill")
+                        .font(.system(size: 34, weight: .bold))
+                        .foregroundStyle(pr == nil ? FC.green : FC.yellow)
+                        .scaleEffect(revealed || reduceMotion ? 1 : 0.4, anchor: .leading)
+                    Text(pr == nil ? "Workout complete" : result.result.prs.count == 1 ? "New personal record" : "\(result.result.prs.count) new personal records")
+                        .font(FC.brand(38)).textCase(.uppercase).foregroundStyle(pr == nil ? .white : FC.yellow)
+                        .minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                    if let pr {
+                        headline(pr)
+                        Text(pr.title).font(FC.title(.title3))
+                    } else {
+                        Text(result.title).font(FC.title(.title3)).foregroundStyle(FC.label2)
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 12)
 
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 10)], spacing: 10) {
-                    if let seconds = result.submission.durationSeconds { tile("Session", String(shown(Double(max(1, seconds / 60)))), "min") }
-                    if result.volume > 0 { tile("Volume", String(shown(result.volume)), result.unit.rawValue) }
-                    if let time = result.time { tile("Time", Format.duration(time), "min") }
-                    if let rpe = result.averageRPE { tile("RPE", Format.number((rpe * 10).rounded() / 10), "avg") }
-                }
+                if !stats.isEmpty { StatStrip(items: stats) }
 
                 ListGroup {
                     if let pr, let kg = pr.loadKg {
-                        ListRow(systemImage: "chart.line.uptrend.xyaxis", iconColor: FC.green, title: "Est. 1RM",
+                        ListRow(systemImage: "chart.line.uptrend.xyaxis", title: "Est. 1RM",
                                 value: Format.load(TrainingMath.displayLoad(kilograms: TrainingMath.estimatedOneRepMax(load: kg, reps: pr.reps), unit: result.unit), unit: result.unit.rawValue), showChevron: false)
                     }
-                    ListRow(systemImage: "flame.fill", iconColor: FC.redFill, title: "Week streak", value: result.weekStreak == 1 ? "1 week" : "\(result.weekStreak) weeks", showChevron: false)
+                    ListRow(systemImage: "flame.fill", title: "Week streak", value: result.weekStreak == 1 ? "1 week" : "\(result.weekStreak) weeks", showChevron: false)
                     ListRow(systemImage: "bubble.left.and.bubble.right.fill", title: "Coach review", subtitle: "Feedback appears on this workout when your coach replies", showChevron: false, isLast: true)
                 }
 
@@ -528,26 +526,24 @@ struct WorkoutCompleteView: View {
 
     @ViewBuilder private func headline(_ pr: LogResult.PR) -> some View {
         if let time = pr.timeSeconds {
-            Text(Format.duration(time)).font(FC.metric(56))
+            Text(Format.duration(time)).font(FC.metric(112)).lineLimit(1).minimumScaleFactor(0.5)
         } else if let kg = pr.loadKg {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(revealed || reduceMotion ? Format.number(TrainingMath.displayLoad(kilograms: kg, unit: result.unit)) : "0").font(FC.metric(56)).contentTransition(.numericText())
+                Text(revealed || reduceMotion ? Format.number(TrainingMath.displayLoad(kilograms: kg, unit: result.unit)) : "0").font(FC.metric(112)).lineLimit(1).minimumScaleFactor(0.5).contentTransition(.numericText())
                 Text("\(result.unit.rawValue)\(pr.reps.map { " × \($0)" } ?? "")").font(.title2.weight(.semibold)).foregroundStyle(FC.label2)
             }
         } else if let reps = pr.reps {
-            Text("\(reps) reps").font(FC.metric(56))
+            Text("\(reps) reps").font(FC.metric(112)).lineLimit(1).minimumScaleFactor(0.5)
         }
     }
 
-    private func tile(_ label: String, _ value: String, _ unit: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(.footnote).foregroundStyle(FC.label2)
-            Text(value).font(FC.metric(22)).contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.6)
-            Text(unit).font(.footnote).foregroundStyle(FC.label2)
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(FC.bg2, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    private var stats: [StatStrip.Item] {
+        var items: [StatStrip.Item] = []
+        if let seconds = result.submission.durationSeconds { items.append(.init(label: "Session", value: String(shown(Double(max(1, seconds / 60)))), unit: "min")) }
+        if result.volume > 0 { items.append(.init(label: "Volume", value: shown(result.volume).formatted(), unit: result.unit.rawValue)) }
+        if let time = result.time { items.append(.init(label: "Time", value: Format.duration(time), unit: "min")) }
+        if let rpe = result.averageRPE { items.append(.init(label: "RPE", value: Format.number((rpe * 10).rounded() / 10), unit: "average")) }
+        return items
     }
 }
 

@@ -20,7 +20,7 @@ export default async function ProgramsPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Coaching" title="Online programs" description="Time-bound programs athletes buy and start on their own date. Each athlete's calendar is built from their start date." />
+      <PageHeader title="Online programs" description="Time-bound programs athletes buy and start on their own date. Each athlete's calendar is built from their start date." />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_20rem]">
         <Card title="Programs">
           {programs?.length ? (

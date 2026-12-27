@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ActionButton } from "@/components/forms";
 import { Icon } from "@/components/icons";
-import { Avatar, Badge, Card, Empty, LinkButton, PageHeader, Segmented, Stat, Table, Td, type Tone } from "@/components/ui";
+import { Avatar, Badge, Card, Empty, LinkButton, PageHeader, Segmented, Stat, Stats, Table, Td, type Tone } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
 import { addDays, formatDate, formatDateTime, money, todayInZone } from "@/lib/format";
 import { getStripe } from "@/lib/stripe/client";
@@ -53,7 +53,6 @@ export default async function MembershipsPage({ searchParams }: PageProps<"/admi
   return (
     <>
       <PageHeader
-        eyebrow="Business"
         title="Memberships"
         actions={
           <>
@@ -64,15 +63,15 @@ export default async function MembershipsPage({ searchParams }: PageProps<"/admi
         }
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <Stats className="grid-cols-2 *:last:col-span-2 lg:grid-cols-5 lg:*:last:col-span-1">
         <Stat label="Active members" value={stats.active_members ?? 0} hint={`+${stats.new_memberships ?? 0} in 30 days`} />
         <Stat label="On intro offer" value={intro.length} hint="Convert or lapse when it ends" />
         <Stat label="Frozen" value={stats.frozen_members ?? 0} />
         <Stat label="Past due" value={pastDue.length} tone={pastDue.length ? "warn" : undefined} hint={pastDue.length ? `${money(atRisk)} at risk` : "All paid up"} />
         <Stat label="30-day churn" value={stats.churn_rate != null ? `${(Number(stats.churn_rate) * 100).toFixed(1)}%` : "—"} hint={`${stats.recurring_churned ?? 0} of ${stats.recurring_at_period_start ?? 0} recurring`} />
-      </div>
+      </Stats>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[1.9fr_1fr]">
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
         <Card title="All members" actions={<Segmented active={filter} options={FILTERS.map((f) => ({ label: f, href: f === "All" ? "/admin/memberships" : `/admin/memberships?show=${f.toLowerCase().replace(" ", "-")}` }))} />}>
           {rows.length ? (
             <Table head={["Member", "Plan", "Status", "Next", <span key="a" className="block text-right">Amount</span>]}>
@@ -103,7 +102,7 @@ export default async function MembershipsPage({ searchParams }: PageProps<"/admi
           {failed?.length ? (
             <ul className="space-y-3">
               {failed.map((p) => (
-                <li key={p.id} className="rounded-2xl bg-raised p-3.5">
+                <li key={p.id} className="rounded-field bg-raised p-3.5">
                   <div className="flex items-center justify-between gap-2">
                     {p.user_id ? <Link href={`/admin/members/${p.user_id}`} className="font-semibold hover:underline">{p.profiles?.full_name ?? "Member"}</Link> : <span className="font-semibold">Deleted account</span>}
                     <span className="font-semibold tabular-nums text-warn">{money(p.amount_cents, p.currency)}</span>

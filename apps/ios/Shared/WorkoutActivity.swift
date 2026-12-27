@@ -51,13 +51,13 @@ struct WorkoutActivityBanner: View {
     var body: some View {
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(workout.uppercased()).font(.caption2.weight(.bold)).tracking(1).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+                Text(workout).font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
                 Text(state.block).font(.headline).foregroundStyle(.white).lineLimit(2)
                 Text(state.label).font(.subheadline.weight(.semibold)).foregroundStyle(state.isRest ? Self.green : Self.red)
             }
             Spacer(minLength: 8)
             WorkoutActivityTime(state: state)
-                .font(.system(size: 40, weight: .heavy))
+                .font(.system(size: 52, weight: .bold).width(.condensed))
                 .foregroundStyle(.white)
                 .frame(maxWidth: 150, alignment: .trailing)
                 .minimumScaleFactor(0.6)

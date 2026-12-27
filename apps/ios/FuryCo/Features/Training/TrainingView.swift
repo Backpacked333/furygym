@@ -24,10 +24,10 @@ extension CalendarEntry {
         }
     }
 
-    /// "STRENGTH" or "SELECTION · W3·D2"
+    /// "Strength" or "Selection, week 3 day 2"
     var eyebrow: String {
-        let track = (trackName ?? (source == .program ? "Program" : "Workout")).uppercased()
-        if source == .program, let week, let day { return "\(track) · W\(week)·D\(day)" }
+        let track = (trackName ?? (source == .program ? "Program" : "Workout"))
+        if source == .program, let week, let day { return "\(track), week \(week) day \(day)" }
         return track
     }
 }
@@ -49,9 +49,9 @@ struct EntryRow: View {
     private var label: some View {
         let color = Color(hex: entry.trackColor)
         return HStack(spacing: 12) {
-            Capsule().fill(color).frame(width: 3, height: 36)
+            Slant().fill(color).frame(width: 9, height: 26)
             VStack(alignment: .leading, spacing: 2) {
-                Text(entry.eyebrow).font(.caption2.weight(.bold)).foregroundStyle(color)
+                Text(entry.eyebrow).font(.footnote).foregroundStyle(FC.label2).lineLimit(1)
                 Text(entry.locked ? (unlockLabel ?? entry.title) : entry.title).font(.headline).lineLimit(1)
             }
             Spacer(minLength: 8)
@@ -64,9 +64,9 @@ struct EntryRow: View {
             }
         }
         .padding(.horizontal, 14)
-        .frame(minHeight: 58)
-        .background(FC.bg2, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(highlighted ? FC.red.opacity(0.8) : .clear, lineWidth: 1.5))
+        .frame(minHeight: 62)
+        .background(FC.bg2, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous).stroke(highlighted ? FC.red.opacity(0.8) : .clear, lineWidth: 1.5))
         .contentShape(Rectangle())
     }
 }
@@ -166,8 +166,8 @@ struct TrainingView: View {
             let isToday = day == model.today
             HStack(alignment: .top, spacing: 12) {
                 VStack(spacing: 0) {
-                    Text(DateText.weekdayShort(day, in: model.timeZone).uppercased()).font(.caption2.weight(.bold)).foregroundStyle(isToday ? FC.red : FC.label2)
-                    Text("\(day.day)").font(.title3.weight(.bold)).foregroundStyle(isToday ? FC.red : .white)
+                    Text("\(day.day)").font(FC.metric(30)).foregroundStyle(isToday ? FC.red : .white)
+                    Text(DateText.weekdayShort(day, in: model.timeZone)).font(.footnote.weight(.semibold)).foregroundStyle(isToday ? FC.redHi : FC.label2)
                 }
                 .frame(width: 40)
                 .padding(.top, 8)
@@ -202,16 +202,16 @@ struct TrainingView: View {
                             Button { selectedDay = day } label: {
                                 VStack(spacing: 3) {
                                     Text("\(day.day)")
-                                        .font(.subheadline.weight(day == model.today ? .bold : .regular))
-                                        .foregroundStyle(day == shown ? .white : day == model.today ? FC.red : inMonth ? .white : FC.label3)
-                                        .frame(width: 34, height: 34)
-                                        .background(day == shown ? FC.redFill : .clear, in: Circle())
+                                        .font(FC.metric(20))
+                                        .foregroundStyle(day == shown ? .black : day == model.today ? FC.red : inMonth ? .white : FC.label3)
+                                        .frame(width: 38, height: 36)
+                                        .background(day == shown ? FC.chalk : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                                     HStack(spacing: 2) {
                                         ForEach(entries.prefix(3)) { entry in
-                                            Circle().fill(entry.isCompleted ? FC.green : Color(hex: entry.trackColor)).frame(width: 4, height: 4)
+                                            Slant().fill(entry.isCompleted ? FC.green : Color(hex: entry.trackColor)).frame(width: 6, height: 8)
                                         }
                                     }
-                                    .frame(height: 4)
+                                    .frame(height: 8)
                                 }
                                 .frame(maxWidth: .infinity)
                             }
@@ -221,7 +221,7 @@ struct TrainingView: View {
                     }
                 }
             }
-            Text(DateText.longDay(shown, in: model.timeZone)).font(.headline).padding(.horizontal, 4)
+            Text(DateText.longDay(shown, in: model.timeZone)).font(FC.title(.title3)).padding(.horizontal, 4)
             let list = sorted(byDay[shown] ?? [])
             if list.isEmpty {
                 Text("Rest day").font(.subheadline).foregroundStyle(FC.label2).padding(.horizontal, 4)

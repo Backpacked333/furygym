@@ -107,7 +107,7 @@ struct MainTabs: View {
     }
 }
 
-/// The floating glass tab bar with the red check-in button beside it.
+/// The floating glass tab bar with the red check-in button beside it, always within reach.
 struct FloatingTabBar: View {
     @Environment(AppModel.self) private var model
 
@@ -130,10 +130,10 @@ struct FloatingTabBar: View {
                             Image(systemName: icon).symbolVariant(active ? .fill : .none).font(.system(size: 20, weight: .medium))
                             Text(title).font(.system(size: 10, weight: .semibold))
                         }
-                        .foregroundStyle(active ? FC.red : .white)
+                        .foregroundStyle(active ? .white : FC.label2)
                         .frame(maxWidth: .infinity, minHeight: 54)
-                        .background(active ? Color.white.opacity(0.10) : .clear, in: Capsule())
-                        .contentShape(Capsule())
+                        .background(active ? Color.white.opacity(0.13) : .clear, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(title)
@@ -141,22 +141,21 @@ struct FloatingTabBar: View {
                 }
             }
             .padding(4)
-            .background(GlassBackground(shape: Capsule(), dark: true))
+            .background(GlassBackground(shape: RoundedRectangle(cornerRadius: 20, style: .continuous), dark: true))
 
             Button {
                 model.tab = .checkIn
             } label: {
                 Image(systemName: "qrcode")
                     .font(.system(size: 24, weight: .semibold))
-                    .foregroundStyle(model.tab == .checkIn ? .white : FC.redHi)
+                    .foregroundStyle(model.tab == .checkIn ? FC.redFill : .white)
                     .frame(width: 62, height: 62)
-                    .background(model.tab == .checkIn ? FC.redFill : FC.red.opacity(0.20), in: Circle())
-                    .overlay(Circle().stroke(FC.red.opacity(0.4), lineWidth: 0.5))
+                    .background(model.tab == .checkIn ? FC.chalk : FC.redFill, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Check in")
         }
-        .padding(.horizontal, 21)
+        .padding(.horizontal, 16)
         .padding(.top, 20)
         .padding(.bottom, 6)
         .background(LinearGradient(colors: [.black.opacity(0), .black.opacity(0.7)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())

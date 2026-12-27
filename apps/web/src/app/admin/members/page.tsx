@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { Badge, Card, Empty, Input, PageHeader, StatusBadge, Table, Td, buttonClass } from "@/components/ui";
+import { Avatar, Badge, Card, Empty, PageHeader, StatusBadge, Table, Td, cx } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { formatDateTime, titleCase } from "@/lib/format";
+import { MemberSearch } from "./search";
 
-export const metadata = { title: "Members" };
+export const metadata = { title: "Athletes" };
 
 const FILTERS = [
   ["all", "Everyone"],
@@ -51,32 +52,35 @@ export default async function MembersPage({ searchParams }: PageProps<"/admin/me
 
   return (
     <>
-      <PageHeader eyebrow="Coaching" title="Members" description={`${members?.length ?? 0} ${members?.length === 1 ? "person" : "people"} at ${gym.name}, athletes and staff.`} />
-      <nav aria-label="Filter members" className="mb-3 flex flex-wrap gap-2">
-        {FILTERS.map(([key, label]) => (
-          <Link key={key} href={hrefFor(key)} aria-current={show === key ? "page" : undefined} className={`rounded-full px-3.5 py-1.5 text-sm font-medium ${show === key ? "bg-ink text-bg" : "bg-fill text-muted hover:text-ink"}`}>
-            {label} <span className="tabular-nums opacity-70">{counts[key]}</span>
-          </Link>
-        ))}
-      </nav>
-      <form className="mb-4 flex max-w-md gap-2">
-        {show !== "all" ? <input type="hidden" name="show" value={show} /> : null}
-        <Input name="q" defaultValue={q} placeholder="Search by name or email" />
-        <button className={buttonClass("secondary")}>Search</button>
-      </form>
+      <PageHeader title="Athletes" description={`${members?.length ?? 0} ${members?.length === 1 ? "person" : "people"} at ${gym.name}, athletes and staff.`} />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <nav aria-label="Filter members" className="-mx-1 flex max-w-full gap-1 overflow-x-auto px-1 [scrollbar-width:none]">
+          {FILTERS.map(([key, label]) => (
+            <Link key={key} href={hrefFor(key)} aria-current={show === key ? "page" : undefined} className={cx("flex h-10 shrink-0 items-center gap-1.5 rounded-control px-3 text-[14px] font-medium transition-colors", show === key ? "bg-ink text-bg" : "text-muted hover:bg-fill hover:text-ink")}>
+              {label} <span className={cx("num", show === key ? "opacity-70" : "text-faint")}>{counts[key]}</span>
+            </Link>
+          ))}
+        </nav>
+        <MemberSearch q={q} show={show !== "all" ? show : undefined} />
+      </div>
       <Card>
         {rows.length ? (
-          <Table head={["Name", "Role", "Membership", "Programs", "Joined"]}>
+          <Table head={["Name", <span key="r" className="hidden md:inline">Role</span>, "Membership", <span key="p" className="hidden md:inline">Programs</span>, <span key="j" className="hidden md:inline">Joined</span>]}>
             {rows.map((m) => {
               const mine = (memberships ?? []).filter((x) => x.user_id === m.user_id);
               const programs = (enrollments ?? []).filter((x) => x.user_id === m.user_id);
               return (
                 <tr key={m.user_id}>
                   <Td>
-                    <Link href={`/admin/members/${m.user_id}`} className="font-medium hover:underline">{m.profiles?.full_name || "(no name)"}</Link>
-                    <span className="block text-xs text-muted">{m.profiles?.email}</span>
+                    <span className="flex items-center gap-3">
+                      <Avatar name={m.profiles?.full_name || m.profiles?.email} size={36} />
+                      <span className="min-w-0">
+                        <Link href={`/admin/members/${m.user_id}`} className="font-semibold hover:underline">{m.profiles?.full_name || "(no name)"}</Link>
+                        <span className="block text-[13px] text-muted max-md:max-w-[42vw] max-md:truncate">{m.profiles?.email}</span>
+                      </span>
+                    </span>
                   </Td>
-                  <Td>{m.role === "athlete" ? <span className="text-muted">Athlete</span> : <Badge tone="accent">{titleCase(m.role)}</Badge>}</Td>
+                  <Td className="max-md:hidden">{m.role === "athlete" ? <span className="text-muted">Athlete</span> : <Badge tone="accent">{titleCase(m.role)}</Badge>}</Td>
                   <Td>
                     {mine.length ? mine.map((x, i) => (
                       <span key={i} className="mr-2 inline-flex items-center gap-1.5">
@@ -86,8 +90,8 @@ export default async function MembersPage({ searchParams }: PageProps<"/admin/me
                       </span>
                     )) : <span className="text-muted">None</span>}
                   </Td>
-                  <Td className="text-muted">{programs.map((p) => p.programs?.name).join(", ") || "—"}</Td>
-                  <Td className="text-muted">{formatDateTime(m.joined_at, gym.timezone).split(",").slice(0, 2).join(",")}</Td>
+                  <Td className="text-muted max-md:hidden">{programs.map((p) => p.programs?.name).join(", ") || "—"}</Td>
+                  <Td className="whitespace-nowrap text-muted max-md:hidden">{formatDateTime(m.joined_at, gym.timezone).split(",").slice(0, 2).join(",")}</Td>
                 </tr>
               );
             })}

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ActionButton } from "@/components/forms";
-import { Icon } from "@/components/icons";
-import { Card, Empty } from "@/components/ui";
+import { Icon, type IconName } from "@/components/icons";
+import { Card, Empty, cx } from "@/components/ui";
 import type { requireStaff } from "@/lib/auth";
 import { addDays, formatDate, formatDateTime, todayInZone } from "@/lib/format";
 import { getStripe } from "@/lib/stripe/client";
@@ -44,7 +44,7 @@ export async function SetupChecklist({ supabase }: Pick<Viewer, "supabase">) {
       <ol className="grid gap-x-6 gap-y-1 md:grid-cols-2" data-testid="setup-checklist">
         {steps.map((step) => (
           <li key={step.title} data-done={step.done}>
-            <Link href={step.href} className="flex items-start gap-3 rounded-2xl px-2 py-2 hover:bg-fill-soft">
+            <Link href={step.href} className="flex items-start gap-3 rounded-control px-2 py-2.5 hover:bg-fill-soft">
               <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${step.done ? "bg-good text-black" : "shadow-[inset_0_0_0_1.5px_var(--color-faint)]"}`}>
                 {step.done ? <Icon name="check" size={13} /> : null}
               </span>
@@ -63,12 +63,17 @@ export async function SetupChecklist({ supabase }: Pick<Viewer, "supabase">) {
   );
 }
 
-function Group({ title, more, children }: { title: string; more?: { count: number; href: string }; children: ReactNode }) {
+const URGENCY = { now: "bg-bad/15 text-bad", soon: "bg-warn/15 text-warn", good: "bg-gold/15 text-gold", quiet: "bg-fill text-muted" };
+
+function Group({ title, icon, urgency, more, children }: { title: string; icon: IconName; urgency: keyof typeof URGENCY; more?: { count: number; href: string }; children: ReactNode }) {
   return (
-    <section>
-      <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">{title}</h3>
-      <ul className="space-y-1 text-sm">{children}</ul>
-      {more && more.count > 0 ? <Link href={more.href} className="mt-1 inline-block text-[13px] text-muted hover:underline">+{more.count} more</Link> : null}
+    <section className="flex gap-3.5 py-4">
+      <span className={cx("flex size-9 shrink-0 items-center justify-center rounded-control", URGENCY[urgency])}><Icon name={icon} size={18} /></span>
+      <div className="min-w-0 flex-1">
+        <h3 className="text-[14px] font-semibold leading-5">{title}</h3>
+        <ul className="mt-1 space-y-1 text-[14px]">{children}</ul>
+        {more && more.count > 0 ? <Link href={more.href} className="mt-1 inline-block text-[13px] text-muted hover:underline">+{more.count} more</Link> : null}
+      </div>
     </section>
   );
 }
@@ -90,44 +95,44 @@ export async function NeedsAttention({ supabase, gym }: Pick<Viewer, "supabase" 
   const groups = [pastDue.data, thawing.data, waitlists.data, quiet.data, rewards.data].filter((g) => g?.length).length + (reported.count ? 1 : 0);
 
   return (
-    <Card title="Needs attention" className="mt-4">
+    <Card title="Needs attention">
       {groups ? (
-        <div className="grid gap-x-8 gap-y-5 md:grid-cols-2 xl:grid-cols-5" data-testid="needs-attention">
+        <div className="-my-4 divide-y divide-line" data-testid="needs-attention">
           {reported.count ? (
-            <Group title={`Reported in Community (${reported.count})`}>
+            <Group icon="alert" urgency="now" title={`Reported in Community (${reported.count})`}>
               <li><Link href="/admin/community" className="font-medium hover:underline">Review now</Link> <span className="text-muted">Posts and comments athletes flagged</span></li>
             </Group>
           ) : null}
           {pastDue.data?.length ? (
-            <Group title={`Payment failed (${pastDue.data.length})`} more={{ count: pastDue.data.length - SHOWN, href: "/admin/members?show=past_due" }}>
+            <Group icon="card" urgency="now" title={`Payment failed (${pastDue.data.length})`} more={{ count: pastDue.data.length - SHOWN, href: "/admin/members?show=past_due" }}>
               {pastDue.data.slice(0, SHOWN).map((m) => (
                 <li key={m.id}><Link href={`/admin/members/${m.user_id}`} className="font-medium hover:underline">{name(m.profiles)}</Link> <span className="text-muted">{m.membership_plans?.name}</span></li>
               ))}
             </Group>
           ) : null}
           {thawing.data?.length ? (
-            <Group title={`Freeze ends this week (${thawing.data.length})`} more={{ count: thawing.data.length - SHOWN, href: "/admin/members?show=frozen" }}>
+            <Group icon="snow" urgency="quiet" title={`Freeze ends this week (${thawing.data.length})`} more={{ count: thawing.data.length - SHOWN, href: "/admin/members?show=frozen" }}>
               {thawing.data.slice(0, SHOWN).map((m) => (
                 <li key={m.id}><Link href={`/admin/members/${m.user_id}`} className="font-medium hover:underline">{name(m.profiles)}</Link> <span className="text-muted">back {formatDate(m.frozen_until!, { weekday: "short", month: "short", day: "numeric" })}</span></li>
               ))}
             </Group>
           ) : null}
           {waitlists.data?.length ? (
-            <Group title={`Full with a waitlist (${waitlists.data.length})`} more={{ count: waitlists.data.length - SHOWN, href: "/admin/schedule" }}>
+            <Group icon="calendar" urgency="soon" title={`Full with a waitlist (${waitlists.data.length})`} more={{ count: waitlists.data.length - SHOWN, href: "/admin/schedule" }}>
               {waitlists.data.slice(0, SHOWN).map((s) => (
                 <li key={s.id}><Link href={`/admin/schedule/sessions/${s.id}`} className="font-medium hover:underline">{s.title}</Link> <span className="text-muted">{formatDateTime(s.starts_at, gym.timezone)} · {s.waitlist_count} waiting</span></li>
               ))}
             </Group>
           ) : null}
           {quiet.data?.length ? (
-            <Group title={`Not seen in ${QUIET_DAYS} days (${quiet.data.length})`} more={{ count: quiet.data.length - SHOWN, href: "/admin/members?show=active" }}>
+            <Group icon="clock" urgency="soon" title={`Not seen in ${QUIET_DAYS} days (${quiet.data.length})`} more={{ count: quiet.data.length - SHOWN, href: "/admin/members?show=active" }}>
               {quiet.data.slice(0, SHOWN).map((m) => (
                 <li key={m.user_id}><Link href={`/admin/members/${m.user_id}`} className="font-medium hover:underline">{m.full_name || m.email || "(no name)"}</Link> <span className="text-muted">{m.last_visit ? `last in ${formatDate(m.last_visit.slice(0, 10), { month: "short", day: "numeric" })}` : "never checked in"}</span></li>
               ))}
             </Group>
           ) : null}
           {rewards.data?.length ? (
-            <Group title={`Reward earned (${rewards.data.length})`}>
+            <Group icon="trophy" urgency="good" title={`Reward earned (${rewards.data.length})`}>
               {rewards.data.slice(0, SHOWN).map((m) => (
                 <li key={m.user_id} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1" data-testid="reward-due">
                   <span><Link href={`/admin/members/${m.user_id}`} className="font-medium hover:underline">{m.full_name || m.email || "(no name)"}</Link> <span className="text-muted">{m.visits} visits</span></span>
@@ -139,7 +144,7 @@ export async function NeedsAttention({ supabase, gym }: Pick<Viewer, "supabase" 
           ) : null}
         </div>
       ) : (
-        <Empty>Nothing needs attention: no failed payments, waitlists or members gone quiet.</Empty>
+        <Empty>All clear. No failed payments, waitlists or members gone quiet.</Empty>
       )}
     </Card>
   );

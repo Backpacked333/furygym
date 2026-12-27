@@ -36,11 +36,11 @@ struct CheckInView: View {
                                 ProgressView().tint(.black)
                             }
                         }
-                        .frame(width: 276, height: 276)
-                        .background(.white, in: RoundedRectangle(cornerRadius: 36, style: .continuous))
+                        .frame(width: 300, height: 300)
+                        .background(.white, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                         .accessibilityLabel(checkedIn ? "Checked in" : "Your check-in code")
 
-                        Text(model.profile?.fullName ?? "").font(.headline)
+                        Text(model.profile?.fullName ?? "").font(FC.title(.title2))
                         Text(checkedIn ? "You’re checked in. Have a good session." : "Hold to the front-desk scanner · new code in \(CheckInCode.secondsRemaining(at: context.date))s")
                             .font(.footnote).foregroundStyle(FC.label2).monospacedDigit()
                     }
@@ -64,14 +64,9 @@ struct CheckInView: View {
             HStack {
                 Label("\(milestone.target)-class milestone", systemImage: "medal.fill").font(.headline).foregroundStyle(.white)
                 Spacer()
-                Text("\(milestone.visits) / \(milestone.target)").font(.subheadline.weight(.semibold)).monospacedDigit()
+                Text("\(milestone.visits) / \(milestone.target)").font(FC.score(.title3))
             }
-            GeometryReader { proxy in
-                Capsule().fill(FC.fill).overlay(alignment: .leading) {
-                    Capsule().fill(FC.yellow).frame(width: proxy.size.width * CGFloat(Double(milestone.visits) / Double(milestone.target)))
-                }
-            }
-            .frame(height: 6)
+            Seats(capacity: milestone.target, booked: milestone.visits, color: FC.yellow, height: 14)
             Text(model.gym?.milestoneReward.map { "\(milestone.remaining) more \(milestone.remaining == 1 ? "visit" : "visits") unlocks \($0)" }
                 ?? "\(milestone.remaining) more \(milestone.remaining == 1 ? "visit" : "visits") to go")
                 .font(.footnote).foregroundStyle(FC.label2)

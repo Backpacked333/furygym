@@ -41,7 +41,7 @@ export default async function HubPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Facility" title="Fury Hub" description="News, videos, offers and the shop link that athletes open from Today in the app." />
+      <PageHeader title="Fury Hub" description="News, videos, offers and the shop link that athletes open from Today in the app." />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_26rem]">
         <Card title="Posts">
           {posts?.length ? (
@@ -64,7 +64,7 @@ export default async function HubPage() {
                           {post.ends_on && !over ? <span className="text-xs text-muted">until {formatDate(post.ends_on, { month: "short", day: "numeric" })}</span> : null}
                         </span>
                       </summary>
-                      <ActionForm action={saveHubPost} resetOnSuccess={false} className="mt-3 rounded-2xl bg-raised/50 p-3.5">
+                      <ActionForm action={saveHubPost} resetOnSuccess={false} className="mt-3 rounded-field bg-raised/50 p-3.5">
                         <PostFields post={post} />
                         <div className="mt-3"><SubmitButton small>Save</SubmitButton></div>
                       </ActionForm>

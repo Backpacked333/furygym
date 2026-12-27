@@ -60,7 +60,7 @@ struct HubPosts: View {
                         }
                         Spacer(minLength: 0)
                         if let duration = post.duration {
-                            Text(duration).font(.footnote.weight(.semibold).monospacedDigit()).padding(.horizontal, 10).frame(height: 26).background(GlassBackground(shape: Capsule()))
+                            Text(duration).font(.footnote.weight(.semibold).monospacedDigit()).padding(.horizontal, 10).frame(height: 26).background(GlassBackground(shape: RoundedRectangle(cornerRadius: 12, style: .continuous)))
                         }
                     }
                     .multilineTextAlignment(.leading)

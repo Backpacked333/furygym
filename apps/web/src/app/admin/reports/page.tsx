@@ -1,18 +1,36 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons";
-import { Badge, Card, Empty, Field, Input, LinkButton, PageHeader, Segmented, Stat, Table, Td, buttonClass, type Tone } from "@/components/ui";
+import { Badge, Card, Empty, Field, Input, LinkButton, PageHeader, Segmented, Stat, Stats, Table, Td, buttonClass, type Tone } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
 import { addDays, dateInZone, formatDate, money, titleCase, todayInZone, zonedToUtc } from "@/lib/format";
+
+import { everyRow } from "@/lib/paging";
+import { DailyChart, type Bucket } from "./daily-chart";
 
 export const metadata = { title: "Revenue" };
 
 const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
 const STREAMS: Record<string, { label: string; color: string; tone: Tone }> = {
-  membership: { label: "Facility memberships", color: "#ff4245", tone: "accent" },
+  membership: { label: "Facility memberships", color: "#ee3338", tone: "accent" },
   program: { label: "Digital programs", color: "#6d7cff", tone: "indigo" },
-  packs: { label: "Class packs & drop-ins", color: "#ff9230", tone: "warn" },
+  packs: { label: "Class packs & drop-ins", color: "#d98a00", tone: "warn" },
 };
 const streamOf = (kind: string) => (kind === "membership" || kind === "intro" ? "membership" : kind === "program" ? "program" : "packs");
+
+/** The period cut into days, or weeks or months once days would be too thin to point at. */
+function cut(from: string, to: string): { unit: "day" | "week" | "month"; buckets: Bucket[] } {
+  const length = Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
+  const unit = length <= 45 ? "day" : length <= 200 ? "week" : "month";
+  const buckets: Bucket[] = [];
+  for (let day = from; day <= to; ) {
+    // Months follow the calendar, so the last day is found from the first day of the next one.
+    const nextMonth = `${addDays(`${day.slice(0, 8)}28`, 4).slice(0, 8)}01`;
+    const last = unit === "day" ? day : unit === "week" ? addDays(day, 6) : addDays(nextMonth, -1);
+    buckets.push({ from: day, to: last > to ? to : last, cents: {} });
+    day = addDays(last, 1);
+  }
+  return { unit, buckets };
+}
 
 export default async function ReportsPage({ searchParams }: PageProps<"/admin/reports">) {
   const { supabase, gym } = await requireAdmin();
@@ -44,13 +62,24 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
   if (show === "failed") listQuery = listQuery.eq("status", "failed");
 
   const inPeriod = `and(paid_at.gte.${start},paid_at.lt.${end}),and(paid_at.is.null,created_at.gte.${start},created_at.lt.${end})`;
-  const [revenue, overview, { data: payments, count: matching }, { data: payouts }, { count: refunded }] = await Promise.all([
+  const [revenue, overview, { data: payments, count: matching }, { data: payouts }, { count: refunded }, sales] = await Promise.all([
     supabase.rpc("report_revenue", { p_gym: gym.id, p_from: from, p_to: to }),
     supabase.rpc("report_overview", { p_gym: gym.id, p_from: from, p_to: to }),
     listQuery.order("created_at", { ascending: false }).limit(LIST),
     supabase.from("payouts").select("*").order("arrival_date", { ascending: false }).limit(6),
     supabase.from("payments").select("id", { count: "exact", head: true }).or(inPeriod).gt("refunded_cents", 0),
+    // Counted the way report_revenue counts, so the chart adds up to the figures above it. If it cannot be read, the page does without it.
+    everyRow((a, b) =>
+      supabase.from("payments").select("kind, amount_cents, tax_cents, paid_at").in("status", ["succeeded", "refunded", "partially_refunded"]).gte("paid_at", start).lt("paid_at", end).order("paid_at").order("id").range(a, b),
+    ).catch(() => []),
   ]);
+  const { unit, buckets } = from <= to ? cut(from, to) : { unit: "day" as const, buckets: [] };
+  for (const sale of sales) {
+    const on = dateInZone(new Date(sale.paid_at!), gym.timezone);
+    const bucket = buckets.find((b) => on >= b.from && on <= b.to);
+    const stream = streamOf(sale.kind);
+    if (bucket) bucket.cents[stream] = (bucket.cents[stream] ?? 0) + sale.amount_cents - sale.tax_cents;
+  }
 
   const rows = revenue.data ?? [];
   const stats = (overview.data ?? {}) as Record<string, number | null>;
@@ -70,7 +99,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
   return (
     <>
       <PageHeader
-        eyebrow={<>Business · {formatDate(from, { month: "short", day: "numeric" })} – {formatDate(to, { month: "short", day: "numeric", year: "numeric" })}</>}
+        eyebrow={<>{formatDate(from, { month: "short", day: "numeric" })} – {formatDate(to, { month: "short", day: "numeric", year: "numeric" })}</>}
         title="Revenue"
         actions={
           <>
@@ -85,22 +114,26 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
         }
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <Stats className="grid-cols-2 *:last:col-span-2 lg:grid-cols-5 lg:*:last:col-span-1">
         <Stat label="Gross sales" value={money(gross)} hint="Before tax, fees and refunds" />
         <Stat label="Processing fees" value={`−${money(sum("fee_cents"))}`} hint={feeRate ? `${feeRate}% effective` : undefined} />
         <Stat label="Refunds" value={`−${money(sum("refunded_cents"))}`} hint={<span data-testid="refund-count">{refundCount} refunded {refundCount === 1 ? "payment" : "payments"}</span>} />
         <Stat label="Tax collected" value={money(sum("tax_cents"))} hint="Liability · not revenue" />
         <Stat label="Net to bank" value={money(sum("net_cents"))} tone="good" hint={`Payouts received ${money(Number(stats.payouts_cents ?? 0))}`} />
-      </div>
+      </Stats>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[1fr_1.9fr]">
+      {sales.length && buckets.length > 1 ? (
+        <Card className="mt-4"><DailyChart buckets={buckets} unit={unit} streams={streams.map((key) => ({ key, label: STREAMS[key].label, color: STREAMS[key].color }))} /></Card>
+      ) : null}
+
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)]">
         <div className="space-y-4">
           <Card title="By stream">
             {revenue.error ? (
               <p className="text-sm text-bad">Could not load revenue: {revenue.error.message}</p>
             ) : rows.length ? (
               <>
-                <div className="mb-4 flex h-3 overflow-hidden rounded-full bg-fill">
+                <div className="mb-4 flex h-3 gap-0.5 overflow-hidden rounded-[4px]">
                   {streams.map((s) => <span key={s} style={{ width: `${(sum("gross_cents", s) / Math.max(gross, 1)) * 100}%`, background: STREAMS[s].color }} />)}
                 </div>
                 <ul className="divide-y divide-line text-[15px]">
@@ -111,7 +144,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
                     </li>
                   ))}
                 </ul>
-                <dl className="mt-3 grid grid-cols-4 gap-2 rounded-2xl bg-raised p-3 text-[13px]" data-testid="revenue-total">
+                <dl className="mt-3 grid grid-cols-4 gap-2 rounded-field bg-raised p-3 text-[13px]" data-testid="revenue-total">
                   <div><dt className="text-muted">Gross · {sum("payments")}</dt><dd className="font-semibold tabular-nums">{money(gross)}</dd></div>
                   <div><dt className="text-muted">Fees</dt><dd className="font-semibold tabular-nums">{money(sum("fee_cents"))}</dd></div>
                   <div><dt className="text-muted">Refunds</dt><dd className="font-semibold tabular-nums">{money(sum("refunded_cents"))}</dd></div>

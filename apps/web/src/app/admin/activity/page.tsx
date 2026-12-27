@@ -65,7 +65,7 @@ export default async function ActivityPage({ searchParams }: PageProps<"/admin/a
 
   return (
     <>
-      <PageHeader eyebrow="Business" title="Activity" description="Every change to roles, memberships, enrolments, plans, programs and the gym display, and what staff took down in the community, with who made it." />
+      <PageHeader title="Activity" description="Every change to roles, memberships, enrolments, plans, programs and the gym display, and what staff took down in the community, with who made it." />
       <Card
         title="Change log"
         actions={<Segmented active={filter.label} options={FILTERS.map((f) => ({ label: f.label, href: f.value ? `/admin/activity?show=${f.value}` : "/admin/activity" }))} />}
