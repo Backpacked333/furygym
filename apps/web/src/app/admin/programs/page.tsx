@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { ActionForm, SubmitButton } from "@/components/forms";
+import { PhotoThumb } from "@/components/photo";
 import { Card, Empty, Field, Input, PageHeader, Select, StatusBadge, Table, Td, TrackDot } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { money } from "@/lib/format";
+import { photoFor } from "@/lib/photos";
 import { saveProgram } from "./actions";
 
 export const metadata = { title: "Online programs" };
@@ -26,7 +28,8 @@ export default async function ProgramsPage() {
               {programs.map((p) => (
                 <tr key={p.id}>
                   <Td>
-                    <Link href={`/admin/programs/${p.id}`} className="inline-flex items-center gap-2 font-medium hover:underline">
+                    <Link href={`/admin/programs/${p.id}`} className="inline-flex items-center gap-3 font-medium hover:underline">
+                      <PhotoThumb name={photoFor(p.name, p.tracks?.name)} />
                       <TrackDot color={p.tracks?.color} />{p.name}
                     </Link>
                   </Td>

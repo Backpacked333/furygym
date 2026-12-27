@@ -21,6 +21,16 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
   const to = isDate(params.to) ? params.to : today;
   const from = isDate(params.from) ? params.from : addDays(to, -29);
   const show = params.show === "refunds" || params.show === "failed" ? params.show : "all";
+  // The quarter and month in progress run to today; "Last month" is the whole month before.
+  const monthStart = `${today.slice(0, 8)}01`;
+  const lastMonthEnd = addDays(monthStart, -1);
+  const quarterStart = `${today.slice(0, 5)}${String(Math.floor((Number(today.slice(5, 7)) - 1) / 3) * 3 + 1).padStart(2, "0")}-01`;
+  const periods = [
+    { label: "This month", from: monthStart, to: today },
+    { label: "Last month", from: `${lastMonthEnd.slice(0, 8)}01`, to: lastMonthEnd },
+    { label: "Quarter", from: quarterStart, to: today },
+  ];
+  const period = periods.find((p) => p.from === from && p.to === to)?.label ?? "";
   const start = zonedToUtc(from, "00:00", gym.timezone).toISOString();
   const end = zonedToUtc(addDays(to, 1), "00:00", gym.timezone).toISOString();
 
@@ -64,12 +74,13 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
         title="Revenue"
         actions={
           <>
+            <Segmented active={period} options={periods.map((p) => ({ label: p.label, href: `/admin/reports?from=${p.from}&to=${p.to}` }))} />
             <form className="flex flex-wrap items-end gap-2">
               <Field label="From"><Input type="date" name="from" defaultValue={from} className="h-9 py-0" /></Field>
               <Field label="To"><Input type="date" name="to" defaultValue={to} className="h-9 py-0" /></Field>
               <button className={buttonClass("secondary")}>Apply</button>
             </form>
-            <LinkButton href={exportHref("payments")}><Icon name="download" size={18} />Export CSV</LinkButton>
+            <LinkButton prefetch={false} href={exportHref("payments")}><Icon name="download" size={18} />Export CSV</LinkButton>
           </>
         }
       />
@@ -129,7 +140,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
             )}
           </Card>
 
-          <Card title="Members & attendance" actions={<Link href={exportHref("attendance")} className="underline">Attendance CSV</Link>}>
+          <Card title="Members & attendance" actions={<Link prefetch={false} href={exportHref("attendance")} className="underline">Attendance CSV</Link>}>
             <dl className="grid grid-cols-2 gap-3 text-[15px]">
               <div><dt className="text-[13px] text-muted">Active members</dt><dd className="font-semibold tabular-nums">{stats.active_members ?? 0}</dd></div>
               <div><dt className="text-[13px] text-muted">New / cancelled</dt><dd className="font-semibold tabular-nums">{stats.new_memberships ?? 0} / {stats.cancelled_memberships ?? 0}</dd></div>
@@ -175,7 +186,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
           )}
           {unlisted ? (
             <p className="mt-3 text-[13px] text-muted" data-testid="transactions-more">
-              Showing the newest {listed.length} of {listed.length + unlisted}. <Link href={`${exportHref("payments")}${show === "all" ? "" : `&show=${show}`}`} className="underline">Export CSV</Link> for the full list{show === "all" ? "" : show === "refunds" ? " of refunds" : " of failed payments"}.
+              Showing the newest {listed.length} of {listed.length + unlisted}. <Link prefetch={false} href={`${exportHref("payments")}${show === "all" ? "" : `&show=${show}`}`} className="underline">Export CSV</Link> for the full list{show === "all" ? "" : show === "refunds" ? " of refunds" : " of failed payments"}.
             </p>
           ) : null}
         </Card>

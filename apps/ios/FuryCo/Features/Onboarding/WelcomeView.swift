@@ -12,7 +12,14 @@ struct WelcomeView: View {
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            HeroBackdrop().ignoresSafeArea()
+            GeometryReader { screen in
+                // Raised, so the athlete stands clear of the words.
+                Photo(.welcome).offset(y: -screen.size.height * 0.14)
+                LinearGradient(stops: [.init(color: .clear, location: 0.28), .init(color: .black.opacity(0.8), location: 0.52), .init(color: .black, location: 0.72)], startPoint: .top, endPoint: .bottom)
+            }
+            .background(.black)
+            .accessibilityHidden(true)
+            .ignoresSafeArea()
             VStack(alignment: .leading, spacing: 18) {
                 AppMark(size: 56)
                 VStack(alignment: .leading, spacing: 0) {

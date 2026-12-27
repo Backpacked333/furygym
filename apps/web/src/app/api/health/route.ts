@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { env } from "@/lib/env";
+import { pushReady } from "@/lib/push/apns";
 import { createPublicClient } from "@/lib/supabase/server";
 
 const answer = (body: Record<string, string>, status: number) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -14,7 +15,7 @@ export async function GET() {
   if (error) return answer({ status: "unavailable", database: "unreachable" }, 503);
   if (!data) return answer({ status: "unavailable", database: "no_gym" }, 503);
   return answer(
-    { status: "ok", database: "ok", payments: env.stripeSecretKey && env.stripeWebhookSecret ? "on" : "off" },
+    { status: "ok", database: "ok", payments: env.stripeSecretKey && env.stripeWebhookSecret ? "on" : "off", push: pushReady() ? "on" : "off" },
     200,
   );
 }

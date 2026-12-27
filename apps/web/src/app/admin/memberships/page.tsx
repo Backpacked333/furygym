@@ -57,7 +57,7 @@ export default async function MembershipsPage({ searchParams }: PageProps<"/admi
         title="Memberships"
         actions={
           <>
-            <LinkButton href={`/admin/reports/export?type=members&from=${addDays(today, -365)}&to=${today}`}><Icon name="download" size={18} />Export</LinkButton>
+            <LinkButton prefetch={false} href={`/admin/reports/export?type=members&from=${addDays(today, -365)}&to=${today}`}><Icon name="download" size={18} />Export</LinkButton>
             <LinkButton href="/admin/plans">Plans & settings</LinkButton>
             <LinkButton href="/admin/members" variant="primary"><Icon name="plus" size={18} />Add to a member</LinkButton>
           </>

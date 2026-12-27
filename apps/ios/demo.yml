@@ -1,0 +1,27 @@
+# The app plus the walkthrough that films it (.github/workflows/demo.yml). Kept out of project.yml so
+# normal builds and the App Store archive never see it:  xcodegen --spec demo.yml
+include: [project.yml]
+
+targets:
+  FuryCoFilms:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [../../demo/iphone/Films.swift]
+    dependencies:
+      - target: FuryCo
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).films
+        TEST_TARGET_NAME: FuryCo
+
+schemes:
+  Films:
+    build:
+      targets:
+        FuryCo: all
+        FuryCoWidgets: all
+        FuryCoFilms: [test]
+    test:
+      config: Debug
+      targets: [FuryCoFilms]

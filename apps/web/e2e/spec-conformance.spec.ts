@@ -198,7 +198,7 @@ test.describe("deployment basics", () => {
     const body = await health.json();
     expect(body.status).toBe("ok");
     expect(body.database).toBe("ok");
-    expect(Object.keys(body).sort()).toEqual(["database", "payments", "status"]);
+    expect(Object.keys(body).sort()).toEqual(["database", "payments", "push", "status"]);
     expect(health.headers()["cache-control"]).toBe("no-store");
   });
 

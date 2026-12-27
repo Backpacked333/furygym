@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { newKey } from "./tests/apple-stand-in";
 
 // End-to-end tests drive the real web app against the local Supabase stack (`pnpm db:start`).
 // They assume the seeded demo data, so run `pnpm db:reset` first for a clean pass.
@@ -20,7 +21,12 @@ export default defineConfig({
     url: "http://localhost:3000/login",
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,
-    // AI goes to the stand-in that e2e/coach-ai.spec.ts starts. No real key is ever used in tests.
-    env: { ANTHROPIC_BASE_URL: "http://127.0.0.1:4010", ANTHROPIC_API_KEY: "test-key", ANTHROPIC_MODEL: "stand-in" },
+    // AI and push go to the stand-ins that e2e/coach-ai.spec.ts and e2e/push.spec.ts start. No real
+    // key is ever used in tests.
+    env: {
+      ANTHROPIC_BASE_URL: "http://127.0.0.1:4010", ANTHROPIC_API_KEY: "test-key", ANTHROPIC_MODEL: "stand-in",
+      APNS_BASE_URL: "http://127.0.0.1:4011", APNS_KEY_ID: "TESTKEY123", APNS_TEAM_ID: "TESTTEAM12", APNS_BUNDLE_ID: "com.furyco.athletics",
+      APNS_PRIVATE_KEY: newKey().pem, PUSH_SECRET: "test-push-secret",
+    },
   },
 });

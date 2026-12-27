@@ -31,6 +31,15 @@ export const env = {
   get anthropicModel() {
     return process.env.ANTHROPIC_MODEL || null;
   },
+  /** Apple's push service. Null unless all four are set. */
+  get apns() {
+    const { APNS_KEY_ID: keyId, APNS_TEAM_ID: teamId, APNS_PRIVATE_KEY: key, APNS_BUNDLE_ID: bundleId } = process.env;
+    // Hosts that keep a variable on one line store the key's line breaks as \n.
+    return keyId && teamId && key && bundleId ? { keyId, teamId, privateKey: key.replace(/\\n/g, "\n"), bundleId } : null;
+  },
+  get pushSecret() {
+    return process.env.PUSH_SECRET || null;
+  },
   get iosAppScheme() {
     return process.env.IOS_APP_SCHEME || "furyco";
   },

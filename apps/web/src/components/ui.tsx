@@ -45,9 +45,9 @@ export function PageHeader({ title, eyebrow, description, actions }: { title: st
   );
 }
 
-export function Card({ title, actions, children, className }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
+export function Card({ title, actions, children, className, id }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; id?: string }) {
   return (
-    <section className={cx("rounded-[26px] bg-surface p-5", className)}>
+    <section id={id} className={cx("rounded-[26px] bg-surface p-5", className)}>
       {title || actions ? (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-[17px] font-semibold tracking-[-0.3px]">{title}</h2>
@@ -104,8 +104,7 @@ export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
 }
 
 /** A named on/off switch for a form. The hint describes it without becoming part of its name. */
-export function Toggle({ name, label, hint, on }: { name: string; label: string; hint?: ReactNode; on?: boolean }) {
-  const id = `toggle-${name}`;
+export function Toggle({ name, label, hint, on, id = `toggle-${name}` }: { name: string; label: string; hint?: ReactNode; on?: boolean; id?: string }) {
   return (
     <div className="flex items-start justify-between gap-4 border-b border-line py-3 last:border-b-0">
       <div className="min-w-0">
@@ -158,9 +157,9 @@ export function TrackChip({ name, color }: { name?: string | null; color?: strin
 
 export function Stat({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: ReactNode; tone?: "accent" | "good" | "warn" }) {
   return (
-    <div className="rounded-[26px] bg-surface p-5">
+    <div className="@container rounded-[26px] bg-surface p-5">
       <div className="text-[13px] text-muted">{label}</div>
-      <div className={cx("mt-1 text-[34px] font-extrabold leading-[38px] tracking-[-0.8px] tabular-nums", tone === "accent" && "text-accent", tone === "good" && "text-good", tone === "warn" && "text-warn")}>{value}</div>
+      <div className={cx("mt-1 text-[clamp(24px,18cqi,34px)] font-extrabold leading-[38px] tracking-[-0.8px] tabular-nums", tone === "accent" && "text-accent", tone === "good" && "text-good", tone === "warn" && "text-warn")}>{value}</div>
       {hint ? <div className="mt-1.5 text-[13px] text-muted">{hint}</div> : null}
     </div>
   );

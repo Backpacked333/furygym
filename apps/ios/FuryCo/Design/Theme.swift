@@ -1,3 +1,4 @@
+import FuryCore
 import SwiftUI
 
 /// Fury Co. design tokens, from "Fury Design System": a true-black canvas, iOS grouped surfaces,
@@ -68,25 +69,70 @@ struct FCard<Content: View>: View {
 /// A glass capsule or circle for controls that float over content.
 struct GlassBackground<S: Shape>: View {
     let shape: S
+    /// Darker, for the tab bar: rows slide right underneath it and must not show through its labels.
+    var dark = false
 
     var body: some View {
         shape.fill(.ultraThinMaterial)
+            .overlay(shape.fill(Color.black.opacity(dark ? 0.5 : 0)))
             .overlay(shape.fill(Color(red: 118 / 255, green: 118 / 255, blue: 128 / 255).opacity(0.18)))
             .overlay(shape.stroke(Color.white.opacity(0.18), lineWidth: 0.5))
     }
 }
 
-/// The dark striped backdrop with a red glow that stands in where photography will go.
+/// A photograph under the gym's red light, fading to black where the words sit.
 struct HeroBackdrop: View {
+    let photo: StockPhoto
     var tint: Color = FC.redFill
 
     var body: some View {
-        ZStack {
-            Color(hex: "#151517")
-            RadialGradient(colors: [tint.opacity(0.42), tint.opacity(0)], center: UnitPoint(x: 0.75, y: 0.22), startRadius: 0, endRadius: 280)
-            LinearGradient(colors: [.clear, .black], startPoint: .center, endPoint: .bottom)
-        }
-        .accessibilityHidden(true)
+        Photo(photo)
+            .overlay {
+                RadialGradient(colors: [tint.opacity(0.30), tint.opacity(0)], center: UnitPoint(x: 0.75, y: 0.25), startRadius: 0, endRadius: 280)
+                RadialGradient(colors: [FC.orange.opacity(0.12), FC.orange.opacity(0)], center: UnitPoint(x: 0.12, y: 0.92), startRadius: 0, endRadius: 240)
+                LinearGradient(stops: [.init(color: .black.opacity(0.25), location: 0), .init(color: .clear, location: 0.3), .init(color: .black.opacity(0.72), location: 0.72), .init(color: .black, location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+            }
+    }
+}
+
+/// A photograph filling whatever space it is given. Decoration, so VoiceOver skips it.
+struct Photo: View {
+    let photo: StockPhoto
+
+    init(_ photo: StockPhoto) { self.photo = photo }
+
+    var body: some View {
+        // The colour takes the taps and the size; the picture only covers it.
+        FC.bg3
+            .overlay { Image("Photos/\(photo.rawValue)").resizable().scaledToFill().allowsHitTesting(false) }
+            .clipped()
+            .accessibilityHidden(true)
+    }
+}
+
+/// The small still that opens a movement video.
+struct VideoThumb: View {
+    let photo: StockPhoto
+
+    var body: some View {
+        Photo(photo)
+            .overlay { Color.black.opacity(0.35) }
+            .overlay { Image(systemName: "play.fill").font(.footnote).foregroundStyle(.white) }
+            .frame(width: 64, height: 44)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+/// The round glass play mark over a large picture.
+struct PlayMark: View {
+    var size: CGFloat = 60
+
+    var body: some View {
+        Image(systemName: "play.fill").font(.system(size: size * 0.36, weight: .semibold)).foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(GlassBackground(shape: Circle()))
+            .accessibilityHidden(true)
     }
 }
 
@@ -581,12 +627,9 @@ extension View {
         scrollContentBackground(.hidden).background(FC.bg.ignoresSafeArea())
     }
 
-    /// Design-system sheet: tall rounded corners over a blurred dark material.
+    /// Design-system sheet: tall rounded corners over a dark blur, with a close button.
     func fcSheet(height: CGFloat) -> some View {
-        presentationDetents([.height(height)])
-            .presentationCornerRadius(FC.sheetRadius)
-            .presentationBackground(.ultraThinMaterial)
-            .presentationDragIndicator(.visible)
+        modifier(SheetSurface(height: height))
     }
 
     /// A sticky call-to-action area that fades the content beneath it into black.
@@ -598,5 +641,31 @@ extension View {
                 .padding(.bottom, 8)
                 .background(LinearGradient(colors: [.black.opacity(0), .black, .black], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
         }
+    }
+}
+
+private struct SheetSurface: ViewModifier {
+    @Environment(\.dismiss) private var dismiss
+    let height: CGFloat
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .topTrailing) {
+                Button { dismiss() } label: {
+                    Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                        .frame(width: 32, height: 32).background(FC.fill, in: Circle())
+                        .frame(width: 44, height: 44).contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close")
+                .padding(.top, 13)
+                .padding(.trailing, 14)
+            }
+            .presentationDetents([.height(height)])
+            .presentationCornerRadius(FC.sheetRadius)
+            .presentationBackground {
+                Rectangle().fill(.ultraThinMaterial).overlay(Color(red: 30 / 255, green: 30 / 255, blue: 32 / 255).opacity(0.8))
+            }
+            .presentationDragIndicator(.visible)
     }
 }

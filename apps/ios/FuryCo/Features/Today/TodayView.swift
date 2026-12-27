@@ -11,6 +11,9 @@ struct TodayView: View {
         var programCalendar: [CalendarEntry]
         /// A live workout the athlete left without finishing.
         var unfinished: LogDraft?
+        /// What today's workouts hold, by workout. Missing for one that could not be read.
+        var workouts: [UUID: Workout]
+        var hub: [HubPost]
     }
 
     @Environment(AppModel.self) private var model
@@ -37,10 +40,11 @@ struct TodayView: View {
                     attention
                     ForEach(snapshot.cancelled) { cancelledNotice($0) }
                     if let next = snapshot.nextClass { bookingCard(next) }
-                    workoutSection(snapshot.entries)
+                    workoutSection(snapshot.entries, workouts: snapshot.workouts)
                     ForEach(snapshot.enrollments.filter { $0.status == .active }) { enrollment in
                         programRow(enrollment, calendar: snapshot.programCalendar)
                     }
+                    if let post = snapshot.hub.first(where: { $0.kind == .announcement }) ?? snapshot.hub.first { hubCard(post) }
                     if !model.entitlements.hasFacilityAccess && snapshot.enrollments.isEmpty { getStarted }
                 }
                 .padding(.horizontal, 16)
@@ -61,15 +65,18 @@ struct TodayView: View {
         async let classes = model.backend.classes(from: Date().addingTimeInterval(-1800), to: Date().addingTimeInterval(7 * 86_400))
         async let enrollments = model.backend.enrollments()
         async let programCalendar = model.backend.calendar(from: today.adding(days: -180), to: today.adding(days: 180))
+        async let hub = model.backend.hubPosts(today: today)
         let upcoming = try await classes
         let booked = upcoming.first { $0.myBookingStatus == .booked || $0.myBookingStatus == .waitlisted }
         let cancelled = upcoming.filter { $0.cancelledOnAthlete(now: Date()) }
-        // The reminder set when they booked would otherwise still say "see you there".
-        for session in cancelled { Reminders.cancel(for: session.id) }
+        let todays = try await entries
+        var workouts: [UUID: Workout] = [:]
+        for entry in todays where entry.source == .facility { workouts[entry.workoutId] = try? await model.backend.workout(id: entry.workoutId) }
         return Snapshot(
-            entries: try await entries, nextClass: booked, cancelled: cancelled, enrollments: try await enrollments,
+            entries: todays, nextClass: booked, cancelled: cancelled, enrollments: try await enrollments,
             programCalendar: (try? await programCalendar)?.filter { $0.source == .program } ?? [],
-            unfinished: model.drafts.all().first { $0.live != nil && $0.ownerID == model.backend.currentUserID }
+            unfinished: model.drafts.all().first { $0.live != nil && $0.ownerID == model.backend.currentUserID },
+            workouts: workouts, hub: (try? await hub) ?? []
         )
     }
 
@@ -167,13 +174,13 @@ struct TodayView: View {
         }
     }
 
-    @ViewBuilder private func workoutSection(_ entries: [CalendarEntry]) -> some View {
+    @ViewBuilder private func workoutSection(_ entries: [CalendarEntry], workouts: [UUID: Workout]) -> some View {
         let gym = entries.filter { $0.source == .facility }
         ForEach(gym) { entry in
             NavigationLink(value: entry.route) {
                 VStack(alignment: .leading, spacing: 0) {
                     ZStack(alignment: .topLeading) {
-                        HeroBackdrop(tint: Color(hex: entry.trackColor)).frame(height: 120)
+                        HeroBackdrop(photo: .matching(entry.title, entry.trackName), tint: Color(hex: entry.trackColor)).frame(height: 160)
                         TrackChip(name: entry.trackName, hex: entry.trackColor).padding(14)
                     }
                     VStack(alignment: .leading, spacing: 10) {
@@ -181,6 +188,9 @@ struct TodayView: View {
                             Text(entry.title).font(.headline)
                             Spacer()
                             if entry.isCompleted { Image(systemName: "checkmark.circle.fill").foregroundStyle(FC.green).accessibilityLabel("Logged") }
+                        }
+                        if let workout = workouts[entry.workoutId], !workout.items.isEmpty {
+                            Text(workout.items.map(\.title).joined(separator: " · ")).font(.footnote).foregroundStyle(FC.label2).lineLimit(2).multilineTextAlignment(.leading)
                         }
                         Text(entry.isCompleted ? "View your log" : "Open workout")
                             .font(.subheadline.weight(.semibold))
@@ -242,6 +252,26 @@ struct TodayView: View {
             .background(FC.bg2, in: RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous))
         }
         .buttonStyle(.plain)
+    }
+
+    /// The way into the Fury Hub, showing the latest news.
+    private func hubCard(_ post: HubPost) -> some View {
+        NavigationLink(value: AccountRoute.hub) {
+            HStack(spacing: 14) {
+                Photo(.welcome).frame(width: 56, height: 56).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
+                    Eyebrow(text: "Fury Hub", color: FC.redHi)
+                    Text(post.title).font(.headline).lineLimit(1)
+                    Text(post.body ?? "News, videos and offers").font(.footnote).foregroundStyle(FC.label2).lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(FC.label3)
+            }
+            .padding(16)
+            .background(FC.bg2, in: RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("fury-hub")
     }
 
     private var getStarted: some View {

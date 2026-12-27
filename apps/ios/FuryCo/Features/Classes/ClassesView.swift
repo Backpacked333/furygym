@@ -7,6 +7,9 @@ struct ClassesView: View {
     @Environment(AppModel.self) private var model
     @State private var selectedDay: DayDate?
     @State private var track: String?
+    @State private var searching = false
+    @State private var query = ""
+    @FocusState private var searchFocused: Bool
 
     private var day: DayDate { selectedDay ?? model.today }
     private var window: Int { min(max(model.gym?.bookingWindowDays ?? 14, 1), 28) }
@@ -15,19 +18,26 @@ struct ClassesView: View {
         AsyncContent(reloadKey: model.revision, load: load) { sessions in
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    ScreenHeader(eyebrow: model.gym?.name, title: "Classes").padding(.top, 8)
-                    dayStrip(sessions)
-                    filters(sessions)
-
-                    let todays = sessions.filter { DayDate($0.startsAt, in: model.timeZone) == day && (track == nil || $0.trackName == track) }
-                    if todays.isEmpty {
-                        FCard { Text("No classes on \(DateText.day(day, in: model.timeZone)).").foregroundStyle(FC.label2) }
+                    ScreenHeader(eyebrow: model.gym?.name, title: "Classes") {
+                        GlassIconButton(systemName: searching ? "xmark" : "magnifyingglass", label: searching ? "Close search" : "Search classes") {
+                            searching.toggle()
+                            query = ""
+                            searchFocused = searching
+                        }
+                    }
+                    .padding(.top, 8)
+                    if searching {
+                        FCField(placeholder: "Class, coach or track", text: $query, systemImage: "magnifyingglass").focused($searchFocused).autocorrectionDisabled()
+                        results(sessions)
                     } else {
-                        ListGroup {
-                            ForEach(Array(todays.enumerated()), id: \.element.id) { index, session in
-                                NavigationLink(value: session) { ClassRow(session: session, isLast: index == todays.count - 1) }
-                                    .buttonStyle(.plain)
-                            }
+                        dayStrip(sessions)
+                        filters(sessions)
+
+                        let todays = sessions.filter { DayDate($0.startsAt, in: model.timeZone) == day && (track == nil || $0.trackName == track) }
+                        if todays.isEmpty {
+                            FCard { Text("No classes on \(DateText.day(day, in: model.timeZone)).").foregroundStyle(FC.label2) }
+                        } else {
+                            rows(todays)
                         }
                     }
                     Text(model.entitlements.headline).font(.footnote).foregroundStyle(FC.label2).padding(.horizontal, 4)
@@ -38,10 +48,36 @@ struct ClassesView: View {
             .screenBackground()
             .withTabBar()
         }
-        .navigationDestination(for: ClassSession.self) { ClassDetailView(session: $0) }
+        // A notification can open a newer copy of the class already on screen; the id makes it start again.
+        .navigationDestination(for: ClassSession.self) { ClassDetailView(session: $0).id($0) }
         .navigationDestination(for: AccountRoute.self) { $0.destination }
         .navigationDestination(for: WorkoutRoute.self) { WorkoutDetailView(route: $0) }
         .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private func rows(_ sessions: [ClassSession]) -> some View {
+        ListGroup {
+            ForEach(Array(sessions.enumerated()), id: \.element.id) { index, session in
+                NavigationLink(value: session) { ClassRow(session: session, isLast: index == sessions.count - 1) }
+                    .buttonStyle(.plain)
+            }
+        }
+    }
+
+    /// Every open day at once, since someone searching does not know the day yet.
+    @ViewBuilder private func results(_ sessions: [ClassSession]) -> some View {
+        let text = query.trimmingCharacters(in: .whitespaces)
+        if !text.isEmpty {
+            let found = sessions.filter { session in
+                session.startsAt > Date() && [session.title, session.coachName, session.trackName].contains { $0?.localizedCaseInsensitiveContains(text) == true }
+            }
+            let days = Dictionary(grouping: found) { DayDate($0.startsAt, in: model.timeZone) }
+            if found.isEmpty { FCard { Text("No upcoming classes match “\(text)”.").foregroundStyle(FC.label2) } }
+            ForEach(days.keys.sorted(), id: \.self) { day in
+                ListHeader(text: DateText.day(day, in: model.timeZone))
+                rows(days[day] ?? [])
+            }
+        }
     }
 
     private func load() async throws -> [ClassSession] {
@@ -162,6 +198,7 @@ struct ClassDetailView: View {
     @State private var refreshTask = ViewRefreshTask<Bool>()
     @State private var error: String?
     @State private var confirmCancel = false
+    @State private var calendarNote: String?
 
     private var live: ClassSession { current ?? session }
     private var action: BookingAction {
@@ -172,7 +209,7 @@ struct ClassDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 ZStack(alignment: .bottomLeading) {
-                    HeroBackdrop(tint: Color(hex: live.trackColor)).frame(height: 250)
+                    HeroBackdrop(photo: .matching(live.title, live.trackName), tint: Color(hex: live.trackColor)).frame(height: 360)
                     VStack(alignment: .leading, spacing: 8) {
                         TrackChip(name: live.trackName, hex: live.trackColor)
                         Text("\(live.title) · \(DateText.time(live.startsAt, in: model.timeZone))").font(.title.bold())
@@ -229,12 +266,24 @@ struct ClassDetailView: View {
         .toolbar {
             ToolbarItem(placement: .topBarLeading) { GlassIconButton(systemName: "chevron.left", label: "Back") { dismiss() } }
             ToolbarItem(placement: .topBarTrailing) {
-                GlassIconButton(systemName: "arrow.clockwise", label: "Refresh class") { Task { await reload() } }
-                    .disabled(refreshing || working)
+                HStack(spacing: 0) {
+                    ShareLink(item: shareText) { Image(systemName: "square.and.arrow.up").frame(width: 44, height: 44) }
+                        .accessibilityLabel("Share class")
+                    Button { Task { await saveToCalendar() } } label: { Image(systemName: "calendar.badge.plus").frame(width: 44, height: 44) }
+                        .accessibilityLabel("Add to calendar")
+                }
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(.white)
+                .buttonStyle(.plain)
+                .background(GlassBackground(shape: Capsule()))
             }
         }
         .toolbarBackground(.hidden, for: .navigationBar)
         .task { _ = await reload() }
+        .refreshable { await reload() }
+        .alert(calendarNote ?? "", isPresented: Binding(get: { calendarNote != nil }, set: { if !$0 { calendarNote = nil } })) {
+            Button("OK", role: .cancel) {}
+        }
         .onDisappear { refreshTask.cancel() }
         .sheet(item: $sheet) { kind in
             switch kind {
@@ -250,6 +299,14 @@ struct ClassDetailView: View {
         }
     }
 
+    private var shareText: String {
+        "\(live.title) at \(model.gym?.name ?? "Fury Co."), \(DateText.day(DayDate(live.startsAt, in: model.timeZone), in: model.timeZone)) at \(DateText.time(live.startsAt, in: model.timeZone))"
+    }
+
+    private func saveToCalendar() async {
+        calendarNote = await CalendarExport.add(live) ? "Added to your calendar" : "Couldn’t add it. Check that Fury Co. may use your calendar in iPhone Settings."
+    }
+
     private var policy: String {
         let cutoff = live.startsAt.addingTimeInterval(-Double(model.gym?.cancelCutoffMinutes ?? 60) * 60)
         return "Cancel free until \(DateText.time(cutoff, in: model.timeZone)). A late cancel uses a class credit."
@@ -261,7 +318,8 @@ struct ClassDetailView: View {
     }
 
     @ViewBuilder private var actionButton: some View {
-        if refreshing {
+        // Retry is for a check that failed, not for one that has yet to start.
+        if refreshing || (!accessReady && error == nil) {
             ProgressView("Checking access…").frame(maxWidth: .infinity, minHeight: 50)
         } else if !accessReady {
             Button("Retry") { Task { await reload() } }.buttonStyle(.fc(.gray))
@@ -346,6 +404,9 @@ struct ClassDetailView: View {
             if status == .booked {
                 await Reminders.schedule(for: live, timeZone: model.timeZone)
                 if addToCalendar { await CalendarExport.add(live) }
+            } else {
+                // So the gym can say when a place opens.
+                await Push.askPermission()
             }
             await model.refreshAccount()
             model.didChange()
@@ -466,14 +527,15 @@ private struct WaitlistSheet: View {
 
 /// Adds a booked class to the athlete's calendar. Uses write-only access: the app never reads it.
 enum CalendarExport {
-    static func add(_ session: ClassSession) async {
+    @discardableResult
+    static func add(_ session: ClassSession) async -> Bool {
         let store = EKEventStore()
-        guard (try? await store.requestWriteOnlyAccessToEvents()) == true else { return }
+        guard (try? await store.requestWriteOnlyAccessToEvents()) == true else { return false }
         let event = EKEvent(eventStore: store)
         event.title = "Fury Co. · \(session.title)"
         event.startDate = session.startsAt
         event.endDate = session.endsAt
         event.calendar = store.defaultCalendarForNewEvents
-        try? store.save(event, span: .thisEvent)
+        return (try? store.save(event, span: .thisEvent)) != nil
     }
 }

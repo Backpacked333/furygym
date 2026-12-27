@@ -74,6 +74,7 @@ save("memberships", await get("memberships?select=id,status,started_at,current_p
 const programSelect = "id,name,slug,summary,description,duration_weeks,days_per_week,price_cents,currency,unlock_mode,grace_days";
 save("programs", await get(`programs?select=${programSelect}&status=eq.published&order=position`));
 save("enrollments", await get(`enrollments?select=id,program_id,start_date,expires_at,status,programs(${programSelect})&order=created_at.desc`));
+save("hub_posts", await get("hub_posts?select=id,kind,title,body,link,duration&published=eq.true&order=created_at.desc"));
 save("waivers", await get("waivers?select=id,title,body,version&active=eq.true&required=eq.true"));
 save("records", await get("personal_records?select=exercise_id,exercise_name,reps,load,load_unit,load_kg,performed_on&order=exercise_name"));
 save("lift_samples", await get("workout_log_entries?select=exercise_id,load_kg,reps,performed_on&load_kg=not.is.null&exercise_id=not.is.null&order=performed_on"));

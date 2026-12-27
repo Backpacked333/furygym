@@ -24,6 +24,17 @@ final class DecodingTests: XCTestCase {
         XCTAssertEqual(profile.loadUnit, .lb)
     }
 
+    func testHubPosts() throws {
+        let posts: [HubPost] = try fixture("hub_posts")
+        XCTAssertEqual(posts.map(\.kind), [.video, .announcement])
+        XCTAssertEqual(posts[0].duration, "12:04")
+        XCTAssertEqual(posts[0].url?.host(), "www.youtube.com")
+        XCTAssertNil(posts[1].url)
+        var post = posts[0]
+        post.link = "tel:123"
+        XCTAssertNil(post.url, "a post can only open a web page")
+    }
+
     func testCalendarMergesGymAndProgramDays() throws {
         let entries: [CalendarEntry] = try fixture("calendar")
         XCTAssertTrue(entries.contains { $0.source == .facility })

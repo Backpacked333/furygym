@@ -273,13 +273,14 @@ struct ResultFields: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], alignment: .leading, spacing: 10) {
-                if metrics.contains(.load) { LabeledCell(label: "Load", text: $entry.load, unit: unit.rawValue, placeholder: "0", keyboard: .decimalPad) }
-                if metrics.contains(.sets) { LabeledCell(label: "Sets", text: $entry.sets, unit: nil, placeholder: "0", keyboard: .numberPad) }
-                if metrics.contains(.reps) { LabeledCell(label: "Reps", text: $entry.reps, unit: nil, placeholder: "0", keyboard: .numberPad) }
-                if metrics.contains(.time) { LabeledCell(label: "Time", text: $entry.time, unit: "min", placeholder: "mm:ss", keyboard: .numbersAndPunctuation) }
-                if metrics.contains(.distance) { LabeledCell(label: "Distance", text: $entry.distance, unit: entry.distanceUnit.rawValue, placeholder: "0", keyboard: .decimalPad) }
-                if metrics.contains(.pace) { LabeledCell(label: "Pace / \(entry.paceUnit)", text: $entry.pace, unit: nil, placeholder: "mm:ss", keyboard: .numbersAndPunctuation) }
+            // Not a lazy grid: when the keyboard shrinks the live workout's pages, a lazy one makes its
+            // cells again, and the field just tapped loses the keyboard.
+            let fields = Self.fields.filter(metrics.contains)
+            ForEach(Array(stride(from: 0, to: fields.count, by: 2)), id: \.self) { start in
+                HStack(spacing: 10) {
+                    cell(fields[start])
+                    if start + 1 < fields.count { cell(fields[start + 1]) } else { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
+                }
             }
             if metrics.contains(.distance) {
                 Picker("Distance unit", selection: $entry.distanceUnit) {
@@ -294,6 +295,20 @@ struct ResultFields: View {
                 .pickerStyle(.segmented)
             }
             if metrics.contains(.splits) { splits }
+        }
+    }
+
+    private static let fields: [Metric] = [.load, .sets, .reps, .time, .distance, .pace]
+
+    @ViewBuilder private func cell(_ metric: Metric) -> some View {
+        switch metric {
+        case .load: LabeledCell(label: "Load", text: $entry.load, unit: unit.rawValue, placeholder: "0", keyboard: .decimalPad)
+        case .sets: LabeledCell(label: "Sets", text: $entry.sets, unit: nil, placeholder: "0", keyboard: .numberPad)
+        case .reps: LabeledCell(label: "Reps", text: $entry.reps, unit: nil, placeholder: "0", keyboard: .numberPad)
+        case .time: LabeledCell(label: "Time", text: $entry.time, unit: "min", placeholder: "mm:ss", keyboard: .numbersAndPunctuation)
+        case .distance: LabeledCell(label: "Distance", text: $entry.distance, unit: entry.distanceUnit.rawValue, placeholder: "0", keyboard: .decimalPad)
+        case .pace: LabeledCell(label: "Pace / \(entry.paceUnit)", text: $entry.pace, unit: nil, placeholder: "mm:ss", keyboard: .numbersAndPunctuation)
+        default: EmptyView()
         }
     }
 
@@ -356,6 +371,7 @@ private struct LabeledCell: View {
             .frame(height: 48)
             .background(FC.bg3, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
+        .frame(maxWidth: .infinity)
     }
 }
 

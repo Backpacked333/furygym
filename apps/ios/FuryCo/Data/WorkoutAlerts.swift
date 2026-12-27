@@ -17,7 +17,7 @@ final class WorkoutAlerts {
     private var players: [WorkoutClock.Cue: AVAudioPlayer] = [:]
 
     func begin() {
-        Task { _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) }
+        Task { await Push.askPermission() }
         // Plays over the athlete's music rather than stopping it.
         try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers])
         for (cue, tone) in Self.tones where players[cue] == nil {

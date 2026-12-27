@@ -352,7 +352,7 @@ private final class TransactionRetryProtocol: URLProtocol {
     }
 }
 
-private final class TestAuthStorage: AuthLocalStorage, @unchecked Sendable {
+final class TestAuthStorage: AuthLocalStorage, @unchecked Sendable {
     private let lock = NSLock()
     private var values: [String: Data] = [:]
     func store(key: String, value: Data) { lock.lock(); defer { lock.unlock() }; values[key] = value }

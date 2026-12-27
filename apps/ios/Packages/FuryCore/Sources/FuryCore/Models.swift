@@ -378,6 +378,26 @@ public struct Program: Codable, Hashable, Sendable, Identifiable {
     public var graceDays: Int
 }
 
+public enum HubKind: String, UnknownTolerant {
+    case announcement, video, offer, shop, unknown
+}
+
+/// Something the gym put in the Fury Hub.
+public struct HubPost: Codable, Hashable, Sendable, Identifiable {
+    public let id: UUID
+    public var kind: HubKind
+    public var title: String
+    public var body: String?
+    public var link: String?
+    public var duration: String?
+
+    /// Where it leads. Only web addresses open.
+    public var url: URL? {
+        guard let url = link.flatMap(URL.init(string:)), url.scheme?.lowercased() == "https" else { return nil }
+        return url
+    }
+}
+
 public struct Enrollment: Codable, Hashable, Sendable, Identifiable {
     public let id: UUID
     public var programId: UUID

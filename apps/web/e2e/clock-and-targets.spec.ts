@@ -81,6 +81,8 @@ test("pressing the chosen clock again keeps its time, and a single percentage st
   await panel.getByLabel("From % of max").fill("75");
   await page.getByRole("button", { name: "Save workout" }).click();
   await expect(page).toHaveURL(/\/admin\/programming\?week=/);
+  // It was saved without a track, and still has a place in the week.
+  await expect(page.getByRole("link", { name: new RegExp(title) })).toBeVisible();
   const { data: workout } = await db().from("workouts").select("id").eq("title", title).single();
   const read = async () => (await db().from("workout_items").select("timer_seconds, target_percent_low, target_percent_high").eq("workout_id", workout!.id).single()).data;
   expect(await read()).toEqual({ timer_seconds: 1200, target_percent_low: 75, target_percent_high: 75 });

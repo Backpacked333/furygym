@@ -30,7 +30,7 @@ struct WorkoutDetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     ZStack(alignment: .bottomLeading) {
-                        HeroBackdrop().frame(height: 230)
+                        HeroBackdrop(photo: .matching(detail.workout.title, detail.workout.items.first?.title)).frame(height: 320)
                         VStack(alignment: .leading, spacing: 8) {
                             Text(detail.workout.title).font(.title.bold())
                             Text(DateText.longDay(route.date, in: model.timeZone)).font(.subheadline).foregroundStyle(FC.label2)
@@ -85,6 +85,7 @@ struct WorkoutDetailView: View {
             ToolbarItem(placement: .topBarLeading) { GlassIconButton(systemName: "chevron.left", label: "Back") { dismiss() } }
         }
         .toolbarBackground(.hidden, for: .navigationBar)
+        .onChange(of: isLogging) { _, now in model.isLogging = now }
         .fullScreenCover(isPresented: Binding(get: { logging != nil }, set: { if !$0 { logging = nil } })) {
             if let detail = logging {
                 LogWorkoutView(workout: detail.workout, existing: detail.log, last: detail.last, route: route, tier: chosenTier(detail), onSaved: { saved() })
@@ -94,6 +95,8 @@ struct WorkoutDetailView: View {
             if let live { LiveWorkoutFlow(controller: live, route: route, last: live.last, onSaved: { saved() }) }
         }
     }
+
+    private var isLogging: Bool { logging != nil || live != nil }
 
     private func saved() {
         reload += 1
@@ -174,7 +177,7 @@ private struct BlockCard: View {
                 Spacer(minLength: 8)
                 if let video {
                     Button { openVideo(video) } label: {
-                        Image(systemName: "play.fill").font(.footnote).frame(width: 52, height: 36).background(FC.bg3, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        VideoThumb(photo: .matching(item.title, item.section))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Watch \(item.title) video")
