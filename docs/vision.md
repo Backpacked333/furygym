@@ -116,6 +116,10 @@ Placing a camera:
 - Fast shutter (1/250 s or faster), which needs good light. A slow shutter smears a moving bar.
 - For plates: side-on to the bar, with nothing between.
 - For the front desk: one person in view at the mark, facing the camera if face photos are used.
+- Mirrors: a wall mirror shows everyone twice and the models cannot tell. Aim cameras away from
+  mirrors where possible, and outline every mirror a camera can still see in the box's config
+  (`mirrors:`), so anyone standing "inside the glass" is ignored. Never put the front-desk mark
+  where a mirror shows it.
 
 ## 6. Running costs
 
@@ -143,6 +147,20 @@ Nothing below has been done. Do it before telling members what to expect.
 6. **Language models as counters.** The research found no published counting test of the current
    models. Film the same sets on a phone (staff only) and ask one. If it now counts well, the
    design can lean on it more.
+
+### Footage to try before the pilot
+
+Real multi-camera gym footage that a company may use is rare. What exists is mostly for academic
+research only, so ask in writing before using any of it for this product.
+
+- **M3GYM** (University of Queensland and others, CVPR 2025): 8 cameras in a real gym, 82 sessions
+  of 40 to 60 minutes, over 50 people, body positions and person IDs labelled. The closest public
+  match to this product. Its access form says "Commercial use is strictly prohibited" and asks for
+  an academic email, so do not apply through the form as a company: write to the authors and ask
+  for a commercial or evaluation licence. Only its short public preview video has been tried here
+  (see the box's README).
+- **The gym's own staff, filmed with their written agreement**, on the cameras that will be used.
+  This is the footage that answers the questions in this section, and it needs nobody's licence.
 
 ## 8. Not built
 

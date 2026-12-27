@@ -118,13 +118,23 @@ Proven, by tests that run on every change:
 - The wire: retries, restarts and resends cannot duplicate a set; a removed key stops the box.
 - One browser test goes the whole way round, with the box's real code and a stick figure.
 
-Tried once by hand: the real pose models on a drawn, filled-in mannequin doing five squats. The
-box counted five, and said it was not sure of the count (0.35), which is the right answer for a
-cartoon.
+Tried by hand, not by a test that runs on every change:
+
+- The real pose models on a drawn, filled-in mannequin doing five squats. The box counted five, and
+  said it was not sure of the count (0.35), which is the right answer for a cartoon.
+- The real pose models on real people: the public preview video of the M3GYM research dataset, four
+  fixed cameras in a small gym, about four seconds of each. In the one frame checked by eye, every
+  person in view was found in all four views (4 to 7 per view, 100 to 290 pixels tall), in about
+  half a second per picture on a CPU. One view faces a wall mirror, and three of its seven "people"
+  were reflections. That is why a camera can now be told where its mirrors are (`mirrors:` in the
+  config): with the glass outlined, the same view gave the four real people. Four seconds is too
+  short to count anything, so this says nothing yet about reps on real people. No footage from it
+  is kept in this repository.
 
 **Not proven, and only a pilot in the gym can prove it:**
 
-- Accuracy on real people in a real gym: occlusion by racks and other people, odd angles, mirrors.
+- Accuracy on real people in a real gym: occlusion by racks and other people, odd angles, and
+  mirrors beyond the one view tried above.
 - Following one person for an hour in a busy class, and hand-over between real cameras.
 - Reading plates. Tested on drawn pictures only.
 - The face match on real faces.

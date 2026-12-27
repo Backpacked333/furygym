@@ -21,6 +21,10 @@ cameras:
     floor:
       picture: [[410, 980], [1520, 990], [1310, 560], [620, 555]]
       metres: [[0, 0], [6, 0], [6, 8], [0, 8]]
+    # Wall mirrors, as this camera sees them: the outline of the glass, in pixels. Anyone whose feet
+    # are inside an outline is a reflection and is ignored. Mark every mirror a camera can see.
+    mirrors:
+      - [[0, 120], [640, 110], [640, 520], [0, 560]]
 
 # Places. Each name is the short name shown on the Cameras page; add the place there first.
 # An outline is the patch of FLOOR the place covers, in a camera's pixels: people are placed by

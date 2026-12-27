@@ -13,7 +13,7 @@ GOOD = {
     "site": "https://app.example.com/",
     "cameras": {
         "desk": {"url": "rtsp://viewer:${CAM_PASSWORD}@10.0.0.11/stream1"},
-        "floor": {"url": "rtsp://10.0.0.12/stream1", "floor": {"picture": SQUARE, "metres": [[0, 0], [4, 0], [4, 4], [0, 4]]}},
+        "floor": {"url": "rtsp://10.0.0.12/stream1", "floor": {"picture": SQUARE, "metres": [[0, 0], [4, 0], [4, 4], [0, 4]]}, "mirrors": [SQUARE]},
     },
     "zones": {
         "front-desk": {"kind": "checkin", "outlines": {"desk": SQUARE}},
@@ -39,6 +39,7 @@ def test_a_good_config_reads():
     assert {zone.slug: zone.kind for zone in config.zones} == {"front-desk": "checkin", "rack-1": "rack", "sled-lane": "lane"}
     assert config.zones[1].bar_kg == 20 and config.zones[2].distance_m == 50
     assert config.face is None and config.verify is None and not config.plates
+    assert len(config.cameras["floor"].mirrors) == 1 and config.cameras["desk"].mirrors == ()
 
 
 def test_the_key_never_goes_in_the_file():
@@ -60,6 +61,8 @@ def test_the_key_never_goes_in_the_file():
     (lambda raw: raw["zones"]["rack-1"].update(sleeves={"floor": [[10, 10, 60, 90]]}), "two boxes"),
     (lambda raw: raw["zones"].update({"Rack 2": {"outlines": {"floor": SQUARE}}}), "short name"),
     (lambda raw: raw.update(fps=2), "fps"),
+    (lambda raw: raw["cameras"]["floor"].update(mirrors=[[[0, 0], [1, 1]]]), "mirrors[0]"),
+    (lambda raw: raw["cameras"]["floor"].update(mirrors="left wall"), "mirrors"),
     (lambda raw: raw["zones"]["sled-lane"].update(count="thruster"), "counts"),
     (lambda raw: raw["zones"]["front-desk"].update(face=True), "face models"),
 ])

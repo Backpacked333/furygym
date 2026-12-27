@@ -28,6 +28,8 @@ class CameraConfig:
     name: str
     url: str  # rtsp://... or a video file, for trying things out
     floor: FloorMap | None = None  # four marks on the floor, so two cameras can agree where someone is
+    # Outlines of mirrors as this camera sees them. A person whose feet are inside one is a reflection.
+    mirrors: tuple[tuple[tuple[float, float], ...], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -115,7 +117,11 @@ def read(raw: dict[str, Any], env: dict[str, str] | None = None) -> Config:
             if len(picture) != len(metres):
                 raise ConfigError(f"{where}.floor: picture and metres must list the same marks in the same order")
             floor = FloorMap(picture, metres)
-        cameras[str(name)] = CameraConfig(str(name), _fill(str(cam["url"]), where, env), floor)
+        mirrors = cam.get("mirrors") or []
+        if not isinstance(mirrors, list):
+            raise ConfigError(f"{where}.mirrors: expected a list of outlines, each a list of [x, y] points")
+        glass = tuple(tuple(_points(outline, f"{where}.mirrors[{i}]", 3)) for i, outline in enumerate(mirrors))
+        cameras[str(name)] = CameraConfig(str(name), _fill(str(cam["url"]), where, env), floor, glass)
     if not cameras:
         raise ConfigError("cameras: list at least one")
 

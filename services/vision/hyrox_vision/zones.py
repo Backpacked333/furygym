@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from .geometry import inside
-from .types import Box, Point, Pose
+from .types import Box, Person, Point, Pose
 
 
 @dataclass(frozen=True)
@@ -39,6 +40,19 @@ def feet(pose: Pose, box: Box) -> Point:
         return (float(ankles[0]), float(ankles[1]))
     left, _, right, bottom = box
     return ((left + right) / 2, bottom)
+
+
+def not_reflections(people: list[Person], mirrors: Sequence[Sequence[Point]]) -> list[Person]:
+    """Drops the people a camera sees in a mirror.
+
+    A wall mirror shows everyone a second time, and the model cannot tell a reflection from a person.
+    What sets them apart is where their feet are: a reflection stands inside the mirror, while someone
+    in front of it stands on the floor below its edge. Without this a reflection could be counted, or
+    could make the box see two people on a mark where one is standing, so it would follow nobody.
+    """
+    if not mirrors:
+        return people
+    return [person for person in people if not any(inside(feet(person.pose, person.box), mirror) for mirror in mirrors)]
 
 
 def _area(outline: list[Point]) -> float:

@@ -12,6 +12,7 @@ from .client import Client, Revoked
 from .config import Config, ConfigError, load
 from .pipeline import Pipeline
 from .tracker import Tracker
+from .zones import not_reflections
 
 ROSTER_EVERY_S = 2.0
 # If the website cannot be reached for this long, the box stops following everyone. It has no other
@@ -85,7 +86,8 @@ def watch(path: str) -> int:
                 taken[name], picture = latest
                 # People are only looked for while someone is being followed or waiting to be.
                 if pipeline.enabled and pipeline.binder.visits:
-                    pipeline.step(name, client.now(), poser(picture), picture)
+                    people = not_reflections(poser(picture), config.cameras[name].mirrors)
+                    pipeline.step(name, client.now(), people, picture)
             time.sleep(max(0.0, 1.0 / config.fps - (time.monotonic() - began)))
     except Revoked:
         print("This box's key has been removed on the Cameras page. Stopping.", file=sys.stderr)
