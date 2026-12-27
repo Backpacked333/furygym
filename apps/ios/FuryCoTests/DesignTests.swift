@@ -101,6 +101,69 @@ final class DesignTests: XCTestCase {
         }.background(FC.bg))
     }
 
+    func testTheCameraCardsRender() async throws {
+        let squat = WorkoutItem(id: UUID(), title: "Back Squat", exerciseId: UUID(), metrics: [.load, .reps], targetSets: 3, targetReps: 5)
+        let workout = Workout(id: UUID(), title: "Squat Day", workoutItems: [squat])
+        let visit = UUID()
+        let start = Date(timeIntervalSince1970: 1_797_000_000)
+        let sets = [
+            VisionSet(id: UUID(), sessionId: visit, exerciseId: squat.exerciseId, exerciseKey: "back_squat", startedAt: start, endedAt: start.addingTimeInterval(40),
+                      reps: 5, loadKg: 100, exerciseConfidence: 0.97, repsConfidence: 0.93, loadConfidence: 0.91),
+            VisionSet(id: UUID(), sessionId: visit, exerciseId: squat.exerciseId, exerciseKey: "back_squat", startedAt: start.addingTimeInterval(190), endedAt: start.addingTimeInterval(232),
+                      reps: 5, loadKg: 100, exerciseConfidence: 0.96, repsConfidence: 0.9, loadConfidence: 0.5),
+            VisionSet(id: UUID(), sessionId: visit, exerciseKey: "pull_up", startedAt: start.addingTimeInterval(420), endedAt: start.addingTimeInterval(445),
+                      reps: 8, exerciseConfidence: 0.9, repsConfidence: 0.9),
+        ]
+        let draft = LogForm.newDraft(for: workout, ownerID: UUID(), enrollmentId: nil, performedOn: try XCTUnwrap(DayDate("2026-12-27")), loadUnit: .lb)
+        let fill = VisionFill.fill(workout: workout, sets: sets, draft: draft)
+        XCTAssertEqual(fill.used, [sets[0].id, sets[1].id])
+        XCTAssertEqual(fill.unmatched.map(\.id), [sets[2].id])
+
+        var heart: [UUID: HeartRateReading] = [:]
+        heart[sets[0].id] = HeartRateReading(average: 148, peak: 171, low: 131)
+        heart[sets[1].id] = HeartRateReading(average: 152, peak: 174, low: 138)
+        var rest: [UUID: HeartRateReading] = [:]
+        rest[sets[1].id] = HeartRateReading(average: 141, peak: 169, low: 128)
+        let zone = try XCTUnwrap(TimeZone(identifier: "America/Chicago"))
+        try await picture("16-cameras", ScrollView {
+            VStack(spacing: 14) {
+                SeenByCamerasCard(workout: workout, fill: fill, noted: sets.count, filled: 0, busy: false, fillIn: {}, dismiss: {})
+                TrackedSessionCard(sets: sets, notInLog: Set(fill.unmatched.map(\.id)), unit: .lb, timeZone: zone, heart: heart, restHeart: rest, maxHeartRate: 184)
+                CameraTrackingFacts(retentionDays: 14)
+                VisionPolicyCard(policy: VisionPolicy(id: UUID(), title: "Camera tracking", body: "Cameras on the gym floor note the exercises you do, your reps, the weight on the bar and your rest.", version: 1))
+            }
+            .padding(16)
+        }.background(FC.bg))
+    }
+
+    func testAFacePhotoIsMadeSmallBeforeItLeavesThePhone() throws {
+        // A phone camera's picture: far larger than the cameras need to recognise a face.
+        let size = CGSize(width: 3024, height: 4032)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let large = UIGraphicsImageRenderer(size: size, format: format).image { context in
+            UIColor.darkGray.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            UIColor.orange.setFill()
+            context.cgContext.fillEllipse(in: CGRect(x: 900, y: 1200, width: 1200, height: 1600))
+        }
+        let jpeg = try XCTUnwrap(FacePhoto.jpeg(from: large))
+        XCTAssertLessThanOrEqual(jpeg.count, FacePhoto.byteLimit)
+        XCTAssertGreaterThan(jpeg.count, 1000, "the website refuses anything this small as not a photo")
+        XCTAssertEqual(Array(jpeg.prefix(3)), [0xFF, 0xD8, 0xFF], "a JPEG, which is all the website accepts")
+        XCTAssertEqual(Array(jpeg.suffix(2)), [0xFF, 0xD9])
+        let small = try XCTUnwrap(UIImage(data: jpeg))
+        XCTAssertEqual(max(small.size.width, small.size.height) * small.scale, 720)
+        XCTAssertEqual(min(small.size.width, small.size.height) * small.scale, 540)
+    }
+
+    func testEveryReasonAPhotoIsRefusedHasASentence() {
+        for code in ["photos_not_configured", "photo_too_large", "invalid_photo", "consent_required", "not_authenticated"] {
+            XCTAssertNotEqual(Backend.facePhotoMessage(code: code, fallback: nil), Backend.facePhotoMessage(code: nil, fallback: nil), code)
+        }
+        XCTAssertEqual(Backend.facePhotoMessage(code: "unavailable", fallback: "Try again in a moment."), "Try again in a moment.")
+    }
+
     /// Two athletes can share a phone. One connecting Apple Health must not show it to the other.
     func testAppleHealthIsOffUntilConnectedAndOfferedOnce() throws {
         let name = "health-tests-\(UUID())"

@@ -1,0 +1,25 @@
+{
+  "face": false,
+  "zones": [
+    { "id": "00000000-0000-4000-b000-000000000101", "kind": "rack", "name": "Rack 1" },
+    { "id": "00000000-0000-4000-b000-000000000102", "kind": "rack", "name": "Rack 2" },
+    { "id": "00000000-0000-4000-b000-000000000103", "kind": "erg", "name": "Rowers" }
+  ],
+  "enabled": true,
+  "session": {
+    "id": "00000000-0000-4000-b000-000000000201",
+    "following": false,
+    "opened_at": "2026-12-27T15:02:11.482913+00:00"
+  },
+  "policies": {
+    "tracking": {
+      "id": "00000000-0000-4000-b000-000000000301",
+      "body": "Cameras on the gym floor note the exercises you do, your reps, the weight on the bar and your rest.",
+      "title": "Camera tracking",
+      "version": 2
+    }
+  },
+  "tracking": true,
+  "has_photo": false,
+  "retention_days": 14
+}

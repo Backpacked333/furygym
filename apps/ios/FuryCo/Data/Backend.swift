@@ -124,7 +124,7 @@ struct Backend: Sendable {
     func profile(userID: UUID) async throws -> Profile? {
         let rows: [Profile] = try await fetch(
             client.from("profiles")
-                .select("id,email,full_name,phone,units,emergency_contact_name,emergency_contact_phone")
+                .select("id,email,full_name,phone,units,emergency_contact_name,emergency_contact_phone,date_of_birth")
                 .eq("id", value: userID)
         )
         return rows.first
@@ -535,6 +535,101 @@ struct Backend: Sendable {
                 .eq("user_id", value: userID)
                 .order("created_at", ascending: false)
         )
+    }
+
+    // MARK: Camera tracking
+    // The cameras write what they noted; the athlete reads only their own rows and decides what
+    // goes in a log. Agreeing, withdrawing and saying where they are all go through functions.
+
+    /// Whether the gym offers camera tracking and where this athlete stands. Nil for someone who
+    /// is not a member of the gym.
+    func myVision(gymID: UUID) async throws -> VisionStatus? {
+        try await call("my_vision", ["p_gym": Self.json(gymID)])
+    }
+
+    func giveVisionConsent(gymID: UUID, kind: VisionConsentKind, signedName: String, adult: Bool) async throws {
+        try await act("give_vision_consent", [
+            "p_gym": Self.json(gymID), "p_kind": .string(kind.rawValue), "p_signed_name": .string(signedName), "p_adult": .bool(adult),
+        ])
+    }
+
+    /// Withdrawing tracking also deletes the photo and everything the cameras noted.
+    func withdrawVisionConsent(gymID: UUID, kind: VisionConsentKind) async throws {
+        try await act("withdraw_vision_consent", ["p_gym": Self.json(gymID), "p_kind": .string(kind.rawValue)])
+    }
+
+    /// "I'm at Rack 2": asks the camera over that area to pick the athlete up.
+    func requestVisionLink(zoneID: UUID) async throws {
+        try await act("request_vision_link", ["p_zone": Self.json(zoneID)])
+    }
+
+    /// Stops the cameras following the athlete for the rest of this visit.
+    func endVisionSession() async throws {
+        try await run(client.rpc("end_vision_session"))
+    }
+
+    /// Marks observed sets as put in a log (`used`) or not wanted (`dismissed`).
+    func setVisionSetsStatus(ids: [UUID], status: VisionSetStatus) async throws {
+        guard !ids.isEmpty, status != .unknown else { return }
+        try await act("set_vision_sets_status", ["p_sets": .array(ids.map(Self.json)), "p_status": .string(status.rawValue)])
+    }
+
+    private static let visionSetColumns =
+        "id,session_id,zone_id,exercise_id,exercise_key,started_at,ended_at,reps,load_kg,distance_m,exercise_confidence,reps_confidence,load_confidence,status"
+
+    /// What the cameras noted for this athlete on one day of the gym's calendar, oldest first.
+    func visionSets(on day: DayDate, in timeZone: TimeZone) async throws -> [VisionSet] {
+        guard let userID = currentUserID, let hours = day.hours(in: timeZone) else { return [] }
+        return try await fetch(
+            client.from("vision_sets").select(Backend.visionSetColumns)
+                .eq("user_id", value: userID)
+                .gte("started_at", value: Timestamp.format(hours.start))
+                .lt("started_at", value: Timestamp.format(hours.end))
+                .order("started_at")
+                .limit(500)
+        )
+    }
+
+    /// What the cameras noted during one visit, oldest first.
+    func visionSets(sessionID: UUID) async throws -> [VisionSet] {
+        guard let userID = currentUserID else { return [] }
+        return try await fetch(
+            client.from("vision_sets").select(Backend.visionSetColumns)
+                .eq("user_id", value: userID)
+                .eq("session_id", value: sessionID)
+                .order("started_at")
+                .limit(500)
+        )
+    }
+
+    /// Sends the photo the cameras may recognise the athlete by. It goes through the website,
+    /// which checks the athlete has agreed and keeps the picture where only the cameras' service
+    /// can read it. `jpeg` is the file itself, already made small.
+    func uploadVisionFace(jpeg: Data) async throws {
+        let token = try await client.auth.session.accessToken
+        var request = URLRequest(url: webBaseURL.appendingPathComponent("api/vision/face"))
+        request.httpMethod = "PUT"
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("image/jpeg", forHTTPHeaderField: "Content-Type")
+        request.httpBody = jpeg
+
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            let reply = try? JSONDecoder().decode(WebReply.self, from: data)
+            throw WebError(message: Backend.facePhotoMessage(code: reply?.error, fallback: reply?.message), code: reply?.error)
+        }
+    }
+
+    /// A sentence for each reason the website gives for not keeping a photo.
+    static func facePhotoMessage(code: String?, fallback: String?) -> String {
+        switch code {
+        case "photos_not_configured": return "The gym is not set up to keep photos yet. Camera tracking still works without one."
+        case "photo_too_large": return "That photo is too large. Take it again."
+        case "invalid_photo": return "That photo could not be read. Take it again."
+        case "consent_required": return "Agree to being recognized from a photo first."
+        case "not_authenticated": return "Please sign in again."
+        default: return fallback ?? "The photo could not be saved. Please try again."
+        }
     }
 
     // MARK: Web app (payments and account deletion)

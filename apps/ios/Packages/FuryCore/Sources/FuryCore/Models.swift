@@ -81,6 +81,8 @@ public struct Profile: Codable, Hashable, Sendable, Identifiable {
     public var units: String
     public var emergencyContactName: String?
     public var emergencyContactPhone: String?
+    /// Only used on the phone, to estimate a maximum heart rate. Missing for most athletes.
+    public var dateOfBirth: DayDate?
 
     public var loadUnit: LoadUnit { LoadUnit(rawValue: units) ?? .lb }
 }

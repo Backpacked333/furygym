@@ -50,7 +50,10 @@ mkdirSync(out, { recursive: true });
 // Keep these select lists identical to FuryCo/Data/Backend.swift.
 const gym = await get("gyms?select=id,name,timezone,booking_window_days,cancel_cutoff_minutes,ios_program_purchase_link,milestone_visits,milestone_reward&is_default=eq.true");
 save("gym", gym);
-save("profile", await get(`profiles?select=id,email,full_name,phone,units,emergency_contact_name,emergency_contact_phone&id=eq.${session.user.id}`));
+save("profile", await get(`profiles?select=id,email,full_name,phone,units,emergency_contact_name,emergency_contact_phone,date_of_birth&id=eq.${session.user.id}`));
+// Cameras are off in the seeded gym, so this is the "not offered" answer. What it looks like switched
+// on (vision_on.json) and the sets the cameras write (vision_sets.json) are kept by hand.
+save("my_vision", await rpc("my_vision", { p_gym: gym[0].id }));
 
 const calendar = await rpc("my_calendar", { p_from: day(-14), p_to: day(28) });
 save("calendar", calendar);

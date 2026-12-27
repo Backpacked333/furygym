@@ -41,6 +41,9 @@ public struct LogDraft: Codable, Equatable, Sendable {
     public var durationSeconds: Int?
     /// Set while the athlete is being guided through the workout.
     public var live: LiveSession?
+    /// The sets the gym's cameras noted that were put into this draft with "Fill in", so they are
+    /// not offered twice and can be marked as used once the log is saved.
+    public var cameraSets: [UUID]?
 
     public var key: String { LogDraft.key(ownerID: ownerID, workoutId: workoutId, enrollmentId: enrollmentId) }
 

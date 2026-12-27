@@ -4,7 +4,7 @@ import UserNotifications
 
 /// Screens reachable from the profile and from prompts elsewhere in the app.
 enum AccountRoute: Hashable {
-    case profile, membership, billing, waiver, purchases, settings, programs, hub, community, communitySettings
+    case profile, membership, billing, waiver, purchases, settings, programs, hub, community, communitySettings, cameraTracking
     case program(UUID)
 
     @ViewBuilder var destination: some View {
@@ -19,6 +19,7 @@ enum AccountRoute: Hashable {
         case .hub: HubView()
         case .community: CommunityView()
         case .communitySettings: CommunitySettingsView()
+        case .cameraTracking: CameraTrackingView()
         case .program(let id): ProgramPlanView(enrollmentID: id)
         }
     }
@@ -47,10 +48,13 @@ extension View {
 struct ProfileView: View {
     @Environment(AppModel.self) private var model
     @State private var enrollments: [Enrollment] = []
+    @State private var vision: VisionStatus?
     @State private var error: String?
     @State private var opening = false
 
     private var membership: Membership? { model.memberships.first(where: \.isLive) }
+    /// Shown where the gym offers it, and to anyone who agreed before the gym switched it off, so they can still stop.
+    private var showsCameraTracking: Bool { vision.map { $0.canOffer || $0.tracking } ?? false }
 
     var body: some View {
         ScrollView {
@@ -83,7 +87,13 @@ struct ProfileView: View {
                 }
 
                 ListGroup {
-                    NavigationLink(value: AccountRoute.community) { ListRow(systemImage: "hands.clap.fill", iconColor: FC.redFill, title: "Community", isLast: true) }.buttonStyle(.plain)
+                    NavigationLink(value: AccountRoute.community) { ListRow(systemImage: "hands.clap.fill", iconColor: FC.redFill, title: "Community", isLast: !showsCameraTracking) }.buttonStyle(.plain)
+                    if showsCameraTracking {
+                        NavigationLink(value: AccountRoute.cameraTracking) {
+                            ListRow(systemImage: "video.fill", title: "Camera tracking", value: vision?.tracking == true ? "On" : "Off", isLast: true)
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
 
                 ListGroup {
@@ -112,7 +122,10 @@ struct ProfileView: View {
                 .accessibilityLabel("Settings")
             }
         }
-        .task(id: model.revision) { enrollments = (try? await model.backend.enrollments()) ?? [] }
+        .task(id: model.revision) {
+            enrollments = (try? await model.backend.enrollments()) ?? []
+            if let gym = model.gym?.id { vision = try? await model.backend.myVision(gymID: gym) }
+        }
         .refreshable { await model.refreshAccount() }
     }
 
