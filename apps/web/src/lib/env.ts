@@ -45,6 +45,11 @@ export const env = {
     const { WHOOP_CLIENT_ID: clientId, WHOOP_CLIENT_SECRET: clientSecret } = process.env;
     return clientId && clientSecret ? { clientId, clientSecret } : null;
   },
+  /** Protects members' face photos for camera tracking. Null means photos cannot be kept. */
+  get visionPhotoKey() {
+    const key = process.env.VISION_PHOTO_KEY || "";
+    return key.length >= 32 ? key : null;
+  },
   get iosAppScheme() {
     return process.env.IOS_APP_SCHEME || "hyroxgym";
   },

@@ -8,6 +8,7 @@ other gyms yet.
 |---|---|---|
 | Backend | `supabase/` | Postgres schema, access rules, business functions, seed data, tests |
 | Staff console & web | `apps/web/` | Next.js: programming, classes, check-in, members, memberships, plans, TV display, revenue, checkout |
+| Camera box | `services/vision/` | Python: follows consenting members on the gym's cameras and notes their sets. See [Camera tracking](docs/vision.md) |
 | Athlete app | `apps/ios/` | SwiftUI: today, class booking, QR check-in, training calendar, workout logging, progress, programs, membership |
 | Docs | `docs/` | [Architecture](docs/architecture.md) · [Scope](docs/mvp-scope.md) · [Launch checklist](docs/launch-checklist.md) |
 
@@ -74,6 +75,7 @@ To use the local stack from the simulator, use the `127.0.0.1` values at the bot
 | `pnpm db:test` | Access rules per role, booking and waitlist (including races), program calendars, logging and PRs, display, reports, QR check-in codes, freezes |
 | `pnpm web:test` | Stripe webhook against the real database with a fake Stripe, checkout building, time zones, CSV |
 | `pnpm web:e2e` | Browser tests: coach publishes → display and athlete see it; check-in; reports; signup and waiver |
+| `cd services/vision && .venv/bin/python -m pytest` | The camera box on made-up figures: counting, sets, linking a scan to a person, the wire. Set up once with `python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"`; one browser test needs it too |
 | `swift test --package-path apps/ios/Packages/HyroxCore` | iOS rules and models, decoded from responses captured from the real backend |
 
 The browser tests assume freshly seeded data: run `pnpm db:reset` first. GitHub Actions runs all of

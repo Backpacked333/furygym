@@ -9,6 +9,8 @@ export type ScanResult = {
   class?: string;
   starts_at?: string;
   session_id?: string;
+  /** The cameras are now looking for this member at the desk. Only for members who agreed to that. */
+  tracked?: boolean;
   message?: string;
 };
 

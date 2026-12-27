@@ -15,8 +15,13 @@ const ENTITIES: Record<string, string> = {
   community_posts: "Community post",
   community_comments: "Community comment",
   community_members: "Community member",
+  vision_settings: "Camera tracking",
+  vision_policies: "Camera wording",
+  vision_devices: "Camera box",
+  vision_zones: "Camera place",
+  vision_data: "A member’s camera data",
 };
-const VERBS: Record<string, string> = { insert: "Added", update: "Changed", delete: "Removed", remove: "Took down", keep: "Kept", mute: "Muted", unmute: "Unmuted" };
+const VERBS: Record<string, string> = { insert: "Added", update: "Changed", delete: "Removed", remove: "Took down", keep: "Kept", mute: "Muted", unmute: "Unmuted", revoke: "Removed" };
 const FILTERS = [
   { label: "All", value: "" },
   { label: "Roles", value: "gym_members" },
@@ -24,6 +29,7 @@ const FILTERS = [
   { label: "Enrolments", value: "enrollments" },
   { label: "Plans", value: "membership_plans" },
   { label: "Community", value: "community_%" },
+  { label: "Cameras", value: "vision_%" },
 ];
 const HIDDEN = new Set(["updated_at", "created_at"]);
 const LIST = 100;
@@ -65,7 +71,7 @@ export default async function ActivityPage({ searchParams }: PageProps<"/admin/a
 
   return (
     <>
-      <PageHeader eyebrow="Business" title="Activity" description="Every change to roles, memberships, enrolments, plans, programs and the gym display, and what staff took down in the community, with who made it." />
+      <PageHeader eyebrow="Business" title="Activity" description="Every change to roles, memberships, enrolments, plans, programs, the gym display and camera tracking, and what staff took down in the community, with who made it." />
       <Card
         title="Change log"
         actions={<Segmented active={filter.label} options={FILTERS.map((f) => ({ label: f.label, href: f.value ? `/admin/activity?show=${f.value}` : "/admin/activity" }))} />}

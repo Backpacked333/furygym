@@ -113,6 +113,12 @@ public enum ServerMessage {
         "community_own": "You cannot do that to yourself.",
         "log_not_found": "Save your workout first.",
         "invalid_workout_item": "This workout changed since you opened it. Go back and open it again.",
+        "vision_off": "Camera tracking is not switched on at this gym.",
+        "adults_only": "Camera tracking is for members aged 18 or older.",
+        "tracking_consent_required": "Agree to camera tracking first.",
+        "consent_required": "Agree to camera tracking first.",
+        "no_open_session": "Scan in at the front desk first. That starts camera tracking for your visit.",
+        "zone_not_found": "That area is not set up for cameras. Pick another one.",
     ]
 
     /// `raw` may be the bare code or a longer message that contains it.

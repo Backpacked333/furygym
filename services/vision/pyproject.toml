@@ -1,0 +1,37 @@
+[project]
+name = "hyrox-vision"
+version = "0.1.0"
+description = "The box in the gym: turns camera pictures into draft sets for members who agreed. A prototype."
+requires-python = ">=3.10"
+# The parts that decide things (tracking, who is who, reps, sets, stations, plates, sending) need only
+# numpy, so they can be tested anywhere. The models and the cameras are extras.
+dependencies = ["numpy>=1.26"]
+
+[project.optional-dependencies]
+# Every model here may be used commercially (Apache-2.0). See README.md before adding one.
+models = ["rtmlib>=0.0.13", "onnxruntime>=1.17", "opencv-python-headless>=4.9", "pyyaml>=6"]
+# The optional second opinion from a language model. Off unless the config turns it on.
+verify = ["anthropic>=1.0"]
+dev = ["pytest>=8", "ruff>=0.6", "pyyaml>=6", "opencv-python-headless>=4.9", "anthropic>=1.0"]
+
+[project.scripts]
+hyrox-vision = "hyrox_vision.__main__:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["hyrox_vision*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+
+[tool.ruff]
+line-length = 140
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]  # long lines are this repository's habit; see apps/web

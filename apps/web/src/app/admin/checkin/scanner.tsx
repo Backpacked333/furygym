@@ -124,6 +124,7 @@ export function Scanner({ timeZone }: { timeZone: string }) {
             <p className="mt-1 text-muted">
               {result.class ? `${result.class} · ${time(result.starts_at)}` : result.result === "inactive_member" ? "Ask an administrator to review this member's access." : result.result === "no_booking" ? "Add them to a class from its roster." : result.result === "expired_code" ? "Ask the athlete to reopen the check-in screen." : (result.message ?? "")}
             </p>
+            {result.tracked ? <p className="mt-3 rounded-full bg-fill px-3 py-1 text-[13px] text-muted" data-testid="scan-tracked">Cameras on: ask them to stand on the mark for a moment.</p> : null}
           </>
         )}
       </section>

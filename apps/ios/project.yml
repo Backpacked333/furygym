@@ -83,6 +83,8 @@ targets:
           NSAllowsLocalNetworking: true
         # Asked only when an athlete switches on "Add to calendar" while reserving a class.
         NSCalendarsWriteOnlyAccessUsageDescription: Hyrox adds the classes you reserve to your calendar.
+        # Asked only when an athlete who agreed to be recognised by the gym's cameras takes their photo.
+        NSCameraUsageDescription: Hyrox takes one photo of your face so the gym's cameras can recognize you, only if you agree to that in Camera tracking.
         # Asked only when an athlete connects Apple Health.
         NSHealthShareUsageDescription: Hyrox shows the heart rate and calories of workouts you log here. They stay on this iPhone unless you add them to a workout you share with the gym.
         NSHealthUpdateUsageDescription: Hyrox saves workouts you finish in the app to Apple Health.

@@ -19,6 +19,7 @@ const friendly: Record<string, string> = {
   ai_replies_off: "Draft replies are switched off in Plans & settings.",
   ai_limit_reached: "Your gym has used all of today’s AI requests. More are available tomorrow.",
   waiver_text_required: "Enter a title and the full agreement text.",
+  policy_text_required: "Enter a title and the full wording.",
 };
 
 /** Turns a database or Stripe error into a message a staff member can act on. */

@@ -6,6 +6,7 @@
     "phone": null,
     "units": "lb",
     "emergency_contact_name": null,
-    "emergency_contact_phone": null
+    "emergency_contact_phone": null,
+    "date_of_birth": null
   }
 ]

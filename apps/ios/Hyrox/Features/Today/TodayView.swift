@@ -42,6 +42,7 @@ struct TodayView: View {
                     if let unfinished = snapshot.unfinished { resumeCard(unfinished) }
                     attention
                     RecoveryCard()
+                    CameraTodayCard()
                     ForEach(snapshot.cancelled) { cancelledNotice($0) }
                     if let next = snapshot.nextClass { bookingCard(next) }
                     workoutSection(snapshot.entries, workouts: snapshot.workouts)

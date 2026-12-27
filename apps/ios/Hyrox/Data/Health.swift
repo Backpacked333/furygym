@@ -133,6 +133,22 @@ final class Health {
         )
     }
 
+    /// Average, peak and lowest heart rate over a stretch of time, such as one set or the rest after it.
+    /// Nil when Apple Health is off for this athlete, the phone is locked, or nothing was measured then:
+    /// a watch takes a reading every few seconds only while a workout is running on it.
+    func heartRate(during interval: DateInterval, user: UUID?) async -> HeartRateReading? {
+        guard Self.isAvailable, isOn(for: user), interval.duration > 0 else { return nil }
+        let within = HKQuery.predicateForSamples(withStart: interval.start, end: interval.end, options: [])
+        let beats = try? await HKStatisticsQueryDescriptor(
+            predicate: .quantitySample(type: HKQuantityType(.heartRate), predicate: within), options: [.discreteAverage, .discreteMax, .discreteMin]
+        ).result(for: store)
+        let perMinute = HKUnit.count().unitDivided(by: .minute())
+        return HeartRateReading(
+            average: beats?.averageQuantity()?.doubleValue(for: perMinute), peak: beats?.maximumQuantity()?.doubleValue(for: perMinute),
+            low: beats?.minimumQuantity()?.doubleValue(for: perMinute)
+        )
+    }
+
     private static func workout(_ sample: HKWorkout) -> HealthWorkout {
         let isOurs = sample.sourceRevision.source.bundleIdentifier == Bundle.main.bundleIdentifier
         return HealthWorkout(

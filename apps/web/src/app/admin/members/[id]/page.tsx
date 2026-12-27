@@ -6,6 +6,7 @@ import { aiReady } from "@/lib/ai/client";
 import { requireStaff } from "@/lib/auth";
 import { addDays, formatDate, formatDateTime, dateInZone, groupEntries, money, titleCase, todayInZone } from "@/lib/format";
 import { inUnit, liftTrends, sinceLast } from "@/lib/lifts";
+import { deleteVisionData } from "../../vision/actions";
 import { grantMembership, refundPayment, setRole, updateMembership } from "../actions";
 import { FeedbackForm } from "./feedback-form";
 import { LiftChart } from "./lift-chart";
@@ -18,7 +19,7 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
   const today = todayInZone(gym.timezone);
   const canDraft = aiReady() && gym.ai_replies;
 
-  const [{ data: member }, { data: memberships }, { data: enrollments }, { data: bookings }, { data: logs }, { data: signatures }, { data: plans }, payments, { data: records }, { count: logCount }, { data: adherence }, { data: lifts }, { data: lastVisit }] = await Promise.all([
+  const [{ data: member }, { data: memberships }, { data: enrollments }, { data: bookings }, { data: logs }, { data: signatures }, { data: plans }, payments, { data: records }, { count: logCount }, { data: adherence }, { data: lifts }, { data: lastVisit }, { data: cameraConsents }] = await Promise.all([
     supabase.from("gym_members").select("role, status, joined_at, profiles(*)").eq("user_id", id).maybeSingle(),
     supabase.from("memberships").select("*, membership_plans(name, kind)").eq("user_id", id).order("created_at", { ascending: false }),
     supabase.from("enrollments").select("*, programs(id, name)").eq("user_id", id).order("created_at", { ascending: false }),
@@ -39,6 +40,8 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
     supabase.from("workout_log_entries").select("exercise_id, load_kg, load_unit, reps, performed_on, log_id, workout_logs(created_at), exercises(name)").eq("user_id", id).is("benchmark_name", null)
       .gt("load_kg", 0).gte("performed_on", addDays(today, -365)).order("performed_on", { ascending: false }).limit(1000),
     supabase.from("bookings").select("checked_in_at, class_sessions(title, starts_at)").eq("user_id", id).eq("status", "attended").order("checked_in_at", { ascending: false, nullsFirst: false }).limit(1).maybeSingle(),
+    // Admins only, by the database's rules: a coach gets an empty list.
+    supabase.from("vision_consents").select("kind, signed_name, signed_at, withdrawn_at, vision_policies(version)").eq("user_id", id).eq("gym_id", gym.id).order("signed_at", { ascending: false }),
   ]);
   if (!member?.profiles) notFound();
   const profile = member.profiles;
@@ -48,6 +51,7 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
   const main = trends[0];
   const best = main ? (records ?? []).filter((r) => r.exercise_id === main.id && r.load_kg).sort((a, b) => b.load_kg! - a.load_kg!)[0] : undefined;
   const waiver = signatures?.slice().sort((a, b) => b.signed_at.localeCompare(a.signed_at))[0];
+  const cameras = (cameraConsents ?? []).filter((c) => !c.withdrawn_at);
   const share = adherence?.scheduled ? Math.round((adherence.completed / adherence.scheduled) * 100) : null;
   const visit = lastVisit?.class_sessions;
 
@@ -211,6 +215,30 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
               <div><dt>Last visit</dt><dd>{visit ? `${formatDateTime(visit.starts_at, gym.timezone)} · ${visit.title}` : "None yet"}</dd></div>
             </dl>
           </Card>
+
+          {isAdmin && cameraConsents?.length ? (
+            <Card title="Camera tracking">
+              {cameras.length ? (
+                <ul className="space-y-1.5 text-sm">
+                  {cameras.map((c) => (
+                    <li key={c.kind}>
+                      {c.kind === "face" ? "Face photo" : "Followed by the cameras"}: agreed to version {c.vision_policies?.version}
+                      <span className="block text-[13px] text-muted">“{c.signed_name}” · {formatDateTime(c.signed_at, gym.timezone)}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted">Agreed before, and has since taken it back. The cameras do not follow them.</p>
+              )}
+              {cameras.length ? (
+                <div className="mt-3">
+                  <ActionButton action={deleteVisionData} fields={{ user_id: id }} variant="danger" confirm="End their agreement and delete what the cameras hold about them, including any face photo? Their training log is not touched.">
+                    End and delete camera data
+                  </ActionButton>
+                </div>
+              ) : null}
+            </Card>
+          ) : null}
 
           {isAdmin && id !== user.id ? (
             <Card title="Role">

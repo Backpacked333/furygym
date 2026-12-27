@@ -2,32 +2,56 @@ import HyroxCore
 import SwiftUI
 
 /// Facility signup: choose a membership, sign the agreement, pay, and land on a confirmation that
-/// leads straight to a first booking.
+/// leads straight to a first booking. Where the gym offers camera tracking, it is asked about once,
+/// after the agreement, and can be passed over.
 struct JoinFlowView: View {
-    private enum Step: Int { case plan, agreement, checkout, done }
+    private enum Step { case plan, agreement, cameras, checkout, done }
 
     @Environment(AppModel.self) private var model
     @State private var step: Step = .plan
     @State private var plans: [MembershipPlan] = []
     @State private var selected: MembershipPlan?
     @State private var loadError: String?
+    /// Set when the gym offers camera tracking and this athlete has not agreed to it yet.
+    @State private var cameras: VisionStatus?
+
+    /// Camera tracking is optional, so it shares the agreement's place among the four steps.
+    private var dot: Int {
+        switch step {
+        case .plan: return 0
+        case .agreement, .cameras: return 1
+        case .checkout: return 2
+        case .done: return 3
+        }
+    }
+
+    private var afterAgreement: Step { cameras == nil ? .checkout : .cameras }
+
+    private func back() {
+        switch step {
+        case .plan: model.flow = nil
+        case .agreement: step = .plan
+        case .cameras: step = .agreement
+        case .checkout: step = cameras == nil ? .agreement : .cameras
+        case .done: break
+        }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             if step != .done {
                 HStack {
-                    GlassIconButton(systemName: step == .plan ? "xmark" : "chevron.left", label: step == .plan ? "Close" : "Back") {
-                        if let previous = Step(rawValue: step.rawValue - 1) { step = previous } else { model.flow = nil }
-                    }
+                    GlassIconButton(systemName: step == .plan ? "xmark" : "chevron.left", label: step == .plan ? "Close" : "Back") { back() }
                     Spacer()
-                    StepDots(current: step.rawValue, total: 4)
+                    StepDots(current: dot, total: 4)
                 }
                 .padding(.horizontal, 16)
                 .frame(height: 54)
             }
             switch step {
             case .plan: planStep
-            case .agreement: AgreementStep { step = .checkout }
+            case .agreement: AgreementStep { step = afterAgreement }
+            case .cameras: camerasStep
             case .checkout: checkoutStep
             case .done: ConfirmationStep(planName: selected?.name)
             }
@@ -47,6 +71,19 @@ struct JoinFlowView: View {
             selected = plans.first { $0.kind == .intro } ?? plans.first
         } catch {
             loadError = Backend.message(for: error)
+        }
+        // Asked only where the gym has switched it on and published its wording. If this cannot be
+        // read, joining carries on without the question; it is always there in Profile.
+        if let gym = model.gym?.id, let status = try? await model.backend.myVision(gymID: gym), status.canOffer, !status.tracking {
+            cameras = status
+        }
+    }
+
+    @ViewBuilder private var camerasStep: some View {
+        if let cameras {
+            CameraTrackingStep(status: cameras) { step = .checkout }
+        } else {
+            Color.clear.onAppear { step = .checkout }
         }
     }
 
@@ -89,7 +126,7 @@ struct JoinFlowView: View {
             .padding(.bottom, 24)
         }
         .bottomBar {
-            Button("Continue") { step = model.needsWaiver ? .agreement : .checkout }
+            Button("Continue") { step = model.needsWaiver ? .agreement : afterAgreement }
                 .buttonStyle(.fcFilled)
                 .disabled(selected == nil)
         }

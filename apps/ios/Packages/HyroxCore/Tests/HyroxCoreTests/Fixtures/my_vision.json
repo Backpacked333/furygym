@@ -1,0 +1,10 @@
+{
+  "face": false,
+  "zones": [],
+  "enabled": false,
+  "session": null,
+  "policies": {},
+  "tracking": false,
+  "has_photo": false,
+  "retention_days": 14
+}

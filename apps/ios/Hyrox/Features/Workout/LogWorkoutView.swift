@@ -22,6 +22,13 @@ struct LogWorkoutView: View {
     @State private var saving = false
     @State private var error: String?
     @State private var completed: CompletedWorkout?
+    /// What the gym's cameras noted today and the athlete has neither used nor dismissed. Empty for
+    /// anyone who is not being tracked, and for a log being edited.
+    @State private var seen: [VisionSet] = []
+    /// What "Fill in" put in each block, and which fields of it came from the cameras, to mark them.
+    @State private var cameraFilled: [UUID: [SetDraft]] = [:]
+    @State private var cameraMarks: [UUID: [Set<VisionField>]] = [:]
+    @State private var camerasBusy = false
 
     var body: some View {
         if let completed {
@@ -61,10 +68,18 @@ struct LogWorkoutView: View {
                         Label("Picked up where you left off.", systemImage: "arrow.uturn.backward.circle").font(.footnote).foregroundStyle(FC.label2)
                     }
                     if let draft {
+                        let offer = cameraOffer(draft)
+                        if let offer {
+                            SeenByCamerasCard(workout: workout, fill: offer, noted: seen.count, filled: filledFromCameras(draft), busy: camerasBusy,
+                                              fillIn: { fillFromCameras(offer) }, dismiss: { Task { await dismissSeen() } })
+                        }
                         ForEach(Array(workout.items.enumerated()), id: \.element.id) { index, item in
                             if let sets = draft.items[item.id] { blockCard(index: index, item: item, sets: sets) }
                         }
                         sessionCard
+                        if let offer {
+                            TrackedSessionCard(sets: seen, notInLog: Set(offer.unmatched.map(\.id)), unit: draft.loadUnit, timeZone: model.timeZone)
+                        }
                     }
                     ErrorText(message: error)
                 }
@@ -80,6 +95,7 @@ struct LogWorkoutView: View {
         }
         .background(FC.bg.ignoresSafeArea())
         .onAppear(perform: prepare)
+        .task { await loadSeen() }
         .onChange(of: draft) { _, newValue in
             // Saved as you type, so a dropped connection or a phone call loses nothing.
             if let newValue, newValue.hasContent, newValue.ownerID == model.backend.currentUserID { model.drafts.save(newValue) }
@@ -107,6 +123,72 @@ struct LogWorkoutView: View {
                 draft?.updatedAt = Date()
             }
         )
+    }
+
+    // MARK: Cameras
+
+    private func loadSeen() async {
+        // The cameras' notes are of today's visit, and a log already saved has had its chance at them.
+        guard existing == nil else { return }
+        let today = (try? await model.backend.visionSets(on: model.today, in: model.timeZone)) ?? []
+        seen = today.filter { $0.status == .pending }
+    }
+
+    /// What "Fill in" would do, or nil when the cameras noted nothing for this day.
+    private func cameraOffer(_ draft: LogDraft) -> VisionFillResult? {
+        guard !seen.isEmpty, draft.performedOn == model.today else { return nil }
+        return VisionFill.fill(workout: workout, sets: seen, draft: draft, last: last)
+    }
+
+    /// How many of the sets the cameras noted are already in this log.
+    private func filledFromCameras(_ draft: LogDraft) -> Int {
+        let kept = Set(draft.cameraSets ?? [])
+        return seen.filter { kept.contains($0.id) }.count
+    }
+
+    /// The line under a block the cameras filled in, saying what the marks mean.
+    private func cameraNote(_ item: WorkoutItem, multiple: Bool) -> String? {
+        guard cameraMarks[item.id] != nil else { return nil }
+        if multiple {
+            return "Marked numbers are from the cameras. A weight without a mark is your usual one, and a blank is one they could not read. Check them."
+        }
+        return VisionField.allCases.contains { fromCamera($0, item.id, 0) } ? "Filled in from the cameras. Check the numbers." : nil
+    }
+
+    private func fillFromCameras(_ offer: VisionFillResult) {
+        guard let current = draft, !offer.isEmpty else { return }
+        draft = offer.applied(to: current)
+        for (id, sets) in offer.items { cameraFilled[id] = sets }
+        for (id, marks) in offer.marks { cameraMarks[id] = marks }
+        Haptics.tap()
+    }
+
+    /// Puts away what the cameras noted and is not in this log, so it is not offered again.
+    private func dismissSeen() async {
+        let kept = Set(draft?.cameraSets ?? [])
+        let ids = seen.map(\.id).filter { !kept.contains($0) }
+        camerasBusy = true
+        defer { camerasBusy = false }
+        do {
+            try await model.backend.setVisionSetsStatus(ids: ids, status: .dismissed)
+            seen.removeAll { ids.contains($0.id) }
+        } catch {
+            self.error = Backend.message(for: error)
+        }
+    }
+
+    /// True while a field still holds the number the cameras put there. Typing over it removes the mark.
+    private func fromCamera(_ field: VisionField, _ itemID: UUID, _ index: Int) -> Bool {
+        guard let marks = cameraMarks[itemID], marks.indices.contains(index), marks[index].contains(field),
+              let filled = cameraFilled[itemID], filled.indices.contains(index),
+              let now = draft?.items[itemID], now.indices.contains(index) else { return false }
+        switch field {
+        case .load: return now[index].load == filled[index].load
+        case .sets: return now[index].sets == filled[index].sets
+        case .reps: return now[index].reps == filled[index].reps
+        case .time: return now[index].time == filled[index].time
+        case .distance: return now[index].distance == filled[index].distance
+        }
     }
 
     // MARK: Blocks
@@ -141,8 +223,12 @@ struct LogWorkoutView: View {
                     let filled = !entry.wrappedValue.isEmpty
                     HStack(spacing: 8) {
                         Text("\(setIndex + 1)").font(.headline.monospacedDigit()).foregroundStyle(FC.label2).frame(width: 34)
-                        if metrics.contains(.load) { LogCell(text: entry.load, unit: unit.rawValue, keyboard: .decimalPad, label: "Set \(setIndex + 1) load") }
-                        if metrics.contains(.reps) { LogCell(text: entry.reps, unit: nil, keyboard: .numberPad, label: "Set \(setIndex + 1) reps") }
+                        if metrics.contains(.load) {
+                            LogCell(text: entry.load, unit: unit.rawValue, keyboard: .decimalPad, label: "Set \(setIndex + 1) load", fromCamera: fromCamera(.load, item.id, setIndex))
+                        }
+                        if metrics.contains(.reps) {
+                            LogCell(text: entry.reps, unit: nil, keyboard: .numberPad, label: "Set \(setIndex + 1) reps", fromCamera: fromCamera(.reps, item.id, setIndex))
+                        }
                         Image(systemName: filled ? "checkmark.circle.fill" : "circle")
                             .font(.title3)
                             .foregroundStyle(filled ? FC.green : FC.label3)
@@ -169,6 +255,12 @@ struct LogWorkoutView: View {
             } else {
                 let entry = setBinding(item.id, 0)
                 ResultFields(metrics: metrics, unit: unit, entry: entry)
+            }
+            if let note = cameraNote(item, multiple: multiple) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    CameraMark()
+                    Text(note).font(.footnote).foregroundStyle(FC.label2)
+                }
             }
 
             if metrics.contains(.rpe) {
@@ -249,6 +341,8 @@ struct LogWorkoutView: View {
         do {
             let saved = try await model.backend.submitLog(workoutID: workout.id, enrollmentID: route.enrollmentID, performedOn: draft.performedOn, submission: submission)
             model.drafts.delete(key: draft.key)
+            // The log is saved either way. If this fails, the same sets are offered again next time.
+            if let used = draft.cameraSets, !used.isEmpty { try? await model.backend.setVisionSetsStatus(ids: used, status: .used) }
             if draft.live != nil { WorkoutAlerts.endAll() }
             if saved.prs.isEmpty { Haptics.success() } else { Haptics.strong() }
             // Only when it was done now and with the app following along: otherwise the time is not known.
@@ -342,9 +436,12 @@ private struct LogCell: View {
     let keyboard: UIKeyboardType
     let label: String
     var placeholder = "—"
+    /// The number in the field was put there by the gym's cameras and has not been changed.
+    var fromCamera = false
 
     var body: some View {
         HStack(spacing: 4) {
+            if fromCamera { CameraMark() }
             TextField(placeholder, text: $text)
                 .keyboardType(keyboard)
                 .multilineTextAlignment(.center)

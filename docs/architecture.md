@@ -155,6 +155,33 @@ explicit opt-in, and its numbers always labelled as WHOOP's.
 - **The same rules as Apple Health** decide which workout belongs to a log. The WHOOP app can also save its
   workouts in Apple Health; that second copy is not shown.
 
+## Camera tracking
+
+A computer in the gym (`services/vision`, "the box") watches the cameras and sends the website one note
+per set. The website (`/api/vision/*`, `lib/vision.ts`) passes it to the database, and the app offers it
+to the member to confirm. The full account is in [vision.md](vision.md).
+
+- **The cameras never write a log.** `vision_sets` are drafts only the member can read. They fill the
+  log form (`VisionFill` in HyroxCore) and `submit_workout_log` saves what the member confirms, as before.
+- **The box is told a visit, not a person.** A scan (`check_in_with_code`) opens a `vision_sessions` row
+  for a member who agreed; `vision_roster` hands the box its id and where to look. Names, emails and
+  membership never reach the box.
+- **Consent is its own record.** `vision_policies` holds the versioned wording, `vision_consents` who
+  agreed to which version, with name, time, IP and device. A face photo is a second kind of consent.
+  Withdrawing deletes the member's sets, sessions and photo in the same transaction.
+- **The box holds a key** (`hvb_` and 64 hex), shown once. Only its SHA-256 is stored. Every route asks
+  the database which gym the key belongs to; an unknown key gets the same answer as a wrong one.
+- **The server does not trust the box's clock or its claims.** `ingest_vision_events` drops anything about
+  a visit that is not this gym's, has ended, or belongs to a member who has since said no, and anything
+  dated before the scan or in the future. A resent event is recognised by its id.
+- **Face photos** are in `vision_faces`, which only the server can reach, encrypted with a key made from
+  `VISION_PHOTO_KEY` and tied to the member. The box fetches one only for a visit under way.
+- **Kept briefly.** `clean_vision` runs nightly: sets and visits older than `gyms.vision_retention_days`,
+  and photos of members not seen for a year.
+- **Heart rate** is read from Apple Health on the phone for each set and rest, and is not stored.
+- **A language model is not in the path.** The box measures with small pose models. An optional second
+  opinion on uncertain sets is off by default, because it sends face-blurred stills to a provider.
+
 ## Push notifications
 
 Booking or reply changes → `push_queue` → a database job each minute → `/api/push/send` → Apple → phone.
