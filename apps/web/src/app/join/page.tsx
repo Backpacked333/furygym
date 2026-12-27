@@ -11,7 +11,7 @@ export default async function JoinPage({ searchParams }: PageProps<"/join">) {
   return (
     <PhotoSplit name="pullup">
       <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col justify-center px-6 py-12">
-        <p className="text-xs font-semibold uppercase tracking-widest text-accent">Fury Co. Athletics</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-accent">Hyrox</p>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">Create your account</h1>
         <p className="mt-1 text-sm text-muted">One account for the gym, online programs and the app.</p>
         <ActionForm action={signUp} className="mt-6 space-y-4">

@@ -47,7 +47,7 @@ test("pasted text becomes blocks to check, then a saved workout", async ({ page 
   const title = `Mine ${randomUUID().slice(0, 8)}`;
   const date = addDays(await gymToday(), 40);
   try {
-    await signIn(page, "coach@furyco.test");
+    await signIn(page, "coach@hyrox.test");
     await openNew(page, date);
     // The coach already has a title and a block. Both must survive.
     await page.getByLabel("Title").first().fill(title);
@@ -108,7 +108,7 @@ test("pasted text becomes blocks to check, then a saved workout", async ({ page 
 });
 
 test("a photo is shrunk before it is sent", async ({ page }) => {
-  await signIn(page, "coach@furyco.test");
+  await signIn(page, "coach@hyrox.test");
   await openNew(page, addDays(await gymToday(), 40));
   // A 4000 x 3000 photo, as a phone would take.
   const png = await page.evaluate(async () => {
@@ -144,7 +144,7 @@ test("a photo is shrunk before it is sent", async ({ page }) => {
 test("a failed or cancelled import changes nothing, and never holds up saving", async ({ page }) => {
   const title = `Slow ${randomUUID().slice(0, 8)}`;
   try {
-    await signIn(page, "coach@furyco.test");
+    await signIn(page, "coach@hyrox.test");
     await openNew(page, addDays(await gymToday(), 41));
     await page.getByLabel("Title").first().fill(title);
     const text = page.getByLabel("Workout text");
@@ -186,7 +186,7 @@ test("a failed or cancelled import changes nothing, and never holds up saving", 
 
 test("the daily limit is explained, and athletes cannot use it", async ({ page, browser }) => {
   await setGym({ ai_daily_limit: 1 });
-  await signIn(page, "coach@furyco.test");
+  await signIn(page, "coach@hyrox.test");
   await openNew(page, addDays(await gymToday(), 40));
   ai.respond(answer(WORKOUT));
   await page.getByLabel("Workout text").fill("Squat");
@@ -201,7 +201,7 @@ test("the daily limit is explained, and athletes cannot use it", async ({ page, 
   const other = await browser.newContext();
   const athletePage = await other.newPage();
   expect((await athletePage.request.post("/api/ai/import", { multipart: { text: "Squat" } })).status()).toBe(401);
-  await signIn(athletePage, "alex@furyco.test");
+  await signIn(athletePage, "alex@hyrox.test");
   expect((await athletePage.request.post("/api/ai/import", { multipart: { text: "Squat" } })).status()).toBe(403);
   expect((await athletePage.request.post("/api/ai/reply", { data: { log_id: randomUUID() } })).status()).toBe(403);
   await other.close();
@@ -220,7 +220,7 @@ test("a coach drafts, edits and sends a reply once an admin allows it", async ({
     const { data: log } = await client.from("workout_logs").insert({ gym_id: gym, user_id: ATHLETE, workout_id: workout!.id, performed_on: addDays(today, 30), rpe: 9, notes: `${before!.full_name} here: left knee sore. Text 555 010 7788 or ${before!.email}` }).select("id").single().throwOnError();
     await client.from("workout_log_entries").insert({ log_id: log!.id, user_id: ATHLETE, workout_item_id: squats!.id, exercise_id: squat!.id, load: 231, reps: 5, performed_on: addDays(today, 30) }).throwOnError();
 
-    await signIn(page, "coach@furyco.test");
+    await signIn(page, "coach@hyrox.test");
     const open = async () => {
       await page.goto(`/admin/members/${ATHLETE}`, { waitUntil: "networkidle" });
       return page.getByRole("listitem").filter({ hasText: workout!.title });
@@ -231,7 +231,7 @@ test("a coach drafts, edits and sends a reply once an admin allows it", async ({
 
     // An owner turns it on, and the setting is still there after a reload.
     const owner = await (await browser.newContext()).newPage();
-    await signIn(owner, "owner@furyco.test");
+    await signIn(owner, "owner@hyrox.test");
     await owner.goto("/admin/plans", { waitUntil: "networkidle" });
     await owner.getByLabel(/Let coaches draft replies/).check();
     await owner.getByRole("button", { name: "Save settings" }).click();

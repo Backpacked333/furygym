@@ -7,8 +7,8 @@ let coach: Awaited<ReturnType<typeof signIn>>;
 const db = service();
 beforeAll(async () => {
   gym = await gymId();
-  owner = await signIn("owner@furyco.test");
-  coach = await signIn("coach@furyco.test");
+  owner = await signIn("owner@hyrox.test");
+  coach = await signIn("coach@hyrox.test");
 });
 
 /** Records visits the way a check-in does, on classes that have already run. */
@@ -141,11 +141,11 @@ describe("attendance rewards", () => {
       expect(forged.error).not.toBeNull();
 
       const coachId = (await coach.auth.getUser()).data.user!.id;
-      const given = await coach.from("milestone_rewards").insert({ gym_id: gym, user_id: athlete.id, visits: 3, reward: "a free Fury Co. tee", given_by: coachId });
+      const given = await coach.from("milestone_rewards").insert({ gym_id: gym, user_id: athlete.id, visits: 3, reward: "a free Hyrox tee", given_by: coachId });
       expect(given.error).toBeNull();
       expect((await due()).some((d) => d.user_id === athlete.id)).toBe(false);
       expect((await coach.from("milestone_rewards").insert({ gym_id: gym, user_id: athlete.id, visits: 3, given_by: coachId })).error?.code).toBe("23505");
-      expect((await athlete.client.from("milestone_rewards").select("visits, reward")).data).toEqual([{ visits: 3, reward: "a free Fury Co. tee" }]);
+      expect((await athlete.client.from("milestone_rewards").select("visits, reward")).data).toEqual([{ visits: 3, reward: "a free Hyrox tee" }]);
       expect((await short.client.from("milestone_rewards").select("visits")).data).toEqual([]);
 
       await attend(athlete.id, 2, 200);
@@ -159,7 +159,7 @@ describe("attendance rewards", () => {
 describe("privacy, terms and support text", () => {
   it("is public to read and only an owner or admin can change it", async () => {
     const athlete = await newAthlete("legal");
-    const row = { gym_id: gym, support_email: "help@furyco.test", privacy_policy: "Test privacy text", terms: "Test terms text" };
+    const row = { gym_id: gym, support_email: "help@hyrox.test", privacy_policy: "Test privacy text", terms: "Test terms text" };
     try {
       expect((await athlete.client.from("gym_legal").upsert(row)).error).not.toBeNull();
       expect((await coach.from("gym_legal").upsert(row)).error).not.toBeNull();
@@ -167,7 +167,7 @@ describe("privacy, terms and support text", () => {
       expect((await owner.from("gym_legal").upsert(row)).error).toBeNull();
 
       const published = await anon().from("gym_legal").select("support_email, privacy_policy, terms").eq("gym_id", gym).single();
-      expect(published.data).toEqual({ support_email: "help@furyco.test", privacy_policy: "Test privacy text", terms: "Test terms text" });
+      expect(published.data).toEqual({ support_email: "help@hyrox.test", privacy_policy: "Test privacy text", terms: "Test terms text" });
 
       await coach.from("gym_legal").update({ terms: "Changed by a coach" }).eq("gym_id", gym);
       expect((await anon().from("gym_legal").select("terms").eq("gym_id", gym).single()).data?.terms).toBe("Test terms text");

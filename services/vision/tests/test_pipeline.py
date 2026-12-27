@@ -4,10 +4,10 @@ import numpy as np
 import pytest
 from gym import FPS, PRESS, SQUAT, T0, Gym, roster, visit
 
-from fury_vision.geometry import FloorMap
-from fury_vision.pipeline import Pipeline, read_time, stamp
-from fury_vision.synth import Away, Performer, Reps, Stand, SynthCamera, Walk
-from fury_vision.zones import Zone
+from hyrox_vision.geometry import FloorMap
+from hyrox_vision.pipeline import Pipeline, read_time, stamp
+from hyrox_vision.synth import Away, Performer, Reps, Stand, SynthCamera, Walk
+from hyrox_vision.zones import Zone
 
 MEMBER = [Stand(4), Walk(6, 4.0), Stand(3), Reps("squat", 5, 3.0), Stand(40), Reps("squat", 3, 3.0), Stand(20)]
 

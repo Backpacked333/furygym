@@ -408,7 +408,7 @@ $$;
 create function public.create_vision_device(p_gym uuid, p_name text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
-  v_token text := 'fvb_' || encode(extensions.gen_random_bytes(32), 'hex');
+  v_token text := 'hvb_' || encode(extensions.gen_random_bytes(32), 'hex');
   v_id uuid;
 begin
   if not public.is_admin(p_gym) then raise exception 'forbidden' using errcode = '42501'; end if;

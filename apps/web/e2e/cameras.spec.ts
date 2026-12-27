@@ -5,10 +5,10 @@ import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { asUser, db, signIn } from "./helpers";
 
-const ALEX = "alex@furyco.test";
+const ALEX = "alex@hyrox.test";
 const VISION = path.resolve(__dirname, "../../../services/vision");
 // The box's own Python if it has been set up here, otherwise the machine's (CI installs the package into it).
-const PYTHON = process.env.FURY_VISION_PYTHON ?? (existsSync(`${VISION}/.venv/bin/python`) ? `${VISION}/.venv/bin/python` : "python3");
+const PYTHON = process.env.HYROX_VISION_PYTHON ?? (existsSync(`${VISION}/.venv/bin/python`) ? `${VISION}/.venv/bin/python` : "python3");
 
 const codeFor = (secret: string) => createHmac("sha256", secret).update(String(Math.floor(Date.now() / 30_000))).digest("hex").slice(0, 10);
 
@@ -29,12 +29,12 @@ test.afterAll(cleanUp);
 test("camera tracking, from the Cameras page to a member's own sets", async ({ page }) => {
   test.setTimeout(180_000);
   const app = await asUser(ALEX);
-  const sam = await asUser("sam@furyco.test");
-  const coach = await asUser("coach@furyco.test");
+  const sam = await asUser("sam@hyrox.test");
+  const coach = await asUser("coach@hyrox.test");
   const { data: alex } = await db().from("profiles").select("id").eq("email", ALEX).single().throwOnError();
   const { data: gym } = await db().from("gyms").select("id").eq("is_default", true).single().throwOnError();
 
-  await signIn(page, "owner@furyco.test");
+  await signIn(page, "owner@hyrox.test");
   await page.getByRole("link", { name: "Cameras" }).click();
   await expect(page.getByRole("heading", { name: "Cameras" })).toBeVisible();
   await expect(page.getByText("Off: nobody is followed")).toBeVisible();
@@ -58,7 +58,7 @@ test("camera tracking, from the Cameras page to a member's own sets", async ({ p
   const boxes = page.locator("form").filter({ hasText: "Add a box" });
   await boxes.getByLabel("Add a box").fill("Main floor");
   await boxes.getByRole("button", { name: "Add box" }).click();
-  const key = (await boxes.getByRole("status").innerText()).match(/fvb_[0-9a-f]{64}/)?.[0];
+  const key = (await boxes.getByRole("status").innerText()).match(/hvb_[0-9a-f]{64}/)?.[0];
   expect(key).toBeTruthy();
   await expect(page.getByText("Has not connected yet")).toBeVisible();
   // Only its fingerprint is kept: the key itself is nowhere in the database.
@@ -92,7 +92,7 @@ test("camera tracking, from the Cameras page to a member's own sets", async ({ p
   await expect(page.getByTestId("scan-tracked")).toBeVisible();
 
   // The box takes it from there.
-  const simulate = spawnSync(PYTHON, ["-m", "fury_vision", "simulate", "--url", "http://localhost:3000"], { cwd: VISION, env: { ...process.env, FURY_BOX_KEY: key! }, timeout: 120_000, encoding: "utf8" });
+  const simulate = spawnSync(PYTHON, ["-m", "hyrox_vision", "simulate", "--url", "http://localhost:3000"], { cwd: VISION, env: { ...process.env, HYROX_BOX_KEY: key! }, timeout: 120_000, encoding: "utf8" });
   expect(simulate.status, `${simulate.stdout}\n${simulate.stderr}`).toBe(0);
   const told = JSON.parse(simulate.stdout) as { accepted: number; ignored: number; events: string[]; sets: { exercise: string; reps: number; zone: string | null }[] };
   expect(told.events).toEqual(["bound", "set", "set", "set", "lost"]);

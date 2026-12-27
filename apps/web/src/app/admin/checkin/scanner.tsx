@@ -118,7 +118,7 @@ export function Scanner({ timeZone }: { timeZone: string }) {
         ) : (
           <>
             <p className={cx("text-xs font-bold uppercase tracking-[1.2px]", good ? "text-good" : "text-warn")}>
-              {{ checked_in: "Checked in", already_checked_in: "Already checked in", no_booking: "No class booked", expired_code: "Code expired", invalid_code: "Not a Fury Co. code", inactive_member: "Inactive member", error: "Could not check in" }[result.result]}
+              {{ checked_in: "Checked in", already_checked_in: "Already checked in", no_booking: "No class booked", expired_code: "Code expired", invalid_code: "Not a Hyrox code", inactive_member: "Inactive member", error: "Could not check in" }[result.result]}
             </p>
             <p className="mt-2 text-[40px] font-extrabold leading-tight tracking-[-1px]">{result.athlete ?? "—"}</p>
             <p className="mt-1 text-muted">

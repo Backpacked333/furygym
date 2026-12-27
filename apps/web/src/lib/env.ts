@@ -51,6 +51,6 @@ export const env = {
     return key.length >= 32 ? key : null;
   },
   get iosAppScheme() {
-    return process.env.IOS_APP_SCHEME || "furyco";
+    return process.env.IOS_APP_SCHEME || "hyroxgym";
   },
 };

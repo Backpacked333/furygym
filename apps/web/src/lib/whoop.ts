@@ -29,7 +29,7 @@ const redirectUri = () => `${env.iosAppScheme}://whoop/connected`;
 
 // MARK: keys at rest
 
-const lock = () => Buffer.from(hkdfSync("sha256", app().clientSecret, "", "fury-whoop-tokens", 32));
+const lock = () => Buffer.from(hkdfSync("sha256", app().clientSecret, "", "hyrox-whoop-tokens", 32));
 
 /** Tied to the member, so a row copied onto someone else's account cannot be opened. */
 export function seal(tokens: Tokens, user: string) {

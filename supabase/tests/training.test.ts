@@ -8,7 +8,7 @@ let today: string;
 let program: { id: string; duration_weeks: number; grace_days: number };
 
 beforeAll(async () => {
-  alex = await signIn("alex@furyco.test");
+  alex = await signIn("alex@hyrox.test");
   gym = await gymId();
   today = (await service().rpc("gym_today", { p_gym: gym })).data;
   program = (
@@ -137,7 +137,7 @@ describe("set_enrollment_start", () => {
       (await other.client.rpc("set_enrollment_start", { p_enrollment: e.id, p_start: addDays(today, 2) })).error,
     ).not.toBeNull();
 
-    const coach = await signIn("coach@furyco.test");
+    const coach = await signIn("coach@hyrox.test");
     const byStaff = await coach.rpc("set_enrollment_start", { p_enrollment: e.id, p_start: e.start_date });
     expect(byStaff.error).toBeNull();
     expect(byStaff.data.expires_at).toBe(e.expires_at);
@@ -224,7 +224,7 @@ describe("submit_workout_log", () => {
     const admin = service();
     const athlete = await newAthlete("rower");
     await makeMember(athlete.id);
-    const coach = await signIn("coach@furyco.test");
+    const coach = await signIn("coach@hyrox.test");
     const make = async (date: string) => {
       const { data: w } = await coach
         .from("workouts")
@@ -286,7 +286,7 @@ describe("submit_workout_log", () => {
 
 describe("coach feedback", () => {
   it("is written by staff and read by the athlete it is for", async () => {
-    const coach = await signIn("coach@furyco.test");
+    const coach = await signIn("coach@hyrox.test");
     const coachId = (await coach.auth.getUser()).data.user!.id;
     const { data: log } = await alex.from("workout_logs").select("id").limit(1).single();
 
@@ -310,7 +310,7 @@ describe("get_display", () => {
     expect((await client.rpc("get_display", { p_token: "wrong" })).data).toBeNull();
 
     const { data } = await client.rpc("get_display", { p_token: "demo-display-token" });
-    expect(data.gym).toBe("Fury Co. Athletics");
+    expect(data.gym).toBe("Hyrox");
     expect(data.date).toBe(today);
     expect(data.workouts.map((w: any) => w.track)).toEqual(["Strength", "Engine"]);
     expect(data.workouts[0].items.length).toBeGreaterThan(0);
@@ -318,7 +318,7 @@ describe("get_display", () => {
   });
 
   it("follows staff control: one track, a pinned workout, a message, or off", async () => {
-    const coach = await signIn("coach@furyco.test");
+    const coach = await signIn("coach@hyrox.test");
     const client = anon();
     const show = async () => (await client.rpc("get_display", { p_token: "demo-display-token" })).data;
     const { data: engine } = await coach.from("tracks").select("id").eq("slug", "engine").single();
@@ -353,7 +353,7 @@ describe("get_display", () => {
 
 describe("reports", () => {
   it("separates gross, tax, fees, refunds and net by revenue stream", async () => {
-    const owner = await signIn("owner@furyco.test");
+    const owner = await signIn("owner@hyrox.test");
     const { data, error } = await owner.rpc("report_revenue", { p_gym: gym, p_from: addDays(today, -90), p_to: today });
     expect(error).toBeNull();
     const row = (kind: string) => data.find((r: any) => r.kind === kind);
@@ -370,7 +370,7 @@ describe("reports", () => {
   });
 
   it("summarises members, attendance and failed payments for admins only", async () => {
-    const owner = await signIn("owner@furyco.test");
+    const owner = await signIn("owner@hyrox.test");
     const { data, error } = await owner.rpc("report_overview", { p_gym: gym, p_from: addDays(today, -30), p_to: today });
     expect(error).toBeNull();
     expect(data.active_members).toBeGreaterThanOrEqual(2);

@@ -1,8 +1,8 @@
 import pytest
 
-from fury_vision.activity import Candidate, Follower, family_of, key_of
-from fury_vision.synth import Performer, Reps, Stand, SynthCamera
-from fury_vision.zones import Zone
+from hyrox_vision.activity import Candidate, Follower, family_of, key_of
+from hyrox_vision.synth import Performer, Reps, Stand, SynthCamera
+from hyrox_vision.zones import Zone
 
 FPS = 12
 SQUAT, FRONT, PRESS, DEADLIFT = Candidate("s", "Back Squat", True), Candidate("f", "Front Squat"), Candidate("p", "Strict Press"), Candidate("d", "Deadlift")
@@ -69,7 +69,7 @@ def test_names_the_exact_exercise_only_when_today_leaves_one_it_could_be():
 
 
 def test_standing_about_and_walking_make_no_sets():
-    from fury_vision.synth import Walk
+    from hyrox_vision.synth import Walk
     assert follow([Stand(20), Walk(6, 5.0), Stand(20), Walk(6, 1.0), Stand(20)]) == []
 
 
@@ -79,7 +79,7 @@ def test_a_set_under_way_is_closed_when_the_person_is_lost():
 
 
 def test_is_less_sure_of_the_count_when_the_view_was_broken():
-    from fury_vision.synth import Away
+    from hyrox_vision.synth import Away
     clear = follow([Stand(3), Reps("squat", 6, 3.0), Stand(20)])
     broken = follow([Stand(3), Reps("squat", 2, 3.0), Away(1.5), Reps("squat", 4, 3.0), Stand(20)])
     assert broken[0].confidence["reps"] < clear[0].confidence["reps"]

@@ -6,10 +6,10 @@ const ATHLETE = "00000000-0000-4000-a000-000000000011";
 
 test("a coach posts to the Hub, an athlete sees it, and taking it down hides it", async ({ page }) => {
   const title = `Hub ${randomUUID().slice(0, 8)}`;
-  const athlete = await asUser("alex@furyco.test");
+  const athlete = await asUser("alex@hyrox.test");
   const seen = async () => (await athlete.from("hub_posts").select("title, kind, duration").eq("title", title)).data;
   try {
-    await signIn(page, "coach@furyco.test");
+    await signIn(page, "coach@hyrox.test");
     await page.goto("/admin/hub", { waitUntil: "networkidle" });
     const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Add to the Hub" }) });
     await form.getByLabel("Kind").selectOption("video");
@@ -39,7 +39,7 @@ test("a coach posts to the Hub, an athlete sees it, and taking it down hides it"
 });
 
 test("search opens from the keyboard and finds an athlete, a workout and a page", async ({ page, browser }) => {
-  await signIn(page, "coach@furyco.test");
+  await signIn(page, "coach@hyrox.test");
   await page.goto("/admin", { waitUntil: "networkidle" });
   await page.keyboard.press("Control+k");
   const box = page.getByRole("combobox", { name: /Search athletes/ });
@@ -49,7 +49,7 @@ test("search opens from the keyboard and finds an athlete, a workout and a page"
   // Typed characters are not wildcards.
   await box.fill("%%");
   await expect(page.getByText("Nothing found.")).toBeVisible();
-  await box.fill("alex@furyco");
+  await box.fill("alex@hyrox");
   await expect(page.getByRole("option")).toHaveCount(1);
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(new RegExp(`/admin/members/${ATHLETE}`));
@@ -64,13 +64,13 @@ test("search opens from the keyboard and finds an athlete, a workout and a page"
   const other = await browser.newContext();
   const visitor = await other.newPage();
   expect((await visitor.request.get("/api/search?q=alex")).status()).toBe(401);
-  await signIn(visitor, "alex@furyco.test");
+  await signIn(visitor, "alex@hyrox.test");
   expect((await visitor.request.get("/api/search?q=alex")).status()).toBe(403);
   await other.close();
 });
 
 test("the athlete page shows adherence and the lift chart, and revenue has its periods", async ({ page }) => {
-  await signIn(page, "owner@furyco.test");
+  await signIn(page, "owner@hyrox.test");
   await page.goto(`/admin/members/${ATHLETE}`, { waitUntil: "networkidle" });
   await expect(page.getByTestId("adherence")).toHaveText(/^\d+%$/);
   const chart = page.getByTestId("lift-chart");

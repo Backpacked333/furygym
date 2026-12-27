@@ -18,7 +18,7 @@ let coach: Awaited<ReturnType<typeof staff>>;
 async function staff(email: string) {
   const env = localEnv();
   const client = createClient<Database>(env.url, env.anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { error } = await client.auth.signInWithPassword({ email, password: "FuryDemo123!" });
+  const { error } = await client.auth.signInWithPassword({ email, password: "HyroxDemo123!" });
   if (error) throw error;
   return client;
 }
@@ -66,8 +66,8 @@ const set = (session: string, id: string, extra: object = {}) => ({
 });
 
 beforeAll(async () => {
-  owner = await staff("owner@furyco.test");
-  coach = await staff("coach@furyco.test");
+  owner = await staff("owner@hyrox.test");
+  coach = await staff("coach@hyrox.test");
   gym = (await db.from("gyms").select("id").eq("is_default", true).single().throwOnError()).data!.id;
   await owner.from("gyms").update({ vision_enabled: true }).eq("id", gym).throwOnError();
   for (const kind of ["tracking", "face"]) {
@@ -93,13 +93,13 @@ afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
 describe("the pieces", () => {
   it("reads a box's key only in the shape one is issued in", () => {
-    const good = `fvb_${"a".repeat(64)}`;
+    const good = `hvb_${"a".repeat(64)}`;
     const from = (authorization: string) => boxKey(new Request("http://test", { headers: { authorization } }));
     expect(from(`Bearer ${good}`)).toBe(good);
     expect(from(`bearer ${good}`)).toBe(good);
     expect(from(good)).toBeNull();
-    expect(from(`Bearer fvb_${"a".repeat(63)}`)).toBeNull();
-    expect(from(`Bearer fvb_${"A".repeat(64)}`)).toBeNull();
+    expect(from(`Bearer hvb_${"a".repeat(63)}`)).toBeNull();
+    expect(from(`Bearer hvb_${"A".repeat(64)}`)).toBeNull();
     expect(boxKey(new Request("http://test"))).toBeNull();
   });
 
@@ -135,7 +135,7 @@ describe("the pieces", () => {
 
 describe("what a box may ask", () => {
   it("is refused without a key it was given", async () => {
-    const stranger = `fvb_${randomBytes(32).toString("hex")}`;
+    const stranger = `hvb_${randomBytes(32).toString("hex")}`;
     const athlete = await newAthlete("vision-web");
     for (const headers of [{}, bearer("nonsense"), bearer(stranger), await signedIn(athlete)] as Record<string, string>[]) {
       expect((await roster(headers)).status).toBe(401);

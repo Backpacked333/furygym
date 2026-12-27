@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from fury_vision.pipeline import Pipeline, stamp
-from fury_vision.synth import Performer, SynthCamera
-from fury_vision.zones import Zone
+from hyrox_vision.pipeline import Pipeline, stamp
+from hyrox_vision.synth import Performer, SynthCamera
+from hyrox_vision.zones import Zone
 
 T0 = 1_800_000_000.0  # an arbitrary moment; the box only ever compares times
 FPS = 12

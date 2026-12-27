@@ -42,7 +42,7 @@ export default async function AccountPage() {
       </header>
 
       <p className="rounded-2xl bg-surface px-4 py-3 text-sm text-muted">
-        Training happens in the Fury Co. app: your calendar, workout logging, class booking and progress. This page is for your membership, programs and billing.
+        Training happens in the Hyrox app: your calendar, workout logging, class booking and progress. This page is for your membership, programs and billing.
       </p>
 
       {unsigned.map((waiver) => (

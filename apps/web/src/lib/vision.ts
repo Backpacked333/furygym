@@ -41,7 +41,7 @@ export type VisionEvent = z.infer<typeof eventSchema>;
 export function boxKey(request: Request): string | null {
   const header = request.headers.get("authorization") ?? "";
   const key = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
-  return /^fvb_[0-9a-f]{64}$/.test(key) ? key : null;
+  return /^hvb_[0-9a-f]{64}$/.test(key) ? key : null;
 }
 
 export function boxStatus(seenAt: string | null | undefined, now: number): "never" | "online" | "offline" {
@@ -56,7 +56,7 @@ export const photosReady = () => Boolean(env.visionPhotoKey);
 
 const lock = () => {
   if (!env.visionPhotoKey) throw new Error("VISION_PHOTO_KEY is not set");
-  return Buffer.from(hkdfSync("sha256", env.visionPhotoKey, "", "fury-vision-faces", 32));
+  return Buffer.from(hkdfSync("sha256", env.visionPhotoKey, "", "hyrox-vision-faces", 32));
 };
 
 /** Tied to the member, so a row copied onto someone else's account cannot be opened. */

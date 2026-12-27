@@ -12,7 +12,7 @@ export async function getLegal() {
   const { data: cameras } = gym?.vision_enabled
     ? await supabase.from("vision_policies").select("kind, title, body, version, created_at").eq("gym_id", gym.id).eq("active", true).order("kind", { ascending: false })
     : { data: null };
-  return { gymName: gym?.name ?? "Fury Co. Athletics", legal, cameras: cameras ?? [], cameraDays: gym?.vision_retention_days ?? null };
+  return { gymName: gym?.name ?? "Hyrox", legal, cameras: cameras ?? [], cameraDays: gym?.vision_retention_days ?? null };
 }
 
 export function LegalLinks({ className = "" }: { className?: string }) {

@@ -33,7 +33,7 @@ declare
   i int; d int; k int; person uuid; m uuid; w record; l uuid; base numeric; load numeric; ts timestamptz; n int; s record;
 begin
   -- People ------------------------------------------------------------------------------------
-  update public.gyms set ai_replies = true, milestone_reward = 'a Fury Co. tee' where id = g;
+  update public.gyms set ai_replies = true, milestone_reward = 'a Hyrox tee' where id = g;
   update public.gym_secrets set display_seen_at = now() where gym_id = g;
   update public.display_state set show_checked_in = true, show_coach_notes = false where gym_id = g;
   update public.profiles p set full_name = v.name, phone = v.phone from (values
@@ -44,7 +44,7 @@ begin
   update public.waivers set body = E'SAMPLE TEXT, to be replaced by the agreement the gym''s lawyer approves.\n\n'
     'I understand that physical training involves risk of injury. I confirm that I am physically able to take part and that I will follow '
     'my coach''s instructions.\n\nI agree to the class cancellation policy and to look after the equipment.' where id = waiver;
-  insert into public.gym_legal (gym_id, support_email) values (g, 'hello@furyco.test')
+  insert into public.gym_legal (gym_id, support_email) values (g, 'hello@hyrox.test')
     on conflict (gym_id) do update set support_email = excluded.support_email;
 
   for i in 1..roster + 2 loop
@@ -52,7 +52,7 @@ begin
     insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
       created_at, updated_at, confirmation_token, email_change, email_change_token_new, recovery_token)
     values ('00000000-0000-0000-0000-000000000000', person, 'authenticated', 'authenticated',
-      case when i > roster then (array['riley','morgan'])[i - roster] || '.coach' else lower(replace(names[i], ' ', '.')) end || '@furyco.test',
+      case when i > roster then (array['riley','morgan'])[i - roster] || '.coach' else lower(replace(names[i], ' ', '.')) end || '@hyrox.test',
       '', now(), '{"provider":"email","providers":["email"]}',
       jsonb_build_object('full_name', case when i > roster then (array['Riley Stone','Morgan Ellis'])[i - roster] else names[i] end),
       now() - make_interval(days => 5 + i * 6), now(), '', '', '', '');
@@ -250,7 +250,7 @@ begin
   update public.exercises set video_url = 'https://www.youtube.com/results?search_query=' || replace(lower(name), ' ', '+') || '+technique' where gym_id = g;
   update public.workout_items i set video_url = e.video_url from public.exercises e where e.id = i.exercise_id and e.gym_id = g;
 
-  -- Fury Hub ------------------------------------------------------------------------------------
+  -- Hyrox Hub ------------------------------------------------------------------------------------
   delete from public.hub_posts where gym_id = g;
   insert into public.hub_posts (gym_id, kind, title, body, link, duration, ends_on, published, created_at) values
     (g, 'announcement', 'New Year schedule', 'One 8:00 AM team workout on Jan 1. No evening classes.', null, null, today + 12, true, now() - interval '2 hours'),
@@ -299,7 +299,7 @@ begin
   update public.payments set created_at = paid_at where paid_at is not null;
   -- Everyone has had the reward they earned, except two.
   insert into public.milestone_rewards (gym_id, user_id, visits, reward, given_at, given_by)
-    select g, b.user_id, 20, 'a Fury Co. tee', now() - interval '3 days', casey from public.bookings b where b.gym_id = g and b.status = 'attended'
+    select g, b.user_id, 20, 'a Hyrox tee', now() - interval '3 days', casey from public.bookings b where b.gym_id = g and b.status = 'attended'
     group by b.user_id having count(*) >= 20 order by b.user_id offset 2;
   update public.gym_members set joined_at = now() - interval '400 days' where user_id in (owner, casey);
   update public.gym_members set joined_at = now() - interval '90 days' where user_id in (alex, sam);

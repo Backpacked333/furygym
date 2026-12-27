@@ -1,5 +1,5 @@
 [project]
-name = "fury-vision"
+name = "hyrox-vision"
 version = "0.1.0"
 description = "The box in the gym: turns camera pictures into draft sets for members who agreed. A prototype."
 requires-python = ">=3.10"
@@ -13,14 +13,14 @@ models = ["rtmlib>=0.0.13", "onnxruntime>=1.17", "opencv-python-headless>=4.9", 
 dev = ["pytest>=8", "ruff>=0.6", "pyyaml>=6"]
 
 [project.scripts]
-fury-vision = "fury_vision.__main__:main"
+hyrox-vision = "hyrox_vision.__main__:main"
 
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["fury_vision*"]
+include = ["hyrox_vision*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from fury_vision.reps import MOVEMENTS, RepCounter, sure_of_count, torso
-from fury_vision.synth import Performer, Reps, Stand, SynthCamera
+from hyrox_vision.reps import MOVEMENTS, RepCounter, sure_of_count, torso
+from hyrox_vision.synth import Performer, Reps, Stand, SynthCamera
 
 FPS = 12
 

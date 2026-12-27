@@ -45,8 +45,8 @@ const set = (session: string, id: string, extra: object = {}) => ({
 
 beforeAll(async () => {
   gym = await gymId();
-  owner = await signIn("owner@furyco.test");
-  coach = await signIn("coach@furyco.test");
+  owner = await signIn("owner@hyrox.test");
+  coach = await signIn("coach@hyrox.test");
   expect((await owner.from("gyms").update({ vision_enabled: true }).eq("id", gym)).error).toBeNull();
   for (const kind of ["tracking", "face"]) {
     const made = await owner.rpc("publish_vision_policy", { p_gym: gym, p_kind: kind, p_title: `Camera ${kind}`, p_body: "What the cameras note, who sees it, and how long it is kept." });
@@ -160,8 +160,8 @@ describe("a visit", () => {
   });
 
   it("is only reachable with a box's key, and not by members or staff", async () => {
-    expect(await roster("fvb_wrong")).toBeNull();
-    expect(await send([], "fvb_wrong")).toBeNull();
+    expect(await roster("hvb_wrong")).toBeNull();
+    expect(await send([], "hvb_wrong")).toBeNull();
     for (const client of [owner, coach]) {
       expect((await client.rpc("vision_roster", { p_token: token })).error).not.toBeNull();
       expect((await client.rpc("ingest_vision_events", { p_token: token, p_events: [] })).error).not.toBeNull();

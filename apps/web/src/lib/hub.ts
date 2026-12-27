@@ -1,6 +1,6 @@
 import type { Tone } from "@/components/ui";
 
-/** What a Fury Hub post can be. The app lays each kind out differently. */
+/** What a Hyrox Hub post can be. The app lays each kind out differently. */
 export const HUB_KINDS = {
   announcement: { label: "Announcement", tone: "accent" },
   video: { label: "Video", tone: "indigo" },

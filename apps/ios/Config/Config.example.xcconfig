@@ -3,7 +3,7 @@
 
 // Your Apple Developer team ID (10 characters) and the bundle ID registered for the app.
 DEVELOPMENT_TEAM = ABCDE12345
-APP_BUNDLE_ID = com.furyco.athletics
+APP_BUNDLE_ID = com.hyroxgym.athletics
 
 // Supabase project → Settings → API. The anon/publishable key is safe to ship in the app;
 // never put the service-role key here.

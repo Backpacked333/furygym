@@ -5,9 +5,9 @@ import { addDays, asUser, db } from "../e2e/helpers";
 // starts from. It follows docs/launch-checklist.md: first owner, waiver, plan, class, workout,
 // display, then a new athlete joining.
 
-const PASSWORD = "FuryDemo123!";
-const OWNER = "first-owner@test.furyco.test";
-const ATHLETE = "first-athlete@test.furyco.test";
+const PASSWORD = "HyroxDemo123!";
+const OWNER = "first-owner@test.hyrox.test";
+const ATHLETE = "first-athlete@test.hyrox.test";
 
 async function signUp(page: Page, name: string, email: string) {
   await page.goto("/join");
@@ -56,7 +56,7 @@ test("a new gym can be set up from an empty database", async ({ page, browser, r
     await expect(page.getByRole("heading").first()).toBeVisible();
   }
   await page.goto("/admin/members");
-  await expect(page.getByText("1 person at Fury Co. Athletics")).toBeVisible();
+  await expect(page.getByText("1 person at Hyrox")).toBeVisible();
   for (const path of ["/privacy", "/terms", "/support"]) expect((await request.get(path)).status(), path).toBe(200);
 
   // --- the owner's dashboard says what is left to do ------------------------------------------------

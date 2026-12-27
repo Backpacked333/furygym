@@ -38,7 +38,7 @@ test.describe("reports stay complete as the gym grows", () => {
   });
 
   test("an export longer than one page of the API has every payment", async ({ page }) => {
-    await signIn(page, "owner@furyco.test");
+    await signIn(page, "owner@hyrox.test");
     const csv = await page.request.get("/admin/reports/export?type=payments&from=2020-01-01&to=2020-01-31");
     expect(csv.status()).toBe(200);
     const lines = (await csv.text()).trim().split("\r\n").slice(1);
@@ -47,7 +47,7 @@ test.describe("reports stay complete as the gym grows", () => {
   });
 
   test("refunds and failures older than the newest 200 are still listed, and a cut list says so", async ({ page }) => {
-    await signIn(page, "owner@furyco.test");
+    await signIn(page, "owner@hyrox.test");
     const range = "from=2020-01-01&to=2020-01-31";
     await page.goto(`/admin/reports?${range}`);
     await expect(page.getByTestId("transaction-row")).toHaveCount(200);
@@ -59,7 +59,7 @@ test.describe("reports stay complete as the gym grows", () => {
     await expect(page.getByTestId("transaction-row").first()).toContainText("Refunded $4.00");
     await expect(page.getByTestId("transactions-more")).toHaveCount(0);
     const refunds = await page.request.get(`/admin/reports/export?type=payments&${range}&show=refunds`);
-    expect(refunds.headers()["content-disposition"]).toContain("furyco-refunds-2020-01-01-to-2020-01-31.csv");
+    expect(refunds.headers()["content-disposition"]).toContain("hyrox-refunds-2020-01-01-to-2020-01-31.csv");
     expect((await refunds.text()).trim().split("\r\n").slice(1)).toHaveLength(5);
 
     await page.goto(`/admin/reports?${range}&show=failed`);
@@ -74,8 +74,8 @@ test.describe("member page", () => {
     const gym = await gymId();
     const stamp = Date.now();
     const { data: created, error } = await admin.auth.admin.createUser({
-      email: `logcount-${stamp}@test.furyco.test`,
-      password: "FuryDemo123!",
+      email: `logcount-${stamp}@test.hyrox.test`,
+      password: "HyroxDemo123!",
       email_confirm: true,
       user_metadata: { full_name: "Logcount Athlete" },
     });
@@ -92,7 +92,7 @@ test.describe("member page", () => {
         .insert(workouts!.map((w) => ({ gym_id: gym, user_id: userId, workout_id: w.id, performed_on: w.scheduled_date })));
       if (logError) throw logError;
 
-      await signIn(page, "coach@furyco.test");
+      await signIn(page, "coach@hyrox.test");
       await page.goto(`/admin/members/${userId}`);
       await expect(page.getByTestId("workouts-logged")).toHaveText("11");
     } finally {
@@ -104,14 +104,14 @@ test.describe("member page", () => {
 
 test.describe("change log", () => {
   test("an admin sees who changed a role and what it was before; a coach cannot open it", async ({ page, browser }) => {
-    const owner = await asUser("owner@furyco.test");
+    const owner = await asUser("owner@hyrox.test");
     const gym = await gymId();
-    const { data: jordan } = await db().from("profiles").select("id, full_name").eq("email", "jordan@furyco.test").single();
+    const { data: jordan } = await db().from("profiles").select("id, full_name").eq("email", "jordan@hyrox.test").single();
     const setRole = (role: string) => owner.from("gym_members").update({ role }).eq("gym_id", gym).eq("user_id", jordan!.id).select("role").single();
     try {
       expect((await setRole("coach")).data?.role).toBe("coach");
 
-      await signIn(page, "owner@furyco.test");
+      await signIn(page, "owner@hyrox.test");
       await page.getByRole("link", { name: "Activity" }).click();
       await expect(page).toHaveURL(/\/admin\/activity/);
       const row = page.getByRole("row").filter({ hasText: "Role: athlete → coach" }).first();
@@ -127,7 +127,7 @@ test.describe("change log", () => {
 
     const context = await browser.newContext();
     const coachPage = await context.newPage();
-    await signIn(coachPage, "coach@furyco.test");
+    await signIn(coachPage, "coach@hyrox.test");
     await expect(coachPage.getByRole("link", { name: "Activity" })).toHaveCount(0);
     await coachPage.goto("/admin/activity");
     await expect(coachPage).toHaveURL(/\/admin\?denied=1/);
@@ -140,8 +140,8 @@ test("a freeze made from the console is logged under the staff member who made i
   const gym = await gymId();
   const name = `Freeze Actor ${Date.now()}`;
   const { data: created, error } = await admin.auth.admin.createUser({
-    email: `freeze-actor-${Date.now()}@test.furyco.test`,
-    password: "FuryDemo123!",
+    email: `freeze-actor-${Date.now()}@test.hyrox.test`,
+    password: "HyroxDemo123!",
     email_confirm: true,
     user_metadata: { full_name: name },
   });
@@ -151,9 +151,9 @@ test("a freeze made from the console is logged under the staff member who made i
     const { data: plan } = await admin.from("membership_plans").select("id").eq("kind", "recurring").limit(1).single();
     const { error: membershipError } = await admin.from("memberships").insert({ gym_id: gym, user_id: userId, plan_id: plan!.id });
     if (membershipError) throw membershipError;
-    const { data: owner } = await admin.from("profiles").select("full_name").eq("email", "owner@furyco.test").single();
+    const { data: owner } = await admin.from("profiles").select("full_name").eq("email", "owner@hyrox.test").single();
 
-    await signIn(page, "owner@furyco.test");
+    await signIn(page, "owner@hyrox.test");
     await page.goto(`/admin/members/${userId}`);
     await page.getByLabel("Freeze until").fill(addDays(await gymToday(), 14));
     await page.getByRole("button", { name: "Freeze", exact: true }).click();
@@ -170,12 +170,12 @@ test("a freeze made from the console is logged under the staff member who made i
 test("an athlete who signed the old waiver is asked to sign a new version, and the request goes once signed", async ({ page }) => {
   const admin = db();
   const gym = await gymId();
-  const owner = await asUser("owner@furyco.test");
+  const owner = await asUser("owner@hyrox.test");
   const { data: before } = await admin.from("waivers").select("id, active").eq("gym_id", gym);
   const { data: published, error } = await owner.rpc("publish_waiver", { p_gym: gym, p_title: "Revised agreement", p_body: "I understand the risks of training and accept them on my own behalf." });
   if (error) throw error;
   try {
-    await signIn(page, "alex@furyco.test");
+    await signIn(page, "alex@hyrox.test");
     await page.goto("/account");
     await expect(page.getByText("Please sign: Revised agreement")).toBeVisible();
     await page.getByLabel("I have read and agree to the above.").check();

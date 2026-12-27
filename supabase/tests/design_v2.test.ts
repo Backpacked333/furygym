@@ -7,7 +7,7 @@ const codeFor = (secret: string, offsetWindows = 0) =>
 
 describe("QR check-in", () => {
   it("checks an athlete in to their upcoming class from a fresh code, and rejects stale or forged ones", async () => {
-    const coach = await signIn("coach@furyco.test");
+    const coach = await signIn("coach@hyrox.test");
     const athlete = await newAthlete("qr");
     await makeMember(athlete.id);
     const session = await newSession(10, 0.5); // starts in 30 minutes
@@ -42,7 +42,7 @@ describe("QR check-in", () => {
   });
 
   it("tells staff when the athlete has no class to check in to, and is staff-only", async () => {
-    const coach = await signIn("coach@furyco.test");
+    const coach = await signIn("coach@hyrox.test");
     const athlete = await newAthlete("qr-none");
     const secret = (await athlete.client.rpc("my_checkin_secret")).data;
     const payload = `FC1:${athlete.id}:${codeFor(secret)}`;
@@ -111,7 +111,7 @@ describe("gym display v2", () => {
   it("shows the next class with a headcount, and names only when staff switch them on", async () => {
     const admin = service();
     const gym = await gymId();
-    const coach = await signIn("coach@furyco.test");
+    const coach = await signIn("coach@hyrox.test");
     const athlete = await newAthlete("display");
     await admin.from("profiles").update({ full_name: "Dana Marie Display" }).eq("id", athlete.id);
     await makeMember(athlete.id);
@@ -150,7 +150,7 @@ describe("gym display v2", () => {
   it("keeps a class on screen until it ends, and hands over to the next one as athletes arrive", async () => {
     const admin = service();
     const gym = await gymId();
-    const coach = await signIn("coach@furyco.test");
+    const coach = await signIn("coach@hyrox.test");
     const { data: track, error: trackError } = await admin.from("tracks").insert({ gym_id: gym, name: "Display timing", slug: `display-timing-${Date.now()}`, kind: "facility" }).select().single();
     if (trackError) throw trackError;
     const minutes = (n: number) => new Date(Date.now() + n * 60_000).toISOString();
@@ -216,7 +216,7 @@ describe("gym display v2", () => {
     expect(await seenAt()).toBe(first);
 
     // staff can read it for the console; athletes and the public cannot
-    const coach = await signIn("coach@furyco.test");
+    const coach = await signIn("coach@hyrox.test");
     expect((await coach.from("gym_secrets").select("display_seen_at").eq("gym_id", gym)).data).toHaveLength(1);
     const athlete = await newAthlete("display-seen");
     expect((await athlete.client.from("gym_secrets").select("display_seen_at")).data ?? []).toHaveLength(0);
@@ -231,6 +231,6 @@ describe("gym display v2", () => {
       { slug: "selection", color: "#6D7CFF" },
     ]);
     const { data: gym } = await anon().from("gyms").select("milestone_visits, milestone_reward").single();
-    expect(gym).toEqual({ milestone_visits: 20, milestone_reward: "a free Fury Co. tee" });
+    expect(gym).toEqual({ milestone_visits: 20, milestone_reward: "a free Hyrox tee" });
   });
 });

@@ -53,7 +53,7 @@ describe("connecting", () => {
     const url = new URL((await ask(await newAthlete("whoop"), { action: "sign_in", state: "abcd1234" })).body.url);
     expect(url.pathname).toBe("/oauth/oauth2/auth");
     expect(Object.fromEntries(url.searchParams)).toEqual({
-      response_type: "code", client_id: "whoop-id", redirect_uri: "furyco://whoop/connected", scope: "offline read:workout read:recovery", state: "abcd1234",
+      response_type: "code", client_id: "whoop-id", redirect_uri: "hyroxgym://whoop/connected", scope: "offline read:workout read:recovery", state: "abcd1234",
     });
   });
 
