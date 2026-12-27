@@ -93,7 +93,8 @@ describe("a post", () => {
     const { post } = await shared(athlete, "  First Rx!  ");
     const seen = (await feed(other)).find((p) => p.id === post)!;
     expect(seen).toMatchObject({ name: "Alex R.", caption: "First Rx!", tier: "rx", workout_title: "Shared day", is_mine: false, is_staff: false, high_fives: 0, comments: 0 });
-    const everything = JSON.stringify([seen, await open(other, post)]);
+    // Without the time it was posted, whose digits can look like the effort score: 04:39:29.585.
+    const everything = JSON.stringify([seen, await open(other, post)], (key, value) => (key === "created_at" ? undefined : value));
     for (const secret of ["knee", "9.5", "rpe", "notes", athlete.email, "Rivera"]) expect(everything).not.toContain(secret);
   });
 

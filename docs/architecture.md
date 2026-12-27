@@ -14,7 +14,7 @@
   the signed-in user. What each person can see is decided by row-level security in Postgres, not by
   the clients.
 - **Rules live in the database.** Booking a class, cancelling, check-in, building an athlete's
-  calendar, submitting a workout log and signing a waiver are Postgres functions. The iOS app and
+  calendar, saving a workout with its blocks, submitting a workout log and signing a waiver are Postgres functions. The iOS app and
   the web console call the same function, so they cannot drift apart.
 - **Deadlock recovery retries the whole database request.** Membership changes and seat changes
   can acquire row locks in opposite order. The web and native clients retry PostgREST's confirmed
