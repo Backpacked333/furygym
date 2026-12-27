@@ -138,6 +138,10 @@ const FILMS = {
     await film(tv, parts[1], { width: 1920, height: 1080, scale: 1.125 }, async (d) => {
       await d.open("/display/demo-display-token"); await d.page.mouse.move(-50, -50);
       await d.page.addStyleTag({ content: "#demo-cursor{display:none}" });
+      // The day's workouts take turns. Start when the one with results comes round.
+      const results = d.page.getByTestId("display-results");
+      if (await results.isVisible()) await results.waitFor({ state: "hidden", timeout: 60_000 });
+      await results.waitFor({ timeout: 60_000 });
       await d.roll(); await d.pause(6000);
     });
     await tv.close();
