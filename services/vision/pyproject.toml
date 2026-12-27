@@ -10,7 +10,9 @@ dependencies = ["numpy>=1.26"]
 [project.optional-dependencies]
 # Every model here may be used commercially (Apache-2.0). See README.md before adding one.
 models = ["rtmlib>=0.0.13", "onnxruntime>=1.17", "opencv-python-headless>=4.9", "pyyaml>=6"]
-dev = ["pytest>=8", "ruff>=0.6", "pyyaml>=6"]
+# The optional second opinion from a language model. Off unless the config turns it on.
+verify = ["anthropic>=1.0"]
+dev = ["pytest>=8", "ruff>=0.6", "pyyaml>=6", "opencv-python-headless>=4.9", "anthropic>=1.0"]
 
 [project.scripts]
 hyrox-vision = "hyrox_vision.__main__:main"

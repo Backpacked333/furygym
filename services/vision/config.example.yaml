@@ -1,0 +1,68 @@
+# Copy to config.yaml (which is never committed) and fill in. Then:
+#   export HYROX_BOX_KEY=hvb_...      the key shown once when you add a box on the Cameras page
+#   python -m hyrox_vision check config.yaml
+#   python -m hyrox_vision run config.yaml
+
+site: https://app.yourgym.com
+
+fps: 12              # pictures looked at per second, per camera. Under 5 misses fast reps.
+mode: balanced       # lightweight, balanced or performance: faster or more exact joint finding
+device: cpu          # cuda on a box with an NVIDIA card
+
+cameras:
+  desk:
+    # ${NAME} is read from a variable of that name, so the camera's password is not in this file.
+    url: rtsp://viewer:${DESK_CAMERA_PASSWORD}@192.168.10.11:554/stream1
+  floor:
+    url: rtsp://viewer:${FLOOR_CAMERA_PASSWORD}@192.168.10.12:554/stream1
+    # Optional, and only useful with two or more cameras: four marks on the floor, as this camera
+    # sees them (pixels) and where they really are (metres from one corner of the room). With it
+    # the box can hand someone from one camera to the next.
+    floor:
+      picture: [[410, 980], [1520, 990], [1310, 560], [620, 555]]
+      metres: [[0, 0], [6, 0], [6, 8], [0, 8]]
+
+# Places. Each name is the short name shown on the Cameras page; add the place there first.
+# An outline is the patch of FLOOR the place covers, in a camera's pixels: people are placed by
+# their feet.
+zones:
+  front-desk:
+    kind: checkin    # where a scan tells the cameras who to follow. Exactly one person should fit.
+    outlines:
+      desk: [[800, 700], [1150, 700], [1200, 1050], [760, 1050]]
+  rack-1:
+    kind: rack
+    outlines:
+      floor: [[300, 600], [700, 600], [760, 1000], [240, 1000]]
+    # Optional: to try reading colour-coded plates. The two ends of the bar where it rests, as
+    # [left, top, right, bottom], each box just tall enough for the largest plate. Needs a camera
+    # that sees the bar from the side, and plates: true below.
+    # sleeves:
+    #   floor: [[250, 380, 330, 560], [690, 380, 770, 560]]
+    # bar_kg: 20
+  sled-lane:
+    kind: lane       # being here is the work: the time is taken from walking in to walking out
+    distance_m: 50
+    outlines:
+      floor: [[900, 500], [1800, 520], [1850, 760], [880, 720]]
+  wall-balls:
+    kind: station
+    count: squat     # also count these while they are here (a wall ball is a squat): squat, lunge, burpee, ...
+    outlines:
+      floor: [[1300, 780], [1700, 790], [1740, 1040], [1280, 1030]]
+
+plates: false
+
+# Optional, and off unless every line is here. Finding a lost member again by their face, for
+# members who gave a photo for that. Only at a place marked `face: true`, which must be somewhere
+# people stand within about two metres of a camera, facing it. See the README for the two files.
+# face:
+#   detector: models/face_detection_yunet_2023mar.onnx
+#   recogniser: models/face_recognition_sface_2021dec.onnx
+
+# Optional. A second opinion from a language model on sets the box is unsure of. This SENDS
+# face-blurred still pictures of members to the AI provider, so it stays off until the wording
+# members agree to says so.
+# verify:
+#   wording_says_stills_are_sent: true
+#   model: claude-opus-5-6

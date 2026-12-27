@@ -39,8 +39,12 @@ def main(argv: list[str] | None = None) -> int:
         from .simulate import run as simulate_run
         return simulate_run(args.url, args.key, args.session, args.realtime)
     if args.command == "check":
-        from .config import load
-        config = load(args.config)
+        from .config import ConfigError, load
+        try:
+            config = load(args.config)
+        except ConfigError as problem:
+            print(problem, file=sys.stderr)
+            return 2
         print(f"{len(config.cameras)} cameras, {len(config.zones)} places. Looks right.")
         return 0
     if args.command == "run":
