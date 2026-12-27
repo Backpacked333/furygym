@@ -5,9 +5,14 @@ import { createPublicClient } from "@/lib/supabase/server";
 /** The gym's name with its privacy, terms and support text. Readable signed out: Apple and Stripe link to these pages. */
 export async function getLegal() {
   const supabase = createPublicClient();
-  const { data: gym } = await supabase.from("gyms").select("id, name").eq("is_default", true).maybeSingle();
+  const { data: gym } = await supabase.from("gyms").select("id, name, vision_enabled, vision_retention_days").eq("is_default", true).maybeSingle();
   const { data: legal } = gym ? await supabase.from("gym_legal").select("support_email, privacy_policy, terms, updated_at").eq("gym_id", gym.id).maybeSingle() : { data: null };
-  return { gymName: gym?.name ?? "Fury Co. Athletics", legal };
+  // What members agree to for camera tracking, while the gym has it switched on. Published here so
+  // that anyone can read what is kept and for how long before they agree to anything.
+  const { data: cameras } = gym?.vision_enabled
+    ? await supabase.from("vision_policies").select("kind, title, body, version, created_at").eq("gym_id", gym.id).eq("active", true).order("kind", { ascending: false })
+    : { data: null };
+  return { gymName: gym?.name ?? "Fury Co. Athletics", legal, cameras: cameras ?? [], cameraDays: gym?.vision_retention_days ?? null };
 }
 
 export function LegalLinks({ className = "" }: { className?: string }) {

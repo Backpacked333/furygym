@@ -149,9 +149,10 @@ alter table public.vision_sessions enable row level security;
 alter table public.vision_sets enable row level security;
 alter table public.vision_faces enable row level security;
 
--- Anyone in the gym can read the wording in force; admins can read the earlier versions too.
-create policy vision_policies_read on public.vision_policies for select to authenticated
-  using (public.is_admin(gym_id) or (active and public.is_member(gym_id)));
+-- The wording in force is public, on the website's privacy page: it is also the gym's published
+-- statement of what is kept and for how long. Admins can read the earlier versions too.
+create policy vision_policies_read on public.vision_policies for select to anon, authenticated
+  using (active or public.is_admin(gym_id));
 -- An agreement is a record the gym has to be able to produce, so admins can see who agreed and when.
 create policy vision_consents_read on public.vision_consents for select to authenticated
   using (user_id = (select auth.uid()) or public.is_admin(gym_id));
@@ -169,6 +170,7 @@ create policy vision_sets_own on public.vision_sets for select to authenticated
 
 grant select on public.vision_policies, public.vision_consents, public.vision_zones,
   public.vision_sessions, public.vision_sets to authenticated;
+grant select on public.vision_policies to anon;
 -- Never the fingerprint of a box's key.
 grant select (id, gym_id, name, created_by, created_at, last_seen_at, revoked_at) on public.vision_devices to authenticated;
 grant insert, update, delete on public.vision_zones to authenticated;
@@ -577,14 +579,15 @@ begin
   on conflict (user_id) do update set gym_id = excluded.gym_id, photo = excluded.photo, created_at = now(), last_used_at = now();
 end $$;
 
--- The photo for one visit under way, for the box that is looking for that member. Still encrypted.
+-- The photo for one visit under way, for the box that is looking for that member. Still encrypted;
+-- the website needs to know whose it is to open it, and tells the box neither.
 create function public.vision_face(p_token text, p_session uuid)
-returns text language plpgsql security definer set search_path = '' as $$
+returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   v_gym uuid := private.vision_device_gym(p_token);
 begin
   if v_gym is null then return null; end if;
-  return (select f.photo from public.vision_sessions s
+  return (select jsonb_build_object('photo', f.photo, 'user_id', f.user_id) from public.vision_sessions s
     join public.vision_faces f on f.user_id = s.user_id and f.gym_id = s.gym_id
     where s.id = p_session and s.gym_id = v_gym and s.ended_at is null and s.opened_at >= now() - interval '4 hours'
       and private.vision_consent(s.user_id, s.gym_id, 'face'));

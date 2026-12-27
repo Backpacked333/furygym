@@ -637,14 +637,14 @@ isOneToOne: true
                   ]
                 },"gyms": {
                   Row: {
-                    "ai_daily_limit": number,"ai_replies": boolean,"booking_window_days": number,"cancel_cutoff_minutes": number,"created_at": string,"id": string,"ios_program_purchase_link": boolean,"is_default": boolean,"milestone_reward": string | null,"milestone_visits": number,"name": string,"slug": string,"timezone": string,"updated_at": string
+                    "ai_daily_limit": number,"ai_replies": boolean,"booking_window_days": number,"cancel_cutoff_minutes": number,"created_at": string,"id": string,"ios_program_purchase_link": boolean,"is_default": boolean,"milestone_reward": string | null,"milestone_visits": number,"name": string,"slug": string,"timezone": string,"updated_at": string,"vision_enabled": boolean,"vision_retention_days": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_daily_limit"?: number,"ai_replies"?: boolean,"booking_window_days"?: number,"cancel_cutoff_minutes"?: number,"created_at"?: string,"id"?: string,"ios_program_purchase_link"?: boolean,"is_default"?: boolean,"milestone_reward"?: string | null,"milestone_visits"?: number,"name": string,"slug": string,"timezone"?: string,"updated_at"?: string
+                    "ai_daily_limit"?: number,"ai_replies"?: boolean,"booking_window_days"?: number,"cancel_cutoff_minutes"?: number,"created_at"?: string,"id"?: string,"ios_program_purchase_link"?: boolean,"is_default"?: boolean,"milestone_reward"?: string | null,"milestone_visits"?: number,"name": string,"slug": string,"timezone"?: string,"updated_at"?: string,"vision_enabled"?: boolean,"vision_retention_days"?: number
                   }
                   Update: {
-                    "ai_daily_limit"?: number,"ai_replies"?: boolean,"booking_window_days"?: number,"cancel_cutoff_minutes"?: number,"created_at"?: string,"id"?: string,"ios_program_purchase_link"?: boolean,"is_default"?: boolean,"milestone_reward"?: string | null,"milestone_visits"?: number,"name"?: string,"slug"?: string,"timezone"?: string,"updated_at"?: string
+                    "ai_daily_limit"?: number,"ai_replies"?: boolean,"booking_window_days"?: number,"cancel_cutoff_minutes"?: number,"created_at"?: string,"id"?: string,"ios_program_purchase_link"?: boolean,"is_default"?: boolean,"milestone_reward"?: string | null,"milestone_visits"?: number,"name"?: string,"slug"?: string,"timezone"?: string,"updated_at"?: string,"vision_enabled"?: boolean,"vision_retention_days"?: number
                   }
                   Relationships: [
                     
@@ -1001,6 +1001,218 @@ isOneToOne: true
                   Relationships: [
                     {
       foreignKeyName: "tracks_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"vision_consents": {
+                  Row: {
+                    "gym_id": string,"id": string,"ip_address": string | null,"kind": string,"policy_id": string,"signed_at": string,"signed_name": string,"user_agent": string | null,"user_id": string,"withdrawn_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "gym_id": string,"id"?: string,"ip_address"?: string | null,"kind": string,"policy_id": string,"signed_at"?: string,"signed_name": string,"user_agent"?: string | null,"user_id": string,"withdrawn_at"?: string | null
+                  }
+                  Update: {
+                    "gym_id"?: string,"id"?: string,"ip_address"?: string | null,"kind"?: string,"policy_id"?: string,"signed_at"?: string,"signed_name"?: string,"user_agent"?: string | null,"user_id"?: string,"withdrawn_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "vision_consents_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "vision_consents_policy_id_fkey"
+      columns: ["policy_id"]
+isOneToOne: false
+      referencedRelation: "vision_policies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "vision_consents_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"vision_devices": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"gym_id": string,"id": string,"last_seen_at": string | null,"name": string,"revoked_at": string | null,"token_hash": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"gym_id": string,"id"?: string,"last_seen_at"?: string | null,"name": string,"revoked_at"?: string | null,"token_hash": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"gym_id"?: string,"id"?: string,"last_seen_at"?: string | null,"name"?: string,"revoked_at"?: string | null,"token_hash"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "vision_devices_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "vision_devices_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"vision_faces": {
+                  Row: {
+                    "created_at": string,"gym_id": string,"last_used_at": string,"photo": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"gym_id": string,"last_used_at"?: string,"photo": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"gym_id"?: string,"last_used_at"?: string,"photo"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "vision_faces_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "vision_faces_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"vision_policies": {
+                  Row: {
+                    "active": boolean,"body": string,"created_at": string,"created_by": string | null,"gym_id": string,"id": string,"kind": string,"title": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"body": string,"created_at"?: string,"created_by"?: string | null,"gym_id": string,"id"?: string,"kind": string,"title": string,"version": number
+                  }
+                  Update: {
+                    "active"?: boolean,"body"?: string,"created_at"?: string,"created_by"?: string | null,"gym_id"?: string,"id"?: string,"kind"?: string,"title"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "vision_policies_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "vision_policies_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"vision_sessions": {
+                  Row: {
+                    "bound_at": string | null,"bound_by": string | null,"ended_at": string | null,"gym_id": string,"id": string,"link_kind": string,"link_requested_at": string,"link_zone_id": string | null,"opened_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bound_at"?: string | null,"bound_by"?: string | null,"ended_at"?: string | null,"gym_id": string,"id"?: string,"link_kind"?: string,"link_requested_at"?: string,"link_zone_id"?: string | null,"opened_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "bound_at"?: string | null,"bound_by"?: string | null,"ended_at"?: string | null,"gym_id"?: string,"id"?: string,"link_kind"?: string,"link_requested_at"?: string,"link_zone_id"?: string | null,"opened_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "vision_sessions_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "vision_sessions_link_zone_id_fkey"
+      columns: ["link_zone_id"]
+isOneToOne: false
+      referencedRelation: "vision_zones"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "vision_sessions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"vision_sets": {
+                  Row: {
+                    "created_at": string,"distance_m": number | null,"ended_at": string,"event_id": string,"exercise_confidence": number | null,"exercise_id": string | null,"exercise_key": string,"gym_id": string,"id": string,"load_confidence": number | null,"load_kg": number | null,"reps": number | null,"reps_confidence": number | null,"session_id": string,"started_at": string,"status": string,"user_id": string,"zone_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"distance_m"?: number | null,"ended_at": string,"event_id": string,"exercise_confidence"?: number | null,"exercise_id"?: string | null,"exercise_key": string,"gym_id": string,"id"?: string,"load_confidence"?: number | null,"load_kg"?: number | null,"reps"?: number | null,"reps_confidence"?: number | null,"session_id": string,"started_at": string,"status"?: string,"user_id": string,"zone_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"distance_m"?: number | null,"ended_at"?: string,"event_id"?: string,"exercise_confidence"?: number | null,"exercise_id"?: string | null,"exercise_key"?: string,"gym_id"?: string,"id"?: string,"load_confidence"?: number | null,"load_kg"?: number | null,"reps"?: number | null,"reps_confidence"?: number | null,"session_id"?: string,"started_at"?: string,"status"?: string,"user_id"?: string,"zone_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "vision_sets_exercise_id_fkey"
+      columns: ["exercise_id"]
+isOneToOne: false
+      referencedRelation: "exercises"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "vision_sets_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "vision_sets_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "vision_sessions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "vision_sets_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "vision_sets_zone_id_fkey"
+      columns: ["zone_id"]
+isOneToOne: false
+      referencedRelation: "vision_zones"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"vision_zones": {
+                  Row: {
+                    "active": boolean,"created_at": string,"exercise_id": string | null,"gym_id": string,"id": string,"kind": string,"load_kg": number | null,"name": string,"position": number,"slug": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"created_at"?: string,"exercise_id"?: string | null,"gym_id": string,"id"?: string,"kind"?: string,"load_kg"?: number | null,"name": string,"position"?: number,"slug": string
+                  }
+                  Update: {
+                    "active"?: boolean,"created_at"?: string,"exercise_id"?: string | null,"gym_id"?: string,"id"?: string,"kind"?: string,"load_kg"?: number | null,"name"?: string,"position"?: number,"slug"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "vision_zones_exercise_id_fkey"
+      columns: ["exercise_id"]
+isOneToOne: false
+      referencedRelation: "exercises"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "vision_zones_gym_id_fkey"
       columns: ["gym_id"]
 isOneToOne: false
       referencedRelation: "gyms"
@@ -1420,6 +1632,9 @@ isOneToOne: false
               "class_title": string,"expires_at": string,"id": string,"kind": string,"log_id": string,"sandbox": boolean,"session_id": string,"starts_at": string,"subject_id": string,"timezone": string,"token": string,"workout_title": string
             }[]
                            },
+"clean_vision":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "close_community_report":
 { Args: { "p_report": string }; Returns: undefined
                            },
@@ -1435,6 +1650,9 @@ isOneToOne: false
 "confirm_push":
 { Args: { "p_id": string }; Returns: boolean
                            },
+"create_vision_device":
+{ Args: { "p_gym": string,"p_name": string }; Returns: Json
+                           },
 "default_gym_id":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -1444,8 +1662,14 @@ isOneToOne: false
 "delete_community_post":
 { Args: { "p_post": string }; Returns: undefined
                            },
+"delete_vision_data":
+{ Args: { "p_gym": string,"p_user": string }; Returns: undefined
+                           },
 "display_ping":
 { Args: { "p_token": string }; Returns: undefined
+                           },
+"end_vision_session":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "finish_push":
 { Args: { "p_id": string,"p_result": string }; Returns: undefined
@@ -1462,6 +1686,25 @@ isOneToOne: false
 "get_display":
 { Args: { "p_token": string }; Returns: Json
                            },
+"give_vision_consent":
+{ Args: { "p_adult": boolean,"p_gym": string,"p_kind": string,"p_signed_name": string }; Returns: {
+              "gym_id": string,
+"id": string,
+"ip_address": string | null,
+"kind": string,
+"policy_id": string,
+"signed_at": string,
+"signed_name": string,
+"user_agent": string | null,
+"user_id": string,
+"withdrawn_at": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "vision_consents"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "gym_today":
 { Args: { "p_gym": string }; Returns: string
                            },
@@ -1473,6 +1716,9 @@ isOneToOne: false
                            },
 "high_five":
 { Args: { "p_on": boolean,"p_post": string }; Returns: undefined
+                           },
+"ingest_vision_events":
+{ Args: { "p_events": Json,"p_token": string }; Returns: Json
                            },
 "is_admin":
 { Args: { "p_gym": string }; Returns: boolean
@@ -1516,6 +1762,27 @@ isOneToOne: false
 "my_checkin_secret":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"my_vision":
+{ Args: { "p_gym": string }; Returns: Json
+                           },
+"publish_vision_policy":
+{ Args: { "p_body": string,"p_gym": string,"p_kind": string,"p_title": string }; Returns: {
+              "active": boolean,
+"body": string,
+"created_at": string,
+"created_by": string | null,
+"gym_id": string,
+"id": string,
+"kind": string,
+"title": string,
+"version": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "vision_policies"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "publish_waiver":
 { Args: { "p_body": string,"p_gym": string,"p_title": string }; Returns: {
               "active": boolean,
@@ -1558,6 +1825,31 @@ isOneToOne: false
               "fee_cents": number,"gross_cents": number,"kind": Database["public"]['Enums']["payment_kind"],"net_cents": number,"payments": number,"refunded_cents": number,"revenue_stream": Database["public"]['Enums']["revenue_stream"],"tax_cents": number
             }[]
                            },
+"request_vision_link":
+{ Args: { "p_zone": string }; Returns: {
+              "bound_at": string | null,
+"bound_by": string | null,
+"ended_at": string | null,
+"gym_id": string,
+"id": string,
+"link_kind": string,
+"link_requested_at": string,
+"link_zone_id": string | null,
+"opened_at": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "vision_sessions"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"revoke_vision_device":
+{ Args: { "p_device": string }; Returns: undefined
+                           },
+"save_vision_face":
+{ Args: { "p_gym": string,"p_photo": string,"p_user": string }; Returns: undefined
+                           },
 "save_workout":
 { Args: { "p_day"?: number,"p_gym": string,"p_id"?: string,"p_items": Json,"p_program"?: string,"p_week"?: number,"p_workout": Json }; Returns: string
                            },
@@ -1581,6 +1873,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"set_vision_sets_status":
+{ Args: { "p_sets": (string)[],"p_status": string }; Returns: number
+                           },
 "share_workout":
 { Args: { "p_calories"?: number,"p_caption"?: string,"p_effort_from"?: string,"p_heart_rate"?: number,"p_log": string,"p_strain"?: number }; Returns: string
                            },
@@ -1606,6 +1901,18 @@ isOneToOne: false
       } },
 "submit_workout_log":
 { Args: { "p_duration_seconds"?: number,"p_enrollment"?: string,"p_entries": Json,"p_notes"?: string,"p_performed_on": string,"p_rpe"?: number,"p_tier"?: string,"p_workout": string }; Returns: Json
+                           },
+"vision_face":
+{ Args: { "p_session": string,"p_token": string }; Returns: Json
+                           },
+"vision_overview":
+{ Args: { "p_gym": string }; Returns: Json
+                           },
+"vision_roster":
+{ Args: { "p_token": string }; Returns: Json
+                           },
+"withdraw_vision_consent":
+{ Args: { "p_gym": string,"p_kind": string }; Returns: undefined
                            },
 "workout_leaderboard":
 { Args: { "p_workout": string }; Returns: {

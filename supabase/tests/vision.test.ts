@@ -261,7 +261,7 @@ describe("taking it back", () => {
     const session = (await openSession(athlete)).id;
     await send([set(session, "w1")]);
     expect((await roster()).sessions.find((s: { id: string }) => s.id === session).face).toBe(true);
-    expect((await db.rpc("vision_face", { p_token: token, p_session: session })).data).toHaveLength(200);
+    expect((await db.rpc("vision_face", { p_token: token, p_session: session })).data).toEqual({ photo: "x".repeat(200), user_id: athlete.id });
 
     // The photo alone first: the cameras still follow, but can no longer look for a face.
     expect((await athlete.client.rpc("withdraw_vision_consent", { p_gym: gym, p_kind: "face" })).error).toBeNull();
