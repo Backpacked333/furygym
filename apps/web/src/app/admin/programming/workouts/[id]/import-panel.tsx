@@ -98,7 +98,7 @@ export function ImportPanel({ onImport }: { onImport: (workout: ImportedWorkout)
   };
 
   return (
-    <section ref={panel} aria-label="Import a workout" className="scroll-mb-28 scroll-mt-4 rounded-[26px] bg-surface p-5">
+    <section ref={panel} aria-label="Import a workout" className="scroll-mb-28 scroll-mt-4 plane rounded-card p-5">
       <div className="flex items-center gap-3">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent-hi"><Icon name="camera" size={20} /></span>
         <div className="min-w-0 flex-1">
@@ -122,7 +122,7 @@ export function ImportPanel({ onImport }: { onImport: (workout: ImportedWorkout)
               placeholder={"Back squat 5 x 5 @ 75-80%, rest 2 min\n\nAMRAP 12\n10 kettlebell swings\n200 m run"}
             />
             <div className="flex flex-col gap-1">
-              <label className={cx("relative flex min-h-28 flex-1 cursor-pointer flex-col items-center justify-center gap-1.5 overflow-hidden rounded-2xl text-[13px] font-semibold focus-within:shadow-[0_0_0_2px_var(--color-accent)]", photo ? "bg-raised" : "border border-dashed border-white/25 text-muted hover:bg-fill-soft hover:text-ink", busy === "import" && "pointer-events-none opacity-60")}>
+              <label className={cx("relative flex min-h-28 flex-1 cursor-pointer flex-col items-center justify-center gap-1.5 overflow-hidden rounded-field text-[13px] font-semibold focus-within:shadow-[0_0_0_2px_var(--color-accent)]", photo ? "bg-raised" : "border border-dashed border-white/25 text-muted hover:bg-fill-soft hover:text-ink", busy === "import" && "pointer-events-none opacity-60")}>
                 {photo ? (
                   <>
                     {/* A preview of a file on this device: there is nothing for next/image to optimise. */}
@@ -161,7 +161,7 @@ export function ImportPanel({ onImport }: { onImport: (workout: ImportedWorkout)
         </div>
       ) : null}
 
-      {error ? <p role="alert" className="mt-3 rounded-2xl bg-bad/15 px-3 py-2 text-sm text-bad">{error}</p> : null}
+      {error ? <p role="alert" className="mt-3 rounded-field bg-bad/15 px-3 py-2 text-sm text-bad">{error}</p> : null}
       {result ? (
         <div role="status" className="mt-4 border-t border-line pt-4 text-sm">
           <div className="flex items-start gap-2">
@@ -170,7 +170,7 @@ export function ImportPanel({ onImport }: { onImport: (workout: ImportedWorkout)
             <Button type="button" small variant="ghost" onClick={() => setResult(null)}>Dismiss</Button>
           </div>
           {result.notes.length ? (
-            <ul className="mt-3 space-y-1.5 rounded-2xl bg-warn/10 px-4 py-3 text-[13px] text-white/85">
+            <ul className="mt-3 space-y-1.5 rounded-field bg-warn/10 px-4 py-3 text-[13px] text-white/85">
               {result.notes.map((n, i) => <li key={i} className="flex gap-2"><span aria-hidden className="mt-[7px] size-1.5 shrink-0 rounded-full bg-warn" />{n}</li>)}
             </ul>
           ) : null}

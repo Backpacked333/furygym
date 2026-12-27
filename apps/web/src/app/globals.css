@@ -1,37 +1,43 @@
 @import "tailwindcss";
 
-/* Fury Co. design system tokens (from "Fury Design System"): true-black canvas, iOS-style grouped
-   surfaces, Fury red as the single accent, and one colour per training track. */
+/* Fury Co. design system tokens. Kept in step with apps/ios/FuryCo/Design/Theme.swift.
+
+   True black, with flat iron surfaces lifted by a hairline instead of by lighter grey. Red means one
+   of two things: the brand, or the one action to take next. States have colours of their own, and a
+   training track is the only thing that carries its own hue. */
 @theme inline {
   --color-bg: #000000;
-  --color-chrome: #0e0e10;
-  --color-surface: #1c1c1e;
-  --color-raised: #2c2c2e;
-  --color-high: #3a3a3c;
-  --color-fill: rgba(118, 118, 128, 0.24);
-  --color-fill-soft: rgba(118, 118, 128, 0.18);
-  --color-line: rgba(255, 255, 255, 0.12);
+  --color-chrome: #0a0a0c;
+  --color-surface: #131316;
+  --color-raised: #1d1d21;
+  --color-high: #2b2b31;
+  --color-fill: rgba(150, 150, 165, 0.16);
+  --color-fill-soft: rgba(150, 150, 165, 0.09);
+  --color-line: rgba(255, 255, 255, 0.09);
   --color-ink: #ffffff;
-  --color-muted: rgba(235, 235, 245, 0.7);
-  --color-faint: rgba(235, 235, 245, 0.3);
+  --color-muted: rgba(235, 235, 245, 0.66);
+  --color-faint: rgba(235, 235, 245, 0.46);
   --color-accent: #ff4245;
-  --color-accent-fill: #e9152d;
-  --color-accent-hi: #ff6165;
+  --color-accent-fill: #e3142b;
+  --color-accent-hi: #ff6f72;
   --color-accent-ink: #ffffff;
-  --color-good: #30d158;
-  --color-warn: #ff9230;
-  --color-bad: #ff4245;
-  --color-gold: #ffd600;
-  --color-indigo: #6d7cff;
+  --color-good: #34d27b;
+  --color-warn: #ff9f40;
+  --color-bad: #ff5a5d;
+  --color-gold: #ffd23d;
+  --color-indigo: #8b97ff;
   --color-teal: #00d2e0;
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-display: var(--font-archivo), "Arial Narrow", -apple-system, system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --radius-card: 26px;
-  --radius-field: 16px;
+  --radius-card: 20px;
+  --radius-field: 12px;
+  --radius-control: 10px;
 }
 
 html {
   color-scheme: dark;
+  scroll-behavior: smooth;
 }
 
 body {
@@ -42,24 +48,76 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* The filled red button: solid fill with a soft red glow and a top highlight. */
-.btn-filled {
-  background-color: var(--color-accent-fill);
-  box-shadow: 0 8px 24px rgba(233, 21, 45, 0.32), 0 0 0 0.5px rgba(255, 150, 150, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+/* In the components layer, so a utility class on the same element still wins. */
+@layer components {
+  /* Names of things: pages, classes, workouts. Condensed and slanted, like the wordmark. */
+  .display {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 850;
+    letter-spacing: -0.01em;
+    line-height: 1;
+  }
+
+  /* Numbers to be read at a glance: times, loads, counts. Upright, and every digit equally wide. */
+  .figure {
+    font-family: var(--font-display);
+    font-weight: 750;
+    font-feature-settings: "tnum", "lnum";
+    letter-spacing: -0.01em;
+  }
+
+  /* A raised plane: flat, with a hairline that catches the light along its top edge. */
+  .plane {
+    background-color: var(--color-surface);
+    box-shadow: inset 0 0 0 1px var(--color-line), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+
+  /* The one action to take next. */
+  .btn-filled {
+    background-color: var(--color-accent-fill);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+
+  .brand {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+  }
+
+  /* One slanted mark per place in a class: the gym's own way of counting. */
+  .ticks {
+    display: inline-flex;
+    gap: var(--tick-gap, 2px);
+    height: var(--tick-height, 14px);
+  }
+  .ticks > i {
+    width: var(--tick-width, 4px);
+    border-radius: 1px;
+    background: var(--color-fill);
+    transform: skewX(-14deg);
+  }
+  .ticks > i[data-on="booked"] { background: rgba(255, 255, 255, 0.82); }
+  .ticks > i[data-on="in"] { background: var(--color-good); }
+  .ticks > i[data-on="full"] { background: var(--tick-full, var(--color-warn)); }
 }
 
-/* Small glass surface used for secondary buttons and floating controls. */
-.glass {
-  background-color: rgba(118, 118, 128, 0.24);
-  box-shadow: 0 0 0 0.5px rgba(230, 230, 230, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(9px) saturate(1.8);
+/* Keyboard focus looks the same everywhere. Fields draw their own ring. */
+:where(a, button, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-accent-hi);
+  outline-offset: 2px;
 }
 
-.brand {
-  font-weight: 900;
-  font-style: italic;
-  letter-spacing: -0.5px;
-  text-transform: uppercase;
+/* Sheets and the search box arrive from where they were opened. */
+dialog[open] { animation: arrive 0.18s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(var(--arrive, -8px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  dialog[open] { animation: none; }
 }
 
 input[type="date"]::-webkit-calendar-picker-indicator,

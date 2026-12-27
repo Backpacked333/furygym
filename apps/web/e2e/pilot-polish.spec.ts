@@ -124,7 +124,7 @@ test.describe("member list", () => {
     await page.goto("/admin/members");
     const filters = page.getByRole("navigation", { name: "Filter members" });
     const rows = page.locator("tbody tr");
-    for (const label of ["Everyone", "Active", "Past due", "Frozen", "No membership", "Staff"]) {
+    for (const label of ["Everyone", "Active", "Past due", "Frozen", "Not seen in 14 days", "No membership", "Staff"]) {
       const chip = filters.getByRole("link", { name: new RegExp(`^${label} \\d+$`) });
       const count = Number((await chip.textContent())!.match(/(\d+)$/)![1]);
       await chip.click();

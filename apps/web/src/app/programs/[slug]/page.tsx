@@ -38,16 +38,16 @@ export default async function ProgramPage({ params }: PageProps<"/programs/[slug
         <div className="absolute inset-0 bg-gradient-to-t from-bg via-black/20 to-transparent" />
       </div>
       <div className="relative mx-auto -mt-20 max-w-2xl px-6 pb-14">
-        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted"><TrackDot color={program.tracks?.color} />{program.tracks?.name ?? "Fury Co."} program</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">{program.name}</h1>
-        <p className="mt-2 text-muted">{program.summary}</p>
-        <dl className="mt-6 grid grid-cols-3 gap-3 text-center text-sm">
-          <div className="rounded-[20px] bg-surface p-3.5"><dt className="text-xs text-muted">Length</dt><dd className="font-semibold">{program.duration_weeks} weeks</dd></div>
-          <div className="rounded-[20px] bg-surface p-3.5"><dt className="text-xs text-muted">Sessions</dt><dd className="font-semibold">{program.days_per_week} a week</dd></div>
-          <div className="rounded-[20px] bg-surface p-3.5"><dt className="text-xs text-muted">Price</dt><dd className="font-semibold">{money(program.price_cents, program.currency)}</dd></div>
+        <p className="flex items-center gap-2 text-[15px] text-white/80"><TrackDot color={program.tracks?.color} />{program.tracks?.name ?? "Fury Co."} program</p>
+        <h1 className="display mt-2 text-balance text-[clamp(44px,8vw,72px)] uppercase leading-[0.9]">{program.name}</h1>
+        <p className="mt-4 text-[17px] text-muted">{program.summary}</p>
+        <dl className="plane mt-7 grid grid-cols-3 rounded-card *:p-4 *:not-first:border-l *:not-first:border-line sm:*:p-5">
+          <div><dt className="text-[13px] text-muted">Length</dt><dd className="figure mt-1 text-[clamp(20px,4.6vw,28px)] leading-none">{program.duration_weeks} weeks</dd></div>
+          <div><dt className="text-[13px] text-muted">Sessions</dt><dd className="figure mt-1 text-[clamp(20px,4.6vw,28px)] leading-none">{program.days_per_week} a week</dd></div>
+          <div><dt className="text-[13px] text-muted">Price</dt><dd className="figure mt-1 text-[clamp(20px,4.6vw,28px)] leading-none">{money(program.price_cents, program.currency)}</dd></div>
         </dl>
-        {program.description ? <p className="mt-6 whitespace-pre-line text-sm leading-relaxed">{program.description}</p> : null}
-        <ul className="mt-4 list-disc space-y-1 pl-5 text-sm text-muted">
+        {program.description ? <p className="mt-6 whitespace-pre-line leading-relaxed">{program.description}</p> : null}
+        <ul className="mt-4 list-disc space-y-1.5 pl-5 text-[15px] text-muted">
           <li>Start on any date you choose — your calendar is built from your own start date.</li>
           <li>{unlock} Missed sessions stay available.</li>
           <li>Access continues for {program.grace_days} days after the final week.</li>

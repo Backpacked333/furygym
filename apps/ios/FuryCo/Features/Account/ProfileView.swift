@@ -56,9 +56,9 @@ struct ProfileView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 14) {
-                    Text(model.initials).font(.title2.weight(.bold)).frame(width: 72, height: 72).background(FC.redFill.opacity(0.45), in: Circle())
+                    Text(model.initials).font(.title2.weight(.bold)).frame(width: 72, height: 72).background(FC.bg4, in: Circle())
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(model.profile?.fullName.isEmpty == false ? model.profile!.fullName : "Your account").font(.title2.bold())
+                        Text(model.profile?.fullName.isEmpty == false ? model.profile!.fullName : "Your account").font(FC.display(28))
                         Text([model.profile?.email, model.gym?.name].compactMap { $0 }.joined(separator: " · ")).font(.footnote).foregroundStyle(FC.label2).lineLimit(1)
                     }
                 }
@@ -125,7 +125,7 @@ struct ProfileView: View {
                     Wordmark(size: 13)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(membership.planName).font(.title2.bold())
+                    Text(membership.planName).font(FC.display(28))
                     Text(MembershipText.summary(membership, timeZone: model.timeZone)).font(.subheadline).foregroundStyle(FC.label2)
                 }
                 NavigationLink(value: AccountRoute.membership) { Text("Manage membership").frame(maxWidth: .infinity) }
@@ -202,7 +202,7 @@ struct MembershipView: View {
                     FCard {
                         HStack(alignment: .top) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(membership.planName).font(.title2.bold())
+                                Text(membership.planName).font(FC.display(28))
                                 Text(membership.startedAt.map { "Since \(DateText.date($0, in: model.timeZone))" } ?? "").font(.footnote).foregroundStyle(FC.label2)
                             }
                             Spacer()
@@ -326,14 +326,14 @@ private struct FreezeSheet: View {
     var body: some View {
         let resumes = model.today.adding(days: weeks * 7)
         VStack(alignment: .leading, spacing: 16) {
-            Text("Freeze membership").font(.title2.bold()).padding(.top, 8)
+            Text("Freeze membership").font(FC.display(28)).padding(.top, 8)
             HStack(spacing: 10) {
                 ForEach(options, id: \.0) { value, label in
                     Button { weeks = value } label: {
                         Text(label).font(.headline)
                             .frame(maxWidth: .infinity, minHeight: 60)
-                            .background(weeks == value ? FC.red.opacity(0.16) : FC.bg3, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(weeks == value ? FC.red : .clear, lineWidth: 1.5))
+                            .background(weeks == value ? FC.red.opacity(0.16) : FC.bg3, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous).stroke(weeks == value ? FC.red : .clear, lineWidth: 1.5))
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(weeks == value ? .isSelected : [])

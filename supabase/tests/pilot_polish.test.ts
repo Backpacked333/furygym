@@ -118,6 +118,22 @@ describe("members who have gone quiet", () => {
     expect((await quiet.client.rpc("quiet_members", { p_gym: gym, p_days: 14 })).data).toEqual([]);
     expect((await anon().rpc("quiet_members", { p_gym: gym, p_days: 14 })).error).not.toBeNull();
   });
+
+  it("lists everyone, however many there are", async () => {
+    const longAgo = new Date(Date.now() - 30 * 86_400_000).toISOString();
+    const ids: string[] = [];
+    for (let i = 0; i < 51; i += 1) {
+      const { data, error } = await db.auth.admin.createUser({ email: `many-quiet-${i}-${Date.now()}@test.local`, password: "FuryDemo123!", email_confirm: true });
+      if (error) throw error;
+      ids.push(data.user.id);
+      const membership = await makeMember(data.user.id, { sign: false });
+      await db.from("memberships").update({ started_at: longAgo }).eq("id", membership.id);
+    }
+    const list = await coach.rpc("quiet_members", { p_gym: gym, p_days: 14 });
+    expect(list.error).toBeNull();
+    const listed = new Set((list.data as { user_id: string }[]).map((m) => m.user_id));
+    expect(ids.filter((id) => !listed.has(id))).toEqual([]);
+  }, 60_000);
 });
 
 describe("attendance rewards", () => {

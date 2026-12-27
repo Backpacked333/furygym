@@ -11,9 +11,9 @@ type FormAction = (state: ActionState, formData: FormData) => Promise<ActionStat
 export function ActionForm({ action, children, className, resetOnSuccess = true, resetKey, onReset, footer, ...props }: { action: FormAction; children: ReactNode; className?: string; resetOnSuccess?: boolean; resetKey?: string; footer?: ReactNode } & Omit<ComponentProps<"form">, "action">) {
   const [state, formAction] = useActionState(action, null);
   const message = state?.error ? (
-    <p role="alert" className="mt-3 rounded-2xl bg-bad/15 px-3 py-2 text-sm text-bad">{state.error}</p>
+    <p role="alert" className="mt-3 rounded-field bg-bad/15 px-3 py-2 text-sm text-bad">{state.error}</p>
   ) : state?.ok ? (
-    <p role="status" className="mt-3 rounded-2xl bg-good/15 px-3 py-2 text-sm text-good">{state.ok}</p>
+    <p role="status" className="mt-3 rounded-field bg-good/15 px-3 py-2 text-sm text-good">{state.ok}</p>
   ) : null;
   return (
     <form
@@ -30,7 +30,7 @@ export function ActionForm({ action, children, className, resetOnSuccess = true,
       {children}
       {footer ? (
         // Stays in view on a long form, with the result of saving beside the button that was pressed.
-        <div className="sticky bottom-3 z-10 mt-4 rounded-[26px] bg-chrome/95 p-3 shadow-[0_0_0_1px_var(--color-line),0_12px_32px_rgba(0,0,0,0.6)] backdrop-blur">
+        <div className="sticky bottom-3 z-10 max-md:bottom-[calc(72px+env(safe-area-inset-bottom))] mt-4 rounded-card bg-raised/95 p-3 shadow-[0_0_0_1px_var(--color-line),0_12px_32px_rgba(0,0,0,0.6)] backdrop-blur">
           {footer}
           {message}
         </div>

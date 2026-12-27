@@ -1,36 +1,42 @@
 import FuryCore
 import SwiftUI
 
-/// Fury Co. design tokens, from "Fury Design System": a true-black canvas, iOS grouped surfaces,
-/// Fury red as the one accent, and a colour per training track.
+/// Fury Co. design tokens, the same values as `apps/web/src/app/globals.css`: a true-black canvas, flat
+/// surfaces lifted by a hairline, red for the brand and the one next action, and a colour per track.
 enum FC {
     static let bg = Color.black
-    static let bg2 = Color(hex: "#1C1C1E")
-    static let bg3 = Color(hex: "#2C2C2E")
-    static let bg4 = Color(hex: "#3A3A3C")
+    static let bg2 = Color(hex: "#131316")
+    static let bg3 = Color(hex: "#1D1D21")
+    static let bg4 = Color(hex: "#2B2B31")
     /// Secondary and tertiary label colours.
-    static let label2 = Color(red: 235 / 255, green: 235 / 255, blue: 245 / 255).opacity(0.7)
-    static let label3 = Color(red: 235 / 255, green: 235 / 255, blue: 245 / 255).opacity(0.3)
-    static let fill = Color(red: 118 / 255, green: 118 / 255, blue: 128 / 255).opacity(0.24)
-    static let fillSoft = Color(red: 118 / 255, green: 118 / 255, blue: 128 / 255).opacity(0.18)
-    static let separator = Color.white.opacity(0.17)
+    static let label2 = Color(red: 235 / 255, green: 235 / 255, blue: 245 / 255).opacity(0.66)
+    static let label3 = Color(red: 235 / 255, green: 235 / 255, blue: 245 / 255).opacity(0.46)
+    static let fill = Color(red: 150 / 255, green: 150 / 255, blue: 165 / 255).opacity(0.16)
+    static let fillSoft = Color(red: 150 / 255, green: 150 / 255, blue: 165 / 255).opacity(0.09)
+    static let separator = Color.white.opacity(0.09)
     static let red = Color(hex: "#FF4245")
-    static let redFill = Color(hex: "#E9152D")
-    static let redHi = Color(hex: "#FF6165")
-    static let green = Color(hex: "#30D158")
-    static let orange = Color(hex: "#FF9230")
-    static let yellow = Color(hex: "#FFD600")
-    static let indigo = Color(hex: "#6D7CFF")
+    static let redFill = Color(hex: "#E3142B")
+    static let redHi = Color(hex: "#FF6F72")
+    static let green = Color(hex: "#34D27B")
+    static let orange = Color(hex: "#FF9F40")
+    static let yellow = Color(hex: "#FFD23D")
+    static let indigo = Color(hex: "#8B97FF")
     static let gray = Color(hex: "#8E8E93")
 
-    static let cardRadius: CGFloat = 26
-    static let fieldRadius: CGFloat = 16
-    static let sheetRadius: CGFloat = 46
+    static let cardRadius: CGFloat = 20
+    static let fieldRadius: CGFloat = 12
+    static let controlRadius: CGFloat = 10
+    static let sheetRadius: CGFloat = 32
     static let screenPadding: CGFloat = 16
 
-    /// Big numbers: PRs, timers, stats.
+    /// Names of things: screens, classes, workouts. Condensed and slanted, like the wordmark.
+    static func display(_ size: CGFloat) -> Font {
+        .custom("FuryDisplay-HeavyItalic", size: size, relativeTo: .title)
+    }
+
+    /// Numbers to be read at a glance: records, timers, times, counts.
     static func metric(_ size: CGFloat) -> Font {
-        .system(size: size, weight: size >= 30 ? .heavy : .bold).monospacedDigit()
+        .custom("FuryDisplay-Bold", fixedSize: size).monospacedDigit()
     }
 }
 
@@ -52,7 +58,15 @@ extension Color {
 
 // MARK: Surfaces
 
-/// The standard grouped card: 26pt corners on the secondary background.
+extension View {
+    /// A raised plane: flat, with a hairline that catches the light.
+    func plane(_ radius: CGFloat = FC.cardRadius) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        return background(FC.bg2, in: shape).overlay(shape.strokeBorder(FC.separator, lineWidth: 1).allowsHitTesting(false))
+    }
+}
+
+/// The standard grouped card.
 struct FCard<Content: View>: View {
     var padding: CGFloat = 16
     var spacing: CGFloat = 12
@@ -62,7 +76,7 @@ struct FCard<Content: View>: View {
         VStack(alignment: .leading, spacing: spacing) { content }
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(FC.bg2, in: RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous))
+            .plane()
     }
 }
 
@@ -80,17 +94,18 @@ struct GlassBackground<S: Shape>: View {
     }
 }
 
-/// A photograph under the gym's red light, fading to black where the words sit.
+/// A photograph fading into the surface below it where the words sit.
 struct HeroBackdrop: View {
     let photo: StockPhoto
-    var tint: Color = FC.redFill
+    var tint: Color = .clear
+    /// What the picture fades into: the page, or the card it sits on.
+    var base: Color = .black
 
     var body: some View {
         Photo(photo)
             .overlay {
-                RadialGradient(colors: [tint.opacity(0.30), tint.opacity(0)], center: UnitPoint(x: 0.75, y: 0.25), startRadius: 0, endRadius: 280)
-                RadialGradient(colors: [FC.orange.opacity(0.12), FC.orange.opacity(0)], center: UnitPoint(x: 0.12, y: 0.92), startRadius: 0, endRadius: 240)
-                LinearGradient(stops: [.init(color: .black.opacity(0.25), location: 0), .init(color: .clear, location: 0.3), .init(color: .black.opacity(0.72), location: 0.72), .init(color: .black, location: 1)],
+                RadialGradient(colors: [tint.opacity(0.22), tint.opacity(0)], center: UnitPoint(x: 0.75, y: 0.25), startRadius: 0, endRadius: 280)
+                LinearGradient(stops: [.init(color: .black.opacity(0.25), location: 0), .init(color: .clear, location: 0.3), .init(color: base.opacity(0.72), location: 0.72), .init(color: base, location: 1)],
                                startPoint: .top, endPoint: .bottom)
             }
     }
@@ -146,9 +161,11 @@ struct FCButtonStyle: ButtonStyle {
     var size: Size = .large
     var fullWidth = true
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         let height: CGFloat = size == .large ? 50 : size == .medium ? 34 : 28
+        let shape = RoundedRectangle(cornerRadius: size == .large ? 14 : FC.controlRadius, style: .continuous)
         let font: Font = size == .large ? .headline : size == .medium ? .subheadline.weight(.semibold) : .footnote.weight(.semibold)
         return configuration.label
             .font(font)
@@ -157,11 +174,12 @@ struct FCButtonStyle: ButtonStyle {
             .frame(maxWidth: fullWidth && size == .large ? .infinity : nil, minHeight: height, maxHeight: height)
             .foregroundStyle(foreground)
             .background(background)
-            .clipShape(Capsule())
-            .overlay(kind == .outline ? Capsule().stroke(Color.white.opacity(0.55), lineWidth: 1.5) : nil)
-            .shadow(color: kind == .filled && isEnabled ? FC.redFill.opacity(0.32) : .clear, radius: 12, y: 8)
-            .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.4)
-            .contentShape(Capsule())
+            .clipShape(shape)
+            .overlay(kind == .outline ? shape.strokeBorder(Color.white.opacity(0.55), lineWidth: 1.5) : nil)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.4)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+            .contentShape(shape)
     }
 
     private var foreground: Color {
@@ -176,7 +194,7 @@ struct FCButtonStyle: ButtonStyle {
     @ViewBuilder private var background: some View {
         switch kind {
         case .filled: FC.redFill
-        case .glass: GlassBackground(shape: Capsule())
+        case .glass: GlassBackground(shape: Rectangle())
         case .gray, .destructive: FC.fill
         case .tinted: FC.red.opacity(0.16)
         case .white: Color.white
@@ -220,17 +238,20 @@ struct Chip: View {
     var dot = false
     var systemImage: String?
     var solid = false
+    /// Over a photo the tint alone is unreadable, so it gets a dark backing.
+    var onPhoto = false
 
     var body: some View {
         HStack(spacing: 5) {
-            if dot { Circle().fill(color).frame(width: 6, height: 6) }
+            if dot { Circle().fill(solid ? .black : color).frame(width: 6, height: 6) }
             if let systemImage { Image(systemName: systemImage).font(.system(size: 10, weight: .bold)) }
             Text(text).font(.caption.weight(.semibold))
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, 8)
         .frame(height: 24)
-        .foregroundStyle(solid ? .white : color)
-        .background(solid ? color : color.opacity(0.18), in: Capsule())
+        .foregroundStyle(solid ? .black : color)
+        .background(solid ? color : color.opacity(0.18), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .background(.black.opacity(onPhoto ? 0.72 : 0), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
         .fixedSize()
     }
 }
@@ -239,22 +260,20 @@ struct Chip: View {
 struct TrackChip: View {
     let name: String?
     let hex: String?
+    var onPhoto = false
 
     var body: some View {
-        Chip(text: name ?? "Workout", color: Color(hex: hex), dot: true)
+        Chip(text: name ?? "Workout", color: Color(hex: hex), dot: true, onPhoto: onPhoto)
     }
 }
 
-/// Small uppercase label above a title or section.
+/// Small label above a title or section.
 struct Eyebrow: View {
     let text: String
     var color: Color = FC.label2
 
     var body: some View {
-        Text(text.uppercased())
-            .font(.caption.weight(.bold))
-            .tracking(1.2)
-            .foregroundStyle(color)
+        Text(text).font(.footnote.weight(.semibold)).foregroundStyle(color)
     }
 }
 
@@ -268,9 +287,10 @@ struct ScreenHeader<Trailing: View>: View {
         HStack(alignment: .bottom, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 if let eyebrow {
-                    Text(eyebrow.uppercased()).font(.footnote.weight(.semibold)).foregroundStyle(FC.label2)
+                    Text(eyebrow).font(.subheadline).foregroundStyle(FC.label2)
                 }
-                Text(title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                Text(title.uppercased()).font(FC.display(44)).lineLimit(1).minimumScaleFactor(0.6)
+                    .accessibilityLabel(title).accessibilityAddTraits(.isHeader)
             }
             Spacer(minLength: 8)
             trailing
@@ -297,7 +317,7 @@ struct ListHeader: View {
     let text: String
 
     var body: some View {
-        Text(text.uppercased()).font(.footnote.weight(.semibold)).foregroundStyle(FC.label2).padding(.horizontal, 16)
+        Text(text).font(.subheadline.weight(.semibold)).foregroundStyle(FC.label2).padding(.horizontal, 4)
     }
 }
 
@@ -306,13 +326,10 @@ struct AppMark: View {
 
     var body: some View {
         Text("F")
-            .font(.system(size: size * 0.6, weight: .black).italic())
+            .font(.custom("FuryDisplay-HeavyItalic", fixedSize: size * 0.72))
             .foregroundStyle(.white)
             .frame(width: size, height: size)
-            .background(
-                LinearGradient(colors: [Color(hex: "#FF4B4E"), Color(hex: "#C8102E")], startPoint: .topLeading, endPoint: .bottomTrailing),
-                in: RoundedRectangle(cornerRadius: size * 0.27, style: .continuous)
-            )
+            .background(FC.redFill, in: RoundedRectangle(cornerRadius: size * 0.25, style: .continuous))
             .accessibilityHidden(true)
     }
 }
@@ -322,7 +339,7 @@ struct Wordmark: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: size * 0.35) {
-            Text("FURY CO.").font(.system(size: size, weight: .black).italic())
+            Text("FURY CO.").font(.custom("FuryDisplay-HeavyItalic", fixedSize: size * 1.25))
             Text("ATHLETICS").font(.system(size: size * 0.5, weight: .bold)).tracking(size * 0.12).foregroundStyle(FC.red)
         }
         .accessibilityElement(children: .ignore)
@@ -338,8 +355,8 @@ struct ListGroup<Content: View>: View {
 
     var body: some View {
         VStack(spacing: 0) { content }
-            .background(FC.bg2, in: RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous))
             .clipShape(RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous))
+            .plane()
     }
 }
 
@@ -382,7 +399,7 @@ struct ListRow: View {
 
 // MARK: Controls and indicators
 
-/// The pill segmented control from the design system.
+/// The segmented control from the design system.
 struct PillSegmented: View {
     let options: [String]
     @Binding var selection: Int
@@ -395,17 +412,46 @@ struct PillSegmented: View {
                 } label: {
                     Text(option)
                         .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 32)
-                        .background(index == selection ? Color.white.opacity(0.22) : .clear, in: Capsule())
-                        .contentShape(Capsule())
+                        .foregroundStyle(index == selection ? .black : FC.label2)
+                        .frame(maxWidth: .infinity, minHeight: 34)
+                        .background(index == selection ? Color.white : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(index == selection ? .isSelected : [])
             }
         }
-        .padding(2)
-        .background(FC.fill, in: Capsule())
+        .padding(3)
+        .background(FC.fill, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+    }
+}
+
+/// One slanted mark per place, visit or session: the gym's own way of counting. `wide` marks share the
+/// width they are given. Past the most that can be told apart, the marks become shares of the total.
+struct Ticks: View {
+    let filled: Int
+    let total: Int
+    var color: Color = .white.opacity(0.82)
+    var height: CGFloat = 14
+    var wide = false
+
+    var body: some View {
+        let shown = min(max(total, 1), wide ? 30 : 14)
+        let on = Int((Double(filled) * Double(shown) / Double(max(total, 1))).rounded())
+        Canvas { context, size in
+            let gap: CGFloat = wide ? 4 : 2
+            let slant = size.height * 0.25
+            let width = (size.width - slant - gap * CGFloat(shown - 1)) / CGFloat(shown)
+            for index in 0..<shown {
+                let x = CGFloat(index) * (width + gap)
+                var mark = Path()
+                mark.addLines([CGPoint(x: x + slant, y: 0), CGPoint(x: x + slant + width, y: 0), CGPoint(x: x + width, y: size.height), CGPoint(x: x, y: size.height)])
+                mark.closeSubpath()
+                context.fill(mark, with: .color(index < on ? color : FC.fill))
+            }
+        }
+        .frame(width: wide ? nil : CGFloat(shown) * 6 + height * 0.25, height: height)
+        .accessibilityHidden(true)
     }
 }
 
@@ -416,15 +462,8 @@ struct CapacityBar: View {
     var body: some View {
         let full = booked >= capacity
         HStack(spacing: 8) {
-            GeometryReader { proxy in
-                Capsule().fill(FC.fill)
-                    .overlay(alignment: .leading) {
-                        Capsule().fill(full ? FC.orange : Color.white.opacity(0.8))
-                            .frame(width: proxy.size.width * CGFloat(min(Double(booked) / Double(max(capacity, 1)), 1)))
-                    }
-            }
-            .frame(width: 64, height: 4)
-            Text("\(booked)/\(capacity)").font(.footnote.monospacedDigit()).foregroundStyle(full ? FC.orange : FC.label2)
+            Ticks(filled: booked, total: capacity, color: full ? FC.orange : .white.opacity(0.82), height: 11)
+            Text("\(booked)/\(capacity)").font(FC.metric(15)).foregroundStyle(full ? FC.orange : FC.label2).lineLimit(1).fixedSize()
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(booked) of \(capacity) places taken")
@@ -502,13 +541,13 @@ struct MiniBars: View {
         let peak = max(values.max() ?? 1, 1)
         HStack(alignment: .bottom, spacing: 6) {
             ForEach(Array(values.enumerated()), id: \.offset) { index, value in
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(index == values.count - 1 ? FC.red : Color(red: 120 / 255, green: 120 / 255, blue: 128 / 255).opacity(0.32))
-                    .frame(height: max(4, CGFloat(value) / CGFloat(peak) * 44))
+                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                    .fill(value == 0 ? FC.fill : index == values.count - 1 ? .white : .white.opacity(0.3))
+                    .frame(height: max(4, CGFloat(value) / CGFloat(peak) * 64))
                     .frame(maxWidth: .infinity)
             }
         }
-        .frame(height: 44, alignment: .bottom)
+        .frame(height: 64, alignment: .bottom)
         .accessibilityHidden(true)
     }
 }
@@ -546,7 +585,8 @@ struct FCField: View {
         .font(.body)
         .padding(.horizontal, 16)
         .frame(height: 52)
-        .background(FC.bg2, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
+        .background(FC.bg3, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous).strokeBorder(FC.separator, lineWidth: 1).allowsHitTesting(false))
     }
 }
 
@@ -664,7 +704,7 @@ private struct SheetSurface: ViewModifier {
             .presentationDetents([.height(height)])
             .presentationCornerRadius(FC.sheetRadius)
             .presentationBackground {
-                Rectangle().fill(.ultraThinMaterial).overlay(Color(red: 30 / 255, green: 30 / 255, blue: 32 / 255).opacity(0.8))
+                Rectangle().fill(.ultraThinMaterial).overlay(FC.bg2.opacity(0.88))
             }
             .presentationDragIndicator(.visible)
     }

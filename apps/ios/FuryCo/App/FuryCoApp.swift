@@ -130,9 +130,9 @@ struct FloatingTabBar: View {
                             Image(systemName: icon).symbolVariant(active ? .fill : .none).font(.system(size: 20, weight: .medium))
                             Text(title).font(.system(size: 10, weight: .semibold))
                         }
-                        .foregroundStyle(active ? FC.red : .white)
+                        .foregroundStyle(active ? .white : FC.label2)
                         .frame(maxWidth: .infinity, minHeight: 54)
-                        .background(active ? Color.white.opacity(0.10) : .clear, in: Capsule())
+                        .background(active ? Color.white.opacity(0.14) : .clear, in: Capsule())
                         .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
@@ -148,10 +148,10 @@ struct FloatingTabBar: View {
             } label: {
                 Image(systemName: "qrcode")
                     .font(.system(size: 24, weight: .semibold))
-                    .foregroundStyle(model.tab == .checkIn ? .white : FC.redHi)
+                    .foregroundStyle(.white)
                     .frame(width: 62, height: 62)
-                    .background(model.tab == .checkIn ? FC.redFill : FC.red.opacity(0.20), in: Circle())
-                    .overlay(Circle().stroke(FC.red.opacity(0.4), lineWidth: 0.5))
+                    .background(FC.redFill, in: Circle())
+                    .overlay(Circle().strokeBorder(.white, lineWidth: model.tab == .checkIn ? 2.5 : 0))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Check in")

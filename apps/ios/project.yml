@@ -65,6 +65,8 @@ targets:
         LSRequiresIPhoneOS: true
         UILaunchScreen:
           UIColorName: LaunchBackground
+        # Archivo, condensed; made from the same source as the web app's fonts.
+        UIAppFonts: [FuryDisplay-HeavyItalic.ttf, FuryDisplay-Bold.ttf]
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         UIUserInterfaceStyle: Dark

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton, ActionForm, SubmitButton } from "@/components/forms";
-import { Badge, Card, Empty, Field, Input, LinkButton, PageHeader, Select, Stat, StatusBadge, Table, Td } from "@/components/ui";
+import { Badge, Card, Empty, Field, Input, LinkButton, PageHeader, Select, Stat, Stats, StatusBadge, Table, Td } from "@/components/ui";
 import { aiReady } from "@/lib/ai/client";
 import { requireStaff } from "@/lib/auth";
 import { addDays, formatDate, formatDateTime, dateInZone, groupEntries, money, titleCase, todayInZone } from "@/lib/format";
@@ -62,13 +62,13 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
             {profile.email ? <LinkButton href={`mailto:${profile.email}`}>Email</LinkButton> : null}
             {isAdmin ? <LinkButton href="#payments">View billing</LinkButton> : null}
             <LinkButton href="/admin/members">All members</LinkButton>
-            <Badge tone={member.role === "athlete" ? "neutral" : "accent"}>{titleCase(member.role)}</Badge>
+            <span className="self-center"><Badge tone={member.role === "athlete" ? "neutral" : "accent"}>{titleCase(member.role)}</Badge></span>
           </>
         }
       />
 
-      <div className="mb-4 grid grid-cols-2 gap-4 *:last:col-span-2 sm:grid-cols-3 sm:*:last:col-span-1">
-        <Stat label="Adherence · 12 wk" value={<span data-testid="adherence">{share != null ? `${share}%` : "—"}</span>} tone="accent" hint={adherence?.scheduled ? `${adherence.completed} of ${adherence.scheduled} sessions` : "Nothing scheduled yet"} />
+      <Stats className="mb-4 grid-cols-2 *:last:col-span-2 sm:grid-cols-3 sm:*:last:col-span-1">
+        <Stat label="Adherence · 12 wk" value={<span data-testid="adherence">{share != null ? `${share}%` : "—"}</span>} tone={share == null ? undefined : share >= 80 ? "good" : share < 50 ? "warn" : undefined} hint={adherence?.scheduled ? `${adherence.completed} of ${adherence.scheduled} sessions` : "Nothing scheduled yet"} />
         <Stat
           label={best ? `${best.exercise_name}${best.reps ? ` ${best.reps}RM` : ""}` : "Personal records"}
           value={best ? `${inUnit(best.load_kg!, unit)} ${unit}` : "—"}
@@ -76,10 +76,10 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
         />
         <Stat
           label="Plan"
-          value={<span className="text-[26px] leading-8">{memberships?.find((m) => ["active", "past_due", "frozen"].includes(m.status))?.membership_plans?.name ?? "None"}</span>}
+          value={<span className="block text-[26px] leading-[1.05]">{memberships?.find((m) => ["active", "past_due", "frozen"].includes(m.status))?.membership_plans?.name ?? "None"}</span>}
           hint={enrollments?.filter((e) => e.status === "active").map((e) => `+ ${e.programs?.name}`).join(" ") || undefined}
         />
-      </div>
+      </Stats>
 
       {/* Two columns of their own, so a tall card does not leave a gap beside it. */}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[repeat(2,minmax(0,1fr))]">
@@ -96,8 +96,8 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
                     {log.workout_log_entries.length ? (
                       <table className="mt-2 w-full text-left text-[13px]">
                         <thead>
-                          <tr className="border-b border-line text-[11px] uppercase tracking-[0.4px] text-muted">
-                            <th className="w-[34%] pb-1.5 pr-3 font-semibold">Block</th><th className="pb-1.5 pr-3 font-semibold">Result</th><th className="pb-1.5 text-right font-semibold">Vs last</th>
+                          <tr className="border-b border-line text-xs text-muted">
+                            <th className="w-[34%] pb-1.5 pr-3 font-medium">Block</th><th className="pb-1.5 pr-3 font-medium">Result</th><th className="pb-1.5 text-right font-medium">Vs last</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-line">
@@ -119,9 +119,9 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
                         </tbody>
                       </table>
                     ) : null}
-                    {log.notes ? <p className="mt-2 rounded-2xl bg-raised px-3.5 py-2 text-[13px] text-white/85">“{log.notes}”</p> : null}
+                    {log.notes ? <p className="mt-2 rounded-field bg-raised px-3.5 py-2 text-[13px] text-white/85">“{log.notes}”</p> : null}
                     {log.coach_feedback.map((f) => (
-                      <p key={f.id} className="mt-2 whitespace-pre-line rounded-2xl bg-accent/10 px-3.5 py-2 text-[13px]">Coach: {f.body}</p>
+                      <p key={f.id} className="mt-2 whitespace-pre-line rounded-field bg-accent/10 px-3.5 py-2 text-[13px]">Coach: {f.body}</p>
                     ))}
                     <FeedbackForm logId={log.id} userId={id} canDraft={canDraft} />
                   </li>
@@ -136,7 +136,7 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
           {memberships?.length ? (
             <ul className="space-y-3">
               {memberships.map((m) => (
-                <li key={m.id} className="rounded-2xl bg-raised p-3.5 text-sm">
+                <li key={m.id} className="rounded-field bg-raised p-3.5 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-medium">{m.membership_plans?.name}</span>
                     <span className="flex items-center gap-2"><Badge>{m.source}</Badge><StatusBadge status={m.status} /></span>
@@ -249,16 +249,17 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
 
           <Card title="Personal records">
             {records?.length ? (
-              <Table head={["Exercise", "Reps", "Best", "Date"]}>
+              <ul className="-my-3 divide-y divide-line">
                 {records.map((r, i) => (
-                  <tr key={i}>
-                    <Td>{r.exercise_name}</Td>
-                    <Td className="tabular-nums">{r.reps ?? "—"}</Td>
-                    <Td className="tabular-nums">{r.load} {r.load_unit}</Td>
-                    <Td className="text-muted">{r.performed_on ? formatDate(r.performed_on) : ""}</Td>
-                  </tr>
+                  <li key={i} className="flex items-center justify-between gap-4 py-3">
+                    <span className="min-w-0">
+                      <span className="block font-semibold leading-tight">{r.exercise_name}</span>
+                      <span className="text-[13px] text-muted">{[r.reps ? `${r.reps} ${r.reps === 1 ? "rep" : "reps"}` : null, r.performed_on ? formatDate(r.performed_on, { month: "short", day: "numeric", year: "numeric" }) : null].filter(Boolean).join(" · ")}</span>
+                    </span>
+                    <span className="figure shrink-0 text-[22px]">{r.load} <span className="text-[14px] text-muted">{r.load_unit}</span></span>
+                  </li>
                 ))}
-              </Table>
+              </ul>
             ) : (
               <Empty>No records yet.</Empty>
             )}

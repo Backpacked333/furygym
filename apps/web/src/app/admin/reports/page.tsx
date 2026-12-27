@@ -1,16 +1,16 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons";
-import { Badge, Card, Empty, Field, Input, LinkButton, PageHeader, Segmented, Stat, Table, Td, buttonClass, type Tone } from "@/components/ui";
+import { Badge, Card, Empty, Field, Input, LinkButton, PageHeader, Segmented, Stat, Stats, Table, Td, buttonClass } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
 import { addDays, dateInZone, formatDate, money, titleCase, todayInZone, zonedToUtc } from "@/lib/format";
 
 export const metadata = { title: "Revenue" };
 
 const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
-const STREAMS: Record<string, { label: string; color: string; tone: Tone }> = {
-  membership: { label: "Facility memberships", color: "#ff4245", tone: "accent" },
-  program: { label: "Digital programs", color: "#6d7cff", tone: "indigo" },
-  packs: { label: "Class packs & drop-ins", color: "#ff9230", tone: "warn" },
+const STREAMS: Record<string, { label: string; color: string }> = {
+  membership: { label: "Facility memberships", color: "#ff4245" },
+  program: { label: "Digital programs", color: "#8b97ff" },
+  packs: { label: "Class packs & drop-ins", color: "#ff9f40" },
 };
 const streamOf = (kind: string) => (kind === "membership" || kind === "intro" ? "membership" : kind === "program" ? "program" : "packs");
 
@@ -85,15 +85,20 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
         }
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      {/* From what was sold to what reached the bank, in the order the money is taken out. */}
+      <Stats className="grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr_1fr_1fr]">
+        <div className="col-span-2 p-5 md:p-6 xl:col-span-1">
+          <div className="text-[13px] text-muted">Net to bank</div>
+          <div className="figure mt-1.5 text-[clamp(44px,5vw,60px)] leading-none text-good">{money(sum("net_cents"))}</div>
+          <div className="mt-2 text-[13px] text-muted">Payouts received {money(Number(stats.payouts_cents ?? 0))}</div>
+        </div>
         <Stat label="Gross sales" value={money(gross)} hint="Before tax, fees and refunds" />
         <Stat label="Processing fees" value={`−${money(sum("fee_cents"))}`} hint={feeRate ? `${feeRate}% effective` : undefined} />
         <Stat label="Refunds" value={`−${money(sum("refunded_cents"))}`} hint={<span data-testid="refund-count">{refundCount} refunded {refundCount === 1 ? "payment" : "payments"}</span>} />
         <Stat label="Tax collected" value={money(sum("tax_cents"))} hint="Liability · not revenue" />
-        <Stat label="Net to bank" value={money(sum("net_cents"))} tone="good" hint={`Payouts received ${money(Number(stats.payouts_cents ?? 0))}`} />
-      </div>
+      </Stats>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[1fr_1.9fr]">
+      <div className="mt-4 grid grid-cols-1 gap-4 items-start xl:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)]">
         <div className="space-y-4">
           <Card title="By stream">
             {revenue.error ? (
@@ -111,7 +116,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
                     </li>
                   ))}
                 </ul>
-                <dl className="mt-3 grid grid-cols-4 gap-2 rounded-2xl bg-raised p-3 text-[13px]" data-testid="revenue-total">
+                <dl className="mt-3 grid grid-cols-4 gap-2 rounded-field bg-raised p-3 text-[13px]" data-testid="revenue-total">
                   <div><dt className="text-muted">Gross · {sum("payments")}</dt><dd className="font-semibold tabular-nums">{money(gross)}</dd></div>
                   <div><dt className="text-muted">Fees</dt><dd className="font-semibold tabular-nums">{money(sum("fee_cents"))}</dd></div>
                   <div><dt className="text-muted">Refunds</dt><dd className="font-semibold tabular-nums">{money(sum("refunded_cents"))}</dd></div>
@@ -173,7 +178,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
                       {p.status === "failed" ? <span className="block text-[13px] text-warn">{p.failure_reason ?? "Payment failed"}</span> : null}
                       {p.refunded_cents > 0 ? <span className="block text-[13px] text-muted">Refunded {money(p.refunded_cents, p.currency)}</span> : null}
                     </Td>
-                    <Td><Badge tone={failed ? "neutral" : STREAMS[streamOf(p.kind)].tone}>{failed ? titleCase(p.status) : titleCase(p.kind)}</Badge></Td>
+                    <Td>{failed ? <Badge>{titleCase(p.status)}</Badge> : <span className="inline-flex items-center gap-2 whitespace-nowrap text-muted"><span className="size-2 rounded-full" style={{ background: STREAMS[streamOf(p.kind)].color }} />{titleCase(p.kind)}</span>}</Td>
                     <Td className="text-right tabular-nums">{money(p.amount_cents - p.tax_cents, p.currency)}</Td>
                     <Td className="text-right tabular-nums text-muted">{failed ? "—" : `−${money(p.fee_cents, p.currency)}`}</Td>
                     <Td className="text-right font-semibold tabular-nums">{failed ? "—" : money(net, p.currency)}</Td>

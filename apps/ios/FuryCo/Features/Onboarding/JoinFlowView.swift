@@ -238,7 +238,7 @@ struct AgreementStep: View {
         .sheet(item: $reading) { waiver in
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(waiver.title).font(.title2.bold())
+                    Text(waiver.title).font(FC.display(28))
                     Text(waiver.body).font(.subheadline).foregroundStyle(FC.label2)
                 }
                 .padding(24)
@@ -284,7 +284,7 @@ struct ConfirmationStep: View {
                     .frame(width: 112, height: 112)
                     .overlay(Circle().stroke(FC.red, lineWidth: 6))
                     .padding(.top, 8)
-                Text("You’re in\(model.firstName.map { ", \($0)" } ?? "").").font(.title.bold())
+                Text("You’re in\(model.firstName.map { ", \($0)" } ?? "").").font(FC.display(36))
                 Text("\(planName ?? "Your membership") is active. Your receipt is on its way by email.")
                     .multilineTextAlignment(.center)
                     .foregroundStyle(FC.label2)
@@ -308,14 +308,14 @@ struct ConfirmationStep: View {
                                     Capsule().fill(Color(hex: session.trackColor)).frame(width: 3, height: 36)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(session.title).font(.headline)
-                                        Text(session.coachName.map { "Coach \($0)" } ?? ClassBooking.spotsLabel(for: session)).font(.footnote).foregroundStyle(FC.label2)
+                                        Text(session.coachName.map { "Coach \($0)" } ?? ClassBooking.spotsLabel(for: session)).font(.footnote).foregroundStyle(FC.label2).lineLimit(1)
                                     }
-                                    Spacer()
+                                    .frame(maxWidth: .infinity, alignment: .leading)
                                     Button("Reserve") {
                                         model.tab = .classes
                                         model.flow = nil
                                     }
-                                    .buttonStyle(.fc(.tinted, size: .medium))
+                                    .buttonStyle(.fc(.tinted, size: .medium, fullWidth: false))
                                 }
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 12)
@@ -342,6 +342,6 @@ struct ConfirmationStep: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(FC.bg2, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .plane(16)
     }
 }

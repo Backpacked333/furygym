@@ -218,12 +218,12 @@ struct HealthSummaryCard<Change: View>: View {
     private func tile(_ icon: String, _ color: Color, _ value: String, _ label: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Image(systemName: icon).font(.footnote).foregroundStyle(color).frame(height: 18)
-            Text(value).font(.title3.bold().monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
+            Text(value).font(FC.metric(22)).lineLimit(1).minimumScaleFactor(0.7)
             Text(label).font(.caption).foregroundStyle(FC.label2).lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(FC.bg3, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(FC.bg3, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }

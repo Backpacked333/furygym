@@ -117,9 +117,17 @@ These are defaults, each a setting rather than hard-coded. Change them if they a
 
 ## Design
 
-Both clients follow the Fury design system supplied on 10 November 2026: true-black canvas, grouped
-dark surfaces, red accent, track colours (Strength red, Engine orange, Selection indigo), pill
-buttons and, on iOS, a floating tab bar with a check-in button.
+Both clients started from the Fury design system supplied on 10 November 2026 and were reworked in
+December 2026. The rules now, with the values in `apps/web/src/app/globals.css` and, kept the same,
+`apps/ios/FuryCo/Design/Theme.swift`:
+
+- True-black canvas. Surfaces are flat and lifted by a hairline, not by lighter greys.
+- Archivo, condensed: heavy italic for the names of pages, classes and workouts, upright for numbers
+  read at a glance. Everything else is the system font.
+- Red is the brand and the one next action on a screen. Tracks keep their own colour (Strength red,
+  Engine orange, Selection indigo).
+- Places in a class are drawn as slanted ticks, one each: green for here, white for booked, orange
+  once the class is full.
 
 Where the build differs from the mockups, and why:
 

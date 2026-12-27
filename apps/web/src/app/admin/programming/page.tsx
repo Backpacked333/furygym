@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons";
-import { Badge, Card, Empty, LinkButton, PageHeader, TrackChip } from "@/components/ui";
+import { ScrollToToday } from "@/components/scroll-to-today";
+import { Card, Empty, LinkButton, PageHeader, PublishMark, TrackBar, TrackChip } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { addDays, formatDate, formatDateTime, startOfWeek, todayInZone } from "@/lib/format";
 import { publishState } from "@/lib/workouts";
@@ -19,7 +20,7 @@ export default async function ProgrammingPage({ searchParams }: PageProps<"/admi
     supabase.from("tracks").select("*").eq("active", true).order("position"),
     supabase
       .from("workouts")
-      .select("id, title, status, publish_at, scheduled_date, track_id, workout_items(id)")
+      .select("id, title, status, publish_at, scheduled_date, track_id, workout_items(id, title, position)")
       .gte("scheduled_date", days[0])
       .lte("scheduled_date", days[6])
       .eq("is_template", false)
@@ -48,36 +49,40 @@ export default async function ProgrammingPage({ searchParams }: PageProps<"/admi
       />
 
       {/* Track rows × day columns. Each cell is a workout card or an empty slot. */}
-      <div className="relative overflow-x-auto pb-2">
-        <div className="grid min-w-[1040px] grid-cols-[120px_repeat(7,minmax(0,1fr))] gap-3">
-          <div />
+      <div data-week className="relative -mx-4 overflow-x-auto px-4 pb-2 md:mx-0 md:px-0">
+        <div className="grid min-w-[1040px] grid-cols-[repeat(7,minmax(0,1fr))] gap-x-2 gap-y-2">
           {days.map((day) => (
-            <div key={day} className={`px-1 text-[13px] font-semibold ${day === today ? "text-accent" : "text-muted"}`}>
-              {formatDate(day, { weekday: "short", day: "numeric" })}
+            <div key={day} className={`relative flex items-baseline gap-2 border-b-2 px-1 pb-2 ${day === today ? "border-accent" : "border-line"}`}>
+              {day === today ? <ScrollToToday /> : null}
+              <span className="figure text-[24px] leading-none">{formatDate(day, { day: "numeric" })}</span>
+              <span className={`text-[13px] ${day === today ? "font-semibold text-ink" : "text-muted"}`}>{day === today ? "Today" : formatDate(day, { weekday: "short" })}</span>
             </div>
           ))}
           {rows.map((track) => (
             <div key={track.id} className="contents">
-              <div className="pt-2"><TrackChip name={track.name} color={track.color} /></div>
+              <div className="col-span-7 pt-4 first:pt-2"><TrackChip name={track.name} color={track.color} /></div>
               {days.map((day) => {
                 const list = (workouts ?? []).filter((w) => w.scheduled_date === day && (known.has(w.track_id) ? w.track_id : null) === track.id);
                 return (
-                  <div key={day} className="flex min-h-28 flex-col gap-2">
+                  <div key={day} className={`group flex min-h-32 flex-col gap-2 rounded-field ${day < today ? "opacity-60" : ""}`}>
                     {list.map((w) => {
                       const state = publishState(w);
+                      const blocks = w.workout_items.slice().sort((a, b) => a.position - b.position);
                       return (
                         <Link
                           key={w.id}
                           href={`/admin/programming/workouts/${w.id}`}
-                          className={`flex flex-1 flex-col gap-2 rounded-2xl bg-surface p-3 hover:bg-raised ${state === "scheduled" ? "shadow-[inset_0_0_0_1.5px_var(--color-accent)]" : ""}`}
+                          className="plane flex flex-1 flex-col rounded-field p-3 transition-colors hover:bg-raised"
                         >
-                          <Badge tone={state === "live" ? "good" : state === "scheduled" ? "accent" : "neutral"}>
-                            {state === "live" ? <Icon name="check" size={12} /> : state === "scheduled" ? <Icon name="clock" size={12} /> : null}
-                            {state === "live" ? "Published" : state === "scheduled" ? "Scheduled" : "Draft"}
-                          </Badge>
-                          <span className="text-sm font-semibold leading-tight">{w.title}</span>
-                          <span className="mt-auto text-xs text-muted">
-                            {state === "scheduled" ? `Publishes ${formatDateTime(w.publish_at, gym.timezone)}` : `${w.workout_items.length} ${w.workout_items.length === 1 ? "block" : "blocks"}`}
+                          <span className="text-[15px] font-semibold leading-tight">{w.title}</span>
+                          <span className="mb-3 mt-1.5 space-y-0.5 text-[13px] leading-snug text-muted">
+                            {blocks.slice(0, 3).map((b) => <span key={b.id} className="block truncate">{b.title}</span>)}
+                            {blocks.length > 3 ? <span className="block">+{blocks.length - 3} more</span> : null}
+                            {blocks.length ? null : <span className="block text-warn">No blocks yet</span>}
+                          </span>
+                          <span className="mt-auto">
+                            <PublishMark state={state} />
+                            {state === "scheduled" ? <span className="mt-1 block text-xs text-muted">{formatDateTime(w.publish_at, gym.timezone).replace(/, \d{4}/, "")}</span> : null}
                           </span>
                         </Link>
                       );
@@ -85,7 +90,7 @@ export default async function ProgrammingPage({ searchParams }: PageProps<"/admi
                     <Link
                       href={`/admin/programming/workouts/new?date=${day}${track.id ? `&track=${track.id}` : ""}`}
                       aria-label={`Add ${track.name} workout for ${formatDate(day)}`}
-                      className={`flex items-center justify-center rounded-2xl text-faint shadow-[inset_0_0_0_1px_var(--color-line)] hover:text-ink ${list.length ? "h-8" : "flex-1"}`}
+                      className={`flex items-center justify-center rounded-field text-faint transition-colors hover:bg-fill-soft hover:text-ink ${list.length ? "h-7" : "flex-1 shadow-[inset_0_0_0_1px_var(--color-line)]"}`}
                     >
                       <Icon name="plus" size={16} />
                       <span className="sr-only">+ Add</span>
@@ -103,7 +108,7 @@ export default async function ProgrammingPage({ searchParams }: PageProps<"/admi
           <ul className="divide-y divide-line">
             {templates.map((t) => (
               <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
-                <span className="inline-flex items-center gap-3"><TrackChip name={t.tracks?.name} color={t.tracks?.color} /><span className="font-semibold">{t.title}</span></span>
+                <span className="flex items-center gap-3"><TrackBar color={t.tracks?.color} className="h-9" /><span><span className="block font-semibold leading-tight">{t.title}</span><span className="text-[13px] text-muted">{t.tracks?.name ?? "No track"}</span></span></span>
                 <span className="flex gap-2">
                   <LinkButton small href={`/admin/programming/workouts/new?from=${t.id}&date=${today}`}>Use for a date</LinkButton>
                   <LinkButton small variant="ghost" href={`/admin/programming/workouts/${t.id}`}>Edit</LinkButton>

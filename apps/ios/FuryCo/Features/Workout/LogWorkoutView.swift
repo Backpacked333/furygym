@@ -180,7 +180,7 @@ struct LogWorkoutView: View {
                 TextField("How did it feel? Notes for your coach", text: first.comments, axis: .vertical)
                     .lineLimit(2...4)
                     .padding(12)
-                    .background(FC.bg3, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(FC.bg3, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
             }
         }
     }
@@ -216,7 +216,7 @@ struct LogWorkoutView: View {
             TextField("Notes for you and your coach", text: Binding(get: { draft?.notes ?? "" }, set: { draft?.notes = $0 }), axis: .vertical)
                 .lineLimit(2...6)
                 .padding(12)
-                .background(FC.bg3, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(FC.bg3, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
         }
     }
 
@@ -354,7 +354,7 @@ private struct LogCell: View {
         }
         .padding(.horizontal, 10)
         .frame(maxWidth: .infinity, minHeight: 44)
-        .background(FC.bg3, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(FC.bg3, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
     }
 }
 
@@ -374,7 +374,7 @@ private struct LabeledCell: View {
             }
             .padding(.horizontal, 14)
             .frame(height: 48)
-            .background(FC.bg3, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(FC.bg3, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
         }
         .frame(maxWidth: .infinity)
     }
@@ -488,10 +488,10 @@ struct WorkoutCompleteView: View {
                     headline(pr)
                     Text(pr.title).font(.body).foregroundStyle(FC.label2)
                 } else {
-                    Text(result.title).font(.title.bold()).multilineTextAlignment(.center)
+                    Text(result.title).font(FC.display(36)).multilineTextAlignment(.center)
                 }
 
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 10)], spacing: 10) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: tileColumns), spacing: 10) {
                     if let seconds = result.submission.durationSeconds { tile("Session", String(shown(Double(max(1, seconds / 60)))), "min") }
                     if result.volume > 0 { tile("Volume", String(shown(result.volume)), result.unit.rawValue) }
                     if let time = result.time { tile("Time", Format.duration(time), "min") }
@@ -524,6 +524,12 @@ struct WorkoutCompleteView: View {
         .onAppear { withAnimation(reduceMotion ? nil : .spring(duration: 0.9, bounce: 0.3)) { revealed = true } }
     }
 
+    /// Four tiles sit two by two, so none is left alone on a second row.
+    private var tileColumns: Int {
+        let count = [result.submission.durationSeconds != nil, result.volume > 0, result.time != nil, result.averageRPE != nil].filter { $0 }.count
+        return count == 4 ? 2 : max(1, count)
+    }
+
     private func shown(_ value: Double) -> Int { revealed || reduceMotion ? Int(value.rounded()) : 0 }
 
     @ViewBuilder private func headline(_ pr: LogResult.PR) -> some View {
@@ -547,7 +553,7 @@ struct WorkoutCompleteView: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(FC.bg2, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .plane(16)
     }
 }
 

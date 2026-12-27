@@ -24,9 +24,9 @@ extension CalendarEntry {
         }
     }
 
-    /// "STRENGTH" or "SELECTION · W3·D2"
+    /// "Strength" or "Selection · W3·D2"
     var eyebrow: String {
-        let track = (trackName ?? (source == .program ? "Program" : "Workout")).uppercased()
+        let track = trackName ?? (source == .program ? "Program" : "Workout")
         if source == .program, let week, let day { return "\(track) · W\(week)·D\(day)" }
         return track
     }
@@ -51,8 +51,8 @@ struct EntryRow: View {
         return HStack(spacing: 12) {
             Capsule().fill(color).frame(width: 3, height: 36)
             VStack(alignment: .leading, spacing: 2) {
-                Text(entry.eyebrow).font(.caption2.weight(.bold)).foregroundStyle(color)
                 Text(entry.locked ? (unlockLabel ?? entry.title) : entry.title).font(.headline).lineLimit(1)
+                Text(entry.eyebrow).font(.footnote).foregroundStyle(FC.label2)
             }
             Spacer(minLength: 8)
             if entry.locked {
@@ -65,8 +65,8 @@ struct EntryRow: View {
         }
         .padding(.horizontal, 14)
         .frame(minHeight: 58)
-        .background(FC.bg2, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(highlighted ? FC.red.opacity(0.8) : .clear, lineWidth: 1.5))
+        .plane(16)
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(highlighted ? .white.opacity(0.7) : .clear, lineWidth: 1.5))
         .contentShape(Rectangle())
     }
 }
@@ -74,6 +74,7 @@ struct EntryRow: View {
 /// One calendar for everything: gym workouts and online program days, by week, month or as a list.
 struct TrainingView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var mode = 0
     @State private var weekStart: DayDate?
     @State private var monthOffset = 0
@@ -99,31 +100,35 @@ struct TrainingView: View {
     var body: some View {
         let (from, to) = range
         AsyncContent(reloadKey: model.revision &* 100_000 &+ from.dayNumber &* 3 &+ mode, load: { try await model.backend.calendar(from: from, to: to) }) { entries in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    ScreenHeader(eyebrow: headerEyebrow, title: "Train") {
-                        if mode != 2 {
-                            HStack(spacing: 8) {
-                                GlassIconButton(systemName: "chevron.left", label: "Earlier") { step(-1) }
-                                GlassIconButton(systemName: "chevron.right", label: "Later") { step(1) }
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        ScreenHeader(eyebrow: headerEyebrow, title: "Train") {
+                            if mode != 2 {
+                                HStack(spacing: 8) {
+                                    GlassIconButton(systemName: "chevron.left", label: "Earlier") { step(-1) }
+                                    GlassIconButton(systemName: "chevron.right", label: "Later") { step(1) }
+                                }
                             }
                         }
-                    }
-                    .padding(.top, 8)
-                    PillSegmented(options: ["Week", "Month", "List"], selection: $mode)
+                        .padding(.top, 8)
+                        PillSegmented(options: ["Week", "Month", "List"], selection: $mode)
 
-                    let byDay = Dictionary(grouping: entries, by: \.calendarDate)
-                    switch mode {
-                    case 1: monthGrid(byDay)
-                    case 2: dayList(days: byDay.keys.sorted(), byDay: byDay)
-                    default: dayList(days: (0..<7).map { start.adding(days: $0) }, byDay: byDay)
+                        let byDay = Dictionary(grouping: entries, by: \.calendarDate)
+                        switch mode {
+                        case 1: monthGrid(byDay)
+                        case 2: dayList(days: byDay.keys.sorted(), byDay: byDay)
+                        default:
+                            weekStrip(byDay) { day in withAnimation(reduceMotion ? nil : .snappy) { proxy.scrollTo(day, anchor: .top) } }
+                            dayList(days: (0..<7).map { start.adding(days: $0) }, byDay: byDay)
+                        }
                     }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 12)
                 }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 12)
+                .screenBackground()
+                .withTabBar()
             }
-            .screenBackground()
-            .withTabBar()
         }
         .navigationDestination(for: WorkoutRoute.self) { WorkoutDetailView(route: $0) }
         .navigationDestination(for: AccountRoute.self) { $0.destination }
@@ -158,6 +163,41 @@ struct TrainingView: View {
         return weekStart > model.today ? "Week \(week) opens \(DateText.shortDay(weekStart, in: model.timeZone))" : "Locked"
     }
 
+    /// The week at a glance: a mark for every session, green once logged. A day scrolls down to its workouts.
+    private func weekStrip(_ byDay: [DayDate: [CalendarEntry]], open: @escaping (DayDate) -> Void) -> some View {
+        let all = byDay.values.flatMap { $0 }
+        let logged = all.filter(\.isCompleted).count
+        return FCard(padding: 14, spacing: 12) {
+            HStack(spacing: 0) {
+                ForEach(0..<7, id: \.self) { offset in
+                    let day = start.adding(days: offset)
+                    let list = sorted(byDay[day] ?? [])
+                    let isToday = day == model.today
+                    Button { open(day) } label: {
+                        VStack(spacing: 6) {
+                            Text(DateText.weekdayInitial(day, in: model.timeZone)).font(.caption.weight(.semibold)).foregroundStyle(isToday ? FC.red : FC.label2)
+                            Text("\(day.day)").font(FC.metric(20)).foregroundStyle(isToday ? FC.red : list.isEmpty ? FC.label3 : .white)
+                            HStack(spacing: 2) {
+                                ForEach(list.prefix(4)) { entry in
+                                    RoundedRectangle(cornerRadius: 1).fill(entry.isCompleted ? FC.green : .white.opacity(0.28)).frame(width: 4, height: 12)
+                                }
+                            }
+                            .transformEffect(CGAffineTransform(a: 1, b: 0, c: -0.25, d: 1, tx: 1.5, ty: 0))
+                            .frame(height: 12)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(DateText.longDay(day, in: model.timeZone)), \(list.count) \(list.count == 1 ? "session" : "sessions"), \(list.filter(\.isCompleted).count) logged")
+                }
+            }
+            if !all.isEmpty {
+                Text("\(logged) of \(all.count) sessions logged \(start == model.today.startOfWeek ? "this week" : "that week")").font(.footnote).foregroundStyle(FC.label2)
+            }
+        }
+    }
+
     @ViewBuilder private func dayList(days: [DayDate], byDay: [DayDate: [CalendarEntry]]) -> some View {
         if days.isEmpty {
             FCard { Text("Nothing on your calendar yet.").foregroundStyle(FC.label2) }
@@ -166,11 +206,11 @@ struct TrainingView: View {
             let isToday = day == model.today
             HStack(alignment: .top, spacing: 12) {
                 VStack(spacing: 0) {
-                    Text(DateText.weekdayShort(day, in: model.timeZone).uppercased()).font(.caption2.weight(.bold)).foregroundStyle(isToday ? FC.red : FC.label2)
-                    Text("\(day.day)").font(.title3.weight(.bold)).foregroundStyle(isToday ? FC.red : .white)
+                    Text("\(day.day)").font(FC.metric(26)).foregroundStyle(isToday ? FC.red : .white)
+                    Text(DateText.weekdayShort(day, in: model.timeZone)).font(.caption.weight(.semibold)).foregroundStyle(isToday ? FC.red : FC.label2)
                 }
                 .frame(width: 40)
-                .padding(.top, 8)
+                .padding(.top, 6)
                 VStack(spacing: 8) {
                     let list = sorted(byDay[day] ?? [])
                     if list.isEmpty {
@@ -180,6 +220,7 @@ struct TrainingView: View {
                     }
                 }
             }
+            .id(day)
         }
     }
 
@@ -202,10 +243,10 @@ struct TrainingView: View {
                             Button { selectedDay = day } label: {
                                 VStack(spacing: 3) {
                                     Text("\(day.day)")
-                                        .font(.subheadline.weight(day == model.today ? .bold : .regular))
-                                        .foregroundStyle(day == shown ? .white : day == model.today ? FC.red : inMonth ? .white : FC.label3)
+                                        .font(FC.metric(18))
+                                        .foregroundStyle(day == shown ? .black : day == model.today ? FC.red : inMonth ? .white : FC.label3)
                                         .frame(width: 34, height: 34)
-                                        .background(day == shown ? FC.redFill : .clear, in: Circle())
+                                        .background(day == shown ? Color.white : .clear, in: RoundedRectangle(cornerRadius: FC.controlRadius, style: .continuous))
                                     HStack(spacing: 2) {
                                         ForEach(entries.prefix(3)) { entry in
                                             Circle().fill(entry.isCompleted ? FC.green : Color(hex: entry.trackColor)).frame(width: 4, height: 4)

@@ -23,12 +23,11 @@ struct WelcomeView: View {
             VStack(alignment: .leading, spacing: 18) {
                 AppMark(size: 56)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Strength.")
-                    Text("Engine.")
-                    Text("Selection.").foregroundStyle(FC.red)
+                    Text("STRENGTH.").accessibilityLabel("Strength.")
+                    Text("ENGINE.").accessibilityLabel("Engine.")
+                    Text("SELECTION.").foregroundStyle(FC.red).accessibilityLabel("Selection.")
                 }
-                .font(.system(size: 44, weight: .heavy))
-                .tracking(-1.2)
+                .font(FC.display(60)).lineLimit(1).minimumScaleFactor(0.5)
                 Text("Memberships, classes and coach-built programming from Fury Co. Athletics — in one place.")
                     .font(.body)
                     .foregroundStyle(FC.label2)
@@ -80,7 +79,7 @@ struct AuthSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(mode == .signIn ? "Welcome back" : intent == .programs ? "Train online" : "Join Fury Co.")
-                .font(.title2.bold())
+                .font(FC.display(28))
                 .padding(.top, 8)
             if mode == .signUp {
                 FCField(placeholder: "Full name", text: $fullName, systemImage: "person").textContentType(.name)

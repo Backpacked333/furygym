@@ -1,4 +1,5 @@
-import { LinkButton } from "@/components/ui";
+import Link from "next/link";
+import { AppMark, LinkButton, Wordmark } from "@/components/ui";
 import { env } from "@/lib/env";
 import { ReturnToApp } from "./return-to-app";
 
@@ -10,8 +11,8 @@ export default async function CheckoutSuccess({ searchParams }: PageProps<"/chec
   const fromPortal = params.portal === "1";
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col items-start justify-center px-6">
-      <p className="text-xs font-semibold uppercase tracking-widest text-accent">Fury Co. Athletics</p>
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight">{fromPortal ? "All set" : "You're in"}</h1>
+      <Link href="/" aria-label="Fury Co. Athletics" className="mb-8 inline-flex items-center gap-2.5"><AppMark size={34} /><Wordmark size={16} /></Link>
+      <h1 className="display text-balance text-[40px] uppercase">{fromPortal ? "All set" : "You're in"}</h1>
       <p className="mt-2 text-sm text-muted">
         {fromPortal
           ? "Your billing details are up to date."
