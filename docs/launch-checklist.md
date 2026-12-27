@@ -125,6 +125,32 @@ Needs no account or key: it is there once the migrations are applied, and empty 
    two recorded workouts; finish a live workout with and without the watch recording, and check Apple
    Health has it once; refuse access and read the card; share with and without heart rate.
 
+### Camera tracking (optional)
+
+Nothing about cameras shows in the app until this is done. None of it has been tried on a real camera.
+Read [vision.md](vision.md) first.
+
+1. **Law first.** Name the state the gym is in and have counsel there review the two drafts on the
+   console's Cameras page (camera tracking, and the face photo). Several states have their own laws on
+   biometric information; the face photo is the part most likely to be affected. Do not publish the
+   wording, and do not switch cameras on, before counsel has approved it. If counsel advises against the
+   face photo, leave its wording unpublished and the app will not offer it.
+2. Signs at the entrance saying cameras are used for workout tracking. No camera with any view into
+   changing rooms, toilets or showers. Cameras on their own network, not the members' Wi-Fi.
+3. In Vercel set `VISION_PHOTO_KEY` to 32 or more random characters, if face photos will be offered, and
+   redeploy. Losing or changing it makes every stored photo unreadable; members would give one again.
+4. In the console: publish the approved wording, add the places, add a box and copy its key, switch
+   camera tracking on. Set how many days the cameras' notes are kept, and state the same number in the
+   wording and the privacy policy.
+5. Add to the privacy policy what the Cameras section of the website's privacy page already shows, and in
+   App Privacy answer "Photos or Videos" (the face photo) as well as the existing answers.
+6. Set up the box as in `services/vision/README.md`.
+7. Run the pilot in section 7 of [vision.md](vision.md) with staff before any member is told about it. The
+   result that must be zero: a set appearing in the wrong person's app.
+8. On a real iPhone: agree, scan in, be followed, confirm what was noted, tap "I'm at ..." after being
+   lost, take the agreement back and see the notes gone. With an Apple Watch workout running, check the
+   heart rate beside each set.
+
 ### WHOOP (optional)
 
 Nothing about WHOOP shows in the app until this is done. Start early: only 10 members can connect at first.
