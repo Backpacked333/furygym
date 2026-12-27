@@ -227,6 +227,9 @@ describe("phones", () => {
     // Skipped for good, even if the first athlete signs in again.
     await moved.client.rpc("register_push_device", { p_token: moved.tokens[0] }).throwOnError();
     expect(await confirm(id(moved))).toBe(false);
+    // Nor when the sender never heard that it was skipped, and reports a failure.
+    await db.rpc("finish_push", { p_id: id(moved), p_result: "Could not confirm the phone" }).throwOnError();
+    expect((await queue()).find((r) => r.id === id(moved))).toMatchObject({ result: "skipped", done_at: expect.any(String) });
   });
 
   it("are forgotten when Apple says the app is gone, unless it has registered again since", async () => {

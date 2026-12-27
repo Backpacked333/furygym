@@ -235,16 +235,260 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"display_state": {
+                },"community_blocks": {
                   Row: {
-                    "gym_id": string,"message": string | null,"mode": Database["public"]['Enums']["display_mode"],"show_checked_in": boolean,"show_coach_notes": boolean,"track_id": string | null,"updated_at": string,"updated_by": string | null,"workout_id": string | null
+                    "blocked_id": string,"blocker_id": string,"created_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "gym_id": string,"message"?: string | null,"mode"?: Database["public"]['Enums']["display_mode"],"show_checked_in"?: boolean,"show_coach_notes"?: boolean,"track_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"workout_id"?: string | null
+                    "blocked_id": string,"blocker_id": string,"created_at"?: string
                   }
                   Update: {
-                    "gym_id"?: string,"message"?: string | null,"mode"?: Database["public"]['Enums']["display_mode"],"show_checked_in"?: boolean,"show_coach_notes"?: boolean,"track_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"workout_id"?: string | null
+                    "blocked_id"?: string,"blocker_id"?: string,"created_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "community_blocks_blocked_id_fkey"
+      columns: ["blocked_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "community_blocks_blocker_id_fkey"
+      columns: ["blocker_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"community_comments": {
+                  Row: {
+                    "body": string,"created_at": string,"gym_id": string,"id": string,"post_id": string,"removed_at": string | null,"removed_by": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"created_at"?: string,"gym_id": string,"id"?: string,"post_id": string,"removed_at"?: string | null,"removed_by"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"gym_id"?: string,"id"?: string,"post_id"?: string,"removed_at"?: string | null,"removed_by"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "community_comments_gym_id_user_id_fkey"
+      columns: ["gym_id","user_id"]
+isOneToOne: false
+      referencedRelation: "community_members"
+      referencedColumns: ["gym_id","user_id"]
+    },{
+      foreignKeyName: "community_comments_post_id_fkey"
+      columns: ["post_id"]
+isOneToOne: false
+      referencedRelation: "community_posts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "community_comments_removed_by_fkey"
+      columns: ["removed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"community_high_fives": {
+                  Row: {
+                    "created_at": string,"gym_id": string,"post_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"gym_id": string,"post_id": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"gym_id"?: string,"post_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "community_high_fives_gym_id_user_id_fkey"
+      columns: ["gym_id","user_id"]
+isOneToOne: false
+      referencedRelation: "community_members"
+      referencedColumns: ["gym_id","user_id"]
+    },{
+      foreignKeyName: "community_high_fives_post_id_fkey"
+      columns: ["post_id"]
+isOneToOne: false
+      referencedRelation: "community_posts"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"community_members": {
+                  Row: {
+                    "gym_id": string,"joined_at": string,"on_leaderboards": boolean,"on_tv": boolean,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "gym_id": string,"joined_at"?: string,"on_leaderboards"?: boolean,"on_tv"?: boolean,"user_id": string
+                  }
+                  Update: {
+                    "gym_id"?: string,"joined_at"?: string,"on_leaderboards"?: boolean,"on_tv"?: boolean,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "community_members_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "community_members_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"community_mutes": {
+                  Row: {
+                    "created_at": string,"gym_id": string,"muted_by": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"gym_id": string,"muted_by"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"gym_id"?: string,"muted_by"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "community_mutes_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "community_mutes_muted_by_fkey"
+      columns: ["muted_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "community_mutes_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"community_posts": {
+                  Row: {
+                    "caption": string | null,"created_at": string,"gym_id": string,"id": string,"log_id": string,"removed_at": string | null,"removed_by": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "caption"?: string | null,"created_at"?: string,"gym_id": string,"id"?: string,"log_id": string,"removed_at"?: string | null,"removed_by"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "caption"?: string | null,"created_at"?: string,"gym_id"?: string,"id"?: string,"log_id"?: string,"removed_at"?: string | null,"removed_by"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "community_posts_gym_id_user_id_fkey"
+      columns: ["gym_id","user_id"]
+isOneToOne: false
+      referencedRelation: "community_members"
+      referencedColumns: ["gym_id","user_id"]
+    },{
+      foreignKeyName: "community_posts_log_id_fkey"
+      columns: ["log_id"]
+isOneToOne: true
+      referencedRelation: "workout_logs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "community_posts_removed_by_fkey"
+      columns: ["removed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"community_reports": {
+                  Row: {
+                    "author_id": string,"comment_id": string | null,"created_at": string,"gym_id": string,"id": string,"post_id": string | null,"quoted": string | null,"reason": string,"reporter_id": string,"resolved_at": string | null,"resolved_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id": string,"comment_id"?: string | null,"created_at"?: string,"gym_id": string,"id"?: string,"post_id"?: string | null,"quoted"?: string | null,"reason": string,"reporter_id": string,"resolved_at"?: string | null,"resolved_by"?: string | null
+                  }
+                  Update: {
+                    "author_id"?: string,"comment_id"?: string | null,"created_at"?: string,"gym_id"?: string,"id"?: string,"post_id"?: string | null,"quoted"?: string | null,"reason"?: string,"reporter_id"?: string,"resolved_at"?: string | null,"resolved_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "community_reports_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "community_reports_comment_id_fkey"
+      columns: ["comment_id"]
+isOneToOne: false
+      referencedRelation: "community_comments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "community_reports_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "community_reports_post_id_fkey"
+      columns: ["post_id"]
+isOneToOne: false
+      referencedRelation: "community_posts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "community_reports_reporter_id_fkey"
+      columns: ["reporter_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "community_reports_resolved_by_fkey"
+      columns: ["resolved_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"community_words": {
+                  Row: {
+                    "created_at": string,"gym_id": string,"word": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"gym_id": string,"word": string
+                  }
+                  Update: {
+                    "created_at"?: string,"gym_id"?: string,"word"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "community_words_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"display_state": {
+                  Row: {
+                    "gym_id": string,"message": string | null,"mode": Database["public"]['Enums']["display_mode"],"show_checked_in": boolean,"show_coach_notes": boolean,"show_results": boolean,"track_id": string | null,"updated_at": string,"updated_by": string | null,"workout_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "gym_id": string,"message"?: string | null,"mode"?: Database["public"]['Enums']["display_mode"],"show_checked_in"?: boolean,"show_coach_notes"?: boolean,"show_results"?: boolean,"track_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"workout_id"?: string | null
+                  }
+                  Update: {
+                    "gym_id"?: string,"message"?: string | null,"mode"?: Database["public"]['Enums']["display_mode"],"show_checked_in"?: boolean,"show_coach_notes"?: boolean,"show_results"?: boolean,"track_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"workout_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -1059,7 +1303,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "ai_requests_today":
+            "add_community_comment":
+{ Args: { "p_body": string,"p_post": string }; Returns: string
+                           },
+"ai_requests_today":
 { Args: { "p_gym": string }; Returns: number
                            },
 "apply_payment_refund":
@@ -1069,6 +1316,9 @@ isOneToOne: false
 { Args: { "p_days"?: number,"p_gym": string,"p_user": string }; Returns: {
               "completed": number,"scheduled": number
             }[]
+                           },
+"block_member":
+{ Args: { "p_on": boolean,"p_user": string }; Returns: undefined
                            },
 "book_class":
 { Args: { "p_session": string,"p_user"?: string }; Returns: {
@@ -1150,11 +1400,29 @@ isOneToOne: false
               "class_title": string,"expires_at": string,"id": string,"kind": string,"log_id": string,"sandbox": boolean,"session_id": string,"starts_at": string,"subject_id": string,"timezone": string,"token": string,"workout_title": string
             }[]
                            },
+"close_community_report":
+{ Args: { "p_report": string }; Returns: undefined
+                           },
+"community_feed":
+{ Args: { "p_before"?: string,"p_gym": string,"p_limit"?: number }; Returns: Json
+                           },
+"community_me":
+{ Args: { "p_gym": string }; Returns: Json
+                           },
+"community_post":
+{ Args: { "p_post": string }; Returns: Json
+                           },
 "confirm_push":
 { Args: { "p_id": string }; Returns: boolean
                            },
 "default_gym_id":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"delete_community_comment":
+{ Args: { "p_comment": string }; Returns: undefined
+                           },
+"delete_community_post":
+{ Args: { "p_post": string }; Returns: undefined
                            },
 "display_ping":
 { Args: { "p_token": string }; Returns: undefined
@@ -1180,6 +1448,9 @@ isOneToOne: false
 "has_gym_role":
 { Args: { "p_gym": string,"p_roles": (Database["public"]['Enums']["gym_role"])[] }; Returns: boolean
                            },
+"high_five":
+{ Args: { "p_on": boolean,"p_post": string }; Returns: undefined
+                           },
 "is_admin":
 { Args: { "p_gym": string }; Returns: boolean
                            },
@@ -1188,6 +1459,12 @@ isOneToOne: false
                            },
 "is_staff":
 { Args: { "p_gym": string }; Returns: boolean
+                           },
+"join_community":
+{ Args: { "p_gym": string,"p_on_leaderboards"?: boolean,"p_on_tv"?: boolean }; Returns: undefined
+                           },
+"leave_community":
+{ Args: { "p_gym": string }; Returns: undefined
                            },
 "lift_records_on":
 { Args: { "p_exercises": (string)[],"p_on": string,"p_user": string }; Returns: {
@@ -1198,6 +1475,12 @@ isOneToOne: false
 { Args: { "p_gym": string }; Returns: {
               "email": string,"full_name": string,"milestone": number,"user_id": string,"visits": number
             }[]
+                           },
+"moderate_community":
+{ Args: { "p_comment"?: string,"p_post"?: string,"p_remove": boolean }; Returns: undefined
+                           },
+"mute_community_member":
+{ Args: { "p_gym": string,"p_on": boolean,"p_user": string }; Returns: undefined
                            },
 "my_attendance":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -1241,6 +1524,9 @@ isOneToOne: false
 "remove_push_device":
 { Args: { "p_token": string }; Returns: undefined
                            },
+"report_community":
+{ Args: { "p_comment"?: string,"p_post"?: string,"p_reason": string }; Returns: undefined
+                           },
 "report_overview":
 { Args: { "p_from": string,"p_gym": string,"p_to": string }; Returns: Json
                            },
@@ -1269,6 +1555,12 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"share_workout":
+{ Args: { "p_caption"?: string,"p_log": string }; Returns: string
+                           },
+"shared_post":
+{ Args: { "p_log": string }; Returns: string
+                           },
 "sign_waiver":
 { Args: { "p_signed_name": string,"p_waiver": string }; Returns: {
               "gym_id": string,
@@ -1288,6 +1580,11 @@ isOneToOne: false
       } },
 "submit_workout_log":
 { Args: { "p_duration_seconds"?: number,"p_enrollment"?: string,"p_entries": Json,"p_notes"?: string,"p_performed_on": string,"p_rpe"?: number,"p_tier"?: string,"p_workout": string }; Returns: Json
+                           },
+"workout_leaderboard":
+{ Args: { "p_workout": string }; Returns: {
+              "is_me": boolean,"item_id": string,"name": string,"rank": number,"score": string,"tier": string,"title": string,"user_id": string,"value": number
+            }[]
                            }
           }
           Enums: {
