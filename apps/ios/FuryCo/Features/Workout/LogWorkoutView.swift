@@ -491,7 +491,7 @@ struct WorkoutCompleteView: View {
                     Text(result.title).font(FC.display(36)).multilineTextAlignment(.center)
                 }
 
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 10)], spacing: 10) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: tileColumns), spacing: 10) {
                     if let seconds = result.submission.durationSeconds { tile("Session", String(shown(Double(max(1, seconds / 60)))), "min") }
                     if result.volume > 0 { tile("Volume", String(shown(result.volume)), result.unit.rawValue) }
                     if let time = result.time { tile("Time", Format.duration(time), "min") }
@@ -522,6 +522,12 @@ struct WorkoutCompleteView: View {
         )
         .overlay { if pr != nil && !reduceMotion { ConfettiBurst().allowsHitTesting(false).ignoresSafeArea() } }
         .onAppear { withAnimation(reduceMotion ? nil : .spring(duration: 0.9, bounce: 0.3)) { revealed = true } }
+    }
+
+    /// Four tiles sit two by two, so none is left alone on a second row.
+    private var tileColumns: Int {
+        let count = [result.submission.durationSeconds != nil, result.volume > 0, result.time != nil, result.averageRPE != nil].filter { $0 }.count
+        return count == 4 ? 2 : max(1, count)
     }
 
     private func shown(_ value: Double) -> Int { revealed || reduceMotion ? Int(value.rounded()) : 0 }
