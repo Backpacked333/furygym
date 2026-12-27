@@ -138,6 +138,10 @@ const FILMS = {
     await film(tv, parts[1], { width: 1920, height: 1080, scale: 1.125 }, async (d) => {
       await d.open("/display/demo-display-token"); await d.page.mouse.move(-50, -50);
       await d.page.addStyleTag({ content: "#demo-cursor{display:none}" });
+      // The day's workouts take turns. Start when the one with results comes round.
+      const results = d.page.getByTestId("display-results");
+      if (await results.isVisible()) await results.waitFor({ state: "hidden", timeout: 60_000 });
+      await results.waitFor({ timeout: 60_000 });
       await d.roll(); await d.pause(6000);
     });
     await tv.close();
@@ -147,6 +151,24 @@ const FILMS = {
       "-c:v", "libx264", "-preset", "slow", "-crf", "21", "-pix_fmt", "yuv420p", "-movflags", "+faststart", file], { stdio: "inherit" });
     parts.forEach((p) => rmSync(p, { force: true }));
     if (run.status) throw new Error("could not join the two parts");
+  },
+
+  async "community-care"(file) {
+    const context = await signedIn("coach@furyco.test");
+    await film(context, file, DESK, async (d) => {
+      const { page } = d;
+      await d.open("/admin"); await d.roll();
+      await d.go(nav(page, "Community"), /community/);
+      const report = page.getByTestId("community-report").first();
+      await d.point(report); await d.pause(1800);
+      await d.click(report.getByRole("button", { name: "Take down" }), 0);
+      await page.getByText("Nothing has been reported.").waitFor(); await d.pause(1500);
+      await d.type(page.getByLabel("Word or phrase"), "for sale", 70);
+      await d.click(page.getByRole("button", { name: "Add", exact: true }), 0);
+      await page.getByTestId("community-word").first().waitFor(); await d.pause(1500);
+      await d.show(page.getByTestId("community-item").nth(5), 0.3); await d.pause(1800);
+    });
+    await context.close();
   },
 
   async "front-desk-check-in"(file) {

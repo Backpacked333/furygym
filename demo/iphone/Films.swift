@@ -312,6 +312,108 @@ final class Films: XCTestCase {
         }
     }
 
+    @MainActor func test10cAppleHealth() {
+        call("/stage?do=logged")
+        let watch = XCUIApplication(bundleIdentifier: "com.furyco.watchdata")
+        watch.launch()
+        allowHealth(watch)
+        XCTAssertTrue(watch.staticTexts["Saved"].waitForExistence(timeout: 30), "Apple Health was not filled")
+        watch.terminate()
+        open()
+        film("14-apple-health") {
+            reach(button("Squat Day")).tap()
+            need(button("Edit your log"))
+            pause(1)
+            _ = reach(app.buttons["Connect Apple Health"])
+            pause(1.5)
+            shot("63-connect-apple-health")
+            tap(app.buttons["Connect Apple Health"])
+            allowHealth(app, shot: "64-apple-health-access")
+            _ = reach(app.staticTexts["Strength training"])
+            pause(2.5)
+            shot("65-heart-rate")
+            let add = app.switches.matching(NSPredicate(format: "label CONTAINS 'Add heart rate'")).firstMatch
+            _ = reach(add)
+            pause(0.8)
+            add.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+            pause(0.8)
+            type("Finally! 245 for five.", in: field("Say something about it"))
+            pause(0.8)
+            let share = front("Share")
+            clearOfKeyboard(share)
+            shot("66-share-workout")
+            tap(share)
+            need(app.staticTexts["Shared with the gym"], 30)
+            hideKeyboard()
+            pause(2)
+            shot("67-shared")
+        }
+        XCTAssertFalse(app.buttons["Connect Apple Health"].exists)
+        tap(app.buttons["Back"])
+        tap(app.buttons["Profile"])
+        tap(app.buttons["Settings"])
+        _ = reach(app.switches["Connect Apple Health"])
+        pause(1)
+        shot("68-apple-health-settings")
+    }
+
+    @MainActor func test10dCommunity() {
+        open()
+        film("15-community") {
+            reach(app.buttons["community"]).tap()
+            let fives = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'High-five'"))
+            need(fives.firstMatch, 30)
+            pause(2.5)
+            shot("69-community")
+            scroll(0.4)
+            pause(1.2)
+            // Not Alex's own, which is the first.
+            reach(fives.element(boundBy: 1)).tap()
+            pause(1.5)
+            shot("70-high-five")
+            scroll(0.4)
+            pause(1.2)
+            scroll(-0.4)
+            tap(reach(app.buttons.matching(NSPredicate(format: "label ENDSWITH ' comments'")).element(boundBy: 1)))
+            let answer = field("Add a comment")
+            need(answer)
+            pause(2)
+            shot("71-comments")
+            type("That last set was all heart.", in: answer)
+            tap(app.buttons["Send comment"])
+            need(app.staticTexts["That last set was all heart."], 30)
+            hideKeyboard()
+            pause(1.5)
+            scroll(0.4)
+            pause(1)
+            shot("72-commented")
+            tap(app.buttons["Back"])
+            tap(app.buttons["Community settings"])
+            need(app.staticTexts["Community settings"])
+            pause(2)
+            shot("73-community-settings")
+        }
+    }
+
+    @MainActor func test10eLeaderboard() {
+        call("/stage?do=logged")
+        open()
+        film("16-leaderboard") {
+            reach(button("Squat Day")).tap()
+            need(button("Edit your log"))
+            pause(1)
+            tap(reach(button("Leaderboard")))
+            need(app.buttons["Scaled"].firstMatch)
+            pause(2.5)
+            shot("74-leaderboard")
+            tap(front("Scaled"))
+            pause(2)
+            shot("75-leaderboard-scaled")
+            tap(front("Rx"))
+            pause(1)
+        }
+    }
+
     @MainActor func test11JoinTheGym() {
         open()
         tap(app.buttons["Profile"])
@@ -379,7 +481,11 @@ final class Films: XCTestCase {
             tap(front("Sign in"))
             type("alex@furyco.test", in: app.textFields["Email"])
             type("FuryDemo123!", in: app.secureTextFields["Password"])
-            tap(front("Sign in"))
+            // On a simulator that has just started, a tap can get lost.
+            for _ in 0..<3 where !home.exists {
+                front("Sign in").tap()
+                if home.waitForExistence(timeout: 15) { break }
+            }
         }
         need(signedIn ? home : welcome, 40)
         pause(1.5)
@@ -415,6 +521,52 @@ final class Films: XCTestCase {
         guard allow.waitForExistence(timeout: seconds) else { return }
         pause(1)
         allow.tap()
+    }
+
+    /// Answers Apple's own page about what an app may read and save, wherever this iOS shows it.
+    @MainActor private func allowHealth(_ asking: XCUIApplication, shot name: String? = nil, line: UInt = #line) {
+        let places = [asking, XCUIApplication(bundleIdentifier: "com.apple.HealthPrivacyService"), phone]
+        func find(_ label: String, _ seconds: Double) -> XCUIElement? {
+            let end = Date().addingTimeInterval(seconds)
+            repeat {
+                for place in places where place.state != .notRunning {
+                    let found = place.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label))
+                    if let match = found.allElementsBoundByIndex.last(where: { $0.isHittable }) { return match }
+                }
+                pause(0.3)
+            } while Date() < end
+            return nil
+        }
+        if let all = find("Turn On All", 20) {
+            pause(1)
+            all.tap()
+            pause(1.5)
+            if let name { shot(name) }
+            if let allow = find("Allow", 5) {
+                allow.tap()
+                return pause(1.5)
+            }
+        }
+        shot("stopped-at-line-\(line)")
+        let seen = places.filter { $0.state != .notRunning }.map { $0.debugDescription }.joined(separator: "\n\n")
+        try? seen.write(to: folder.appendingPathComponent("stopped-at-line-\(line).txt"), atomically: true, encoding: .utf8)
+        XCTFail("Apple Health did not ask", line: line)
+    }
+
+    /// A text field that grows with its text, which iOS counts as a text view.
+    @MainActor private func field(_ prompt: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "(elementType == %lu OR elementType == %lu) AND (placeholderValue BEGINSWITH %@ OR label BEGINSWITH %@ OR value BEGINSWITH %@)",
+                                                             XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.textView.rawValue, prompt, prompt, prompt)).firstMatch
+    }
+
+    /// Moves the page up by its upper half, which the keyboard does not cover.
+    @MainActor private func clearOfKeyboard(_ element: XCUIElement) {
+        let keyboard = app.keyboards.firstMatch
+        for _ in 0..<5 where keyboard.exists && element.frame.maxY > keyboard.frame.minY - 120 {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.42))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -140)), withVelocity: 500, thenHoldForDuration: 0.1)
+            pause(0.4)
+        }
     }
 
     @MainActor private func tab(_ name: String) { tap(front(name)) }

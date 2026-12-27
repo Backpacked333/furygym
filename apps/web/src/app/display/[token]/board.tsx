@@ -181,6 +181,8 @@ export function DisplayBoard({ token, preview = false, initial }: { token: strin
   const showing = workouts.length ? turn % workouts.length : 0;
   // Off means a blank screen, so the banner goes too.
   const message = hidden || data.mode === "off" ? null : data.message;
+  // As many names as there is room for under the class, so none is cut in half.
+  const names = message ? 4 : 6;
 
   return (
     <main ref={board} data-status={status} className="flex h-screen flex-col overflow-hidden bg-black px-[4.2vw] py-[3.2vw] text-white" style={{ backgroundImage: "radial-gradient(60% 55% at 85% 0%, rgba(233,21,45,0.22), rgba(233,21,45,0) 70%)" }}>
@@ -250,8 +252,8 @@ export function DisplayBoard({ token, preview = false, initial }: { token: strin
                     <p className="text-[1.5vw] font-bold tabular-nums">{next.checked_in} / {next.booked}</p>
                   </div>
                   <ul className="mt-[0.8vw] space-y-[0.5vw] text-[1.7vw] font-semibold">
-                    {next.checked_in_names.slice(0, 7).map((name, i) => <li key={`${name}-${i}`}>{name}</li>)}
-                    {next.checked_in_names.length > 7 ? <li className="text-white/50">+{next.checked_in_names.length - 7} more</li> : null}
+                    {next.checked_in_names.slice(0, names).map((name, i) => <li key={`${name}-${i}`}>{name}</li>)}
+                    {next.checked_in_names.length > names ? <li className="text-white/50">+{next.checked_in_names.length - names} more</li> : null}
                   </ul>
                 </section>
               ) : null}

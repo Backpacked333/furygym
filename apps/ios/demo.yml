@@ -14,6 +14,19 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).films
         TEST_TARGET_NAME: FuryCo
+  # Fills Apple Health with what a watch would have recorded.
+  WatchData:
+    type: application
+    platform: iOS
+    sources: [../../demo/iphone/WatchData.swift]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_NSHealthShareUsageDescription: Prepares the demo.
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: Prepares the demo.
+        CODE_SIGN_ENTITLEMENTS: ../../demo/iphone/WatchData.entitlements
+        PRODUCT_BUNDLE_IDENTIFIER: com.furyco.watchdata
 
 schemes:
   Films:
@@ -21,6 +34,7 @@ schemes:
       targets:
         FuryCo: all
         FuryCoWidgets: all
+        WatchData: all
         FuryCoFilms: [test]
     test:
       config: Debug

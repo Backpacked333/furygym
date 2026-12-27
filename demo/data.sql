@@ -283,6 +283,14 @@ begin
     from public.community_posts p join public.community_members m on m.gym_id = g
     where p.gym_id = g and m.user_id <> p.user_id and abs(hashtext(m.user_id::text || p.id::text)) % 100 < 8;
   update public.display_state set show_results = true where gym_id = g;
+  -- Something for the staff to decide about.
+  insert into public.community_comments (post_id, gym_id, user_id, body, created_at)
+    select p.id, g, m.user_id, 'Selling two pairs of lifters, message me. Best price in town!', now() - interval '50 minutes'
+    from public.community_posts p, public.community_members m where p.gym_id = g and m.gym_id = g and m.user_id not in (p.user_id, alex, casey)
+    order by p.created_at offset 3 limit 1 returning id, user_id into l, person;
+  insert into public.community_reports (gym_id, reporter_id, author_id, comment_id, quoted, reason, created_at)
+    select g, m.user_id, person, l, 'Selling two pairs of lifters, message me. Best price in town!', 'spam', now() - make_interval(mins => 40 - 9 * row_number() over ()::int)
+    from (select user_id from public.community_members where gym_id = g and user_id not in (person, alex, casey) order by user_id limit 2) m;
 
   -- Money in the bank, and the staff change log ------------------------------------------------
   delete from public.payouts where gym_id = g;
