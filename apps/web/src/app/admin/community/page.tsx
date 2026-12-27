@@ -100,9 +100,9 @@ export default async function CommunityPage() {
         <div className="space-y-4">
           <Card title="Blocked words">
             <p className="mb-3 text-[13px] text-muted">Posts and comments with slurs, strong language or web links are refused already. Add anything else your gym does not want.</p>
-            <ActionForm action={addWord} className="flex items-end gap-2">
-              <Field label="Word or phrase" className="flex-1"><Input name="word" maxLength={40} required /></Field>
-              <SubmitButton>Add</SubmitButton>
+            <ActionForm action={addWord}>
+              <Field label="Word or phrase"><Input name="word" maxLength={40} required /></Field>
+              <div className="mt-3"><SubmitButton small>Add</SubmitButton></div>
             </ActionForm>
             {words.data?.length ? (
               <ul className="mt-3 divide-y divide-line">

@@ -38,7 +38,9 @@ async function get(path) {
 async function rpc(name, body) {
   const res = await fetch(`${base}/rest/v1/rpc/${name}`, { method: "POST", headers, body: JSON.stringify(body) });
   if (!res.ok) throw new Error(`${name}: ${res.status} ${await res.text()}`);
-  return res.json();
+  // Functions that return nothing answer with an empty body.
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
 }
 const save = (name, data) => writeFileSync(join(out, `${name}.json`), JSON.stringify(data, null, 2) + "\n");
 const day = (offset) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
@@ -80,6 +82,19 @@ save("records", await get("personal_records?select=exercise_id,exercise_name,rep
 save("lift_samples", await get("workout_log_entries?select=exercise_id,load_kg,reps,performed_on&load_kg=not.is.null&exercise_id=not.is.null&order=performed_on"));
 save("attendance", await rpc("my_attendance", {}));
 save("payments", await get("payments?select=id,description,amount_cents,refunded_cents,currency,status,paid_at,created_at&order=created_at.desc"));
+
+// The community, left again so the database is as seeded. Whoever leaves takes their posts with them.
+const [{ id: gymId }] = gym;
+const logs = await get("workout_logs?select=id,workout_id,enrollment_id&enrollment_id=is.null&order=performed_on.desc&limit=1");
+await rpc("join_community", { p_gym: gymId, p_on_leaderboards: true, p_on_tv: false });
+const shared = await rpc("share_workout", { p_log: logs[0].id, p_caption: "Moved well today" });
+await rpc("high_five", { p_post: shared, p_on: true });
+await rpc("add_community_comment", { p_post: shared, p_body: "See you tomorrow" });
+save("community_me", await rpc("community_me", { p_gym: gymId }));
+save("community_feed", await rpc("community_feed", { p_gym: gymId, p_before: null, p_limit: 20 }));
+save("community_post", await rpc("community_post", { p_post: shared }));
+save("workout_leaderboard", await rpc("workout_leaderboard", { p_workout: logs[0].workout_id }));
+await rpc("leave_community", { p_gym: gymId });
 
 // A log submission, then removed again so the database is left as seeded.
 const todays = calendar.find((e) => e.source === "facility" && e.title === "Squat Day" && !e.log_id);

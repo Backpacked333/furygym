@@ -14,6 +14,9 @@ struct TodayView: View {
         /// What today's workouts hold, by workout. Missing for one that could not be read.
         var workouts: [UUID: Workout]
         var hub: [HubPost]
+        /// Nil when they cannot take part, or it could not be read.
+        var community: CommunityMe?
+        var latest: CommunityPost?
     }
 
     @Environment(AppModel.self) private var model
@@ -44,6 +47,7 @@ struct TodayView: View {
                     ForEach(snapshot.enrollments.filter { $0.status == .active }) { enrollment in
                         programRow(enrollment, calendar: snapshot.programCalendar)
                     }
+                    if let me = snapshot.community { communityCard(me, latest: snapshot.latest) }
                     if let post = snapshot.hub.first(where: { $0.kind == .announcement }) ?? snapshot.hub.first { hubCard(post) }
                     if !model.entitlements.hasFacilityAccess && snapshot.enrollments.isEmpty { getStarted }
                 }
@@ -66,6 +70,7 @@ struct TodayView: View {
         async let enrollments = model.backend.enrollments()
         async let programCalendar = model.backend.calendar(from: today.adding(days: -180), to: today.adding(days: 180))
         async let hub = model.backend.hubPosts(today: today)
+        async let community = loadCommunity()
         let upcoming = try await classes
         let booked = upcoming.first { $0.myBookingStatus == .booked || $0.myBookingStatus == .waitlisted }
         let cancelled = upcoming.filter { $0.cancelledOnAthlete(now: Date()) }
@@ -76,8 +81,16 @@ struct TodayView: View {
             entries: todays, nextClass: booked, cancelled: cancelled, enrollments: try await enrollments,
             programCalendar: (try? await programCalendar)?.filter { $0.source == .program } ?? [],
             unfinished: model.drafts.all().first { $0.live != nil && $0.ownerID == model.backend.currentUserID },
-            workouts: workouts, hub: (try? await hub) ?? []
+            workouts: workouts, hub: (try? await hub) ?? [],
+            community: await community.me, latest: await community.latest
         )
+    }
+
+    /// Never holds up or fails the rest of the page.
+    private func loadCommunity() async -> (me: CommunityMe?, latest: CommunityPost?) {
+        guard let gym = model.gym, let me = try? await model.backend.communityMe(gymID: gym.id), me.available else { return (nil, nil) }
+        guard me.joined else { return (me, nil) }
+        return (me, try? await model.backend.communityFeed(gymID: gym.id, limit: 1).first)
     }
 
     private func resumeCard(_ draft: LogDraft) -> some View {
@@ -252,6 +265,29 @@ struct TodayView: View {
             .background(FC.bg2, in: RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous))
         }
         .buttonStyle(.plain)
+    }
+
+    /// The way into the community, showing the latest workout someone shared.
+    private func communityCard(_ me: CommunityMe, latest: CommunityPost?) -> some View {
+        let title = latest.map { $0.isMine ? "You shared \($0.workoutTitle)" : "\($0.name) shared \($0.workoutTitle)" }
+        let counts = latest.map { "\($0.highFives) high-five\($0.highFives == 1 ? "" : "s") · \($0.comments) comment\($0.comments == 1 ? "" : "s")" }
+        return NavigationLink(value: AccountRoute.community) {
+            HStack(spacing: 14) {
+                Image(systemName: "hands.clap.fill").font(.title3).foregroundStyle(FC.redHi)
+                    .frame(width: 56, height: 56).background(FC.red.opacity(0.16), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
+                    Eyebrow(text: "Community", color: FC.redHi)
+                    Text(title ?? (me.joined ? "Share your next workout" : "Train together")).font(.headline).lineLimit(1)
+                    Text(counts ?? (me.joined ? "Nobody has shared one yet" : "See what the gym is up to, and share your own")).font(.footnote).foregroundStyle(FC.label2).lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(FC.label3)
+            }
+            .padding(16)
+            .background(FC.bg2, in: RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("community")
     }
 
     /// The way into the Fury Hub, showing the latest news.

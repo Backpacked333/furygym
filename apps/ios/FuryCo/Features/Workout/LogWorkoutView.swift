@@ -500,6 +500,8 @@ struct WorkoutCompleteView: View {
                     ListRow(systemImage: "bubble.left.and.bubble.right.fill", title: "Coach review", subtitle: "Feedback appears on this workout when your coach replies", showChevron: false, isLast: true)
                 }
 
+                ShareWorkoutCard(logID: result.result.logId)
+
                 Button("View progress", action: viewProgress).buttonStyle(.fcFilled)
             }
             .padding(16)

@@ -102,6 +102,24 @@ athlete (`/api/ai/reply`). `apps/web/src/lib/ai/client.ts` is the only code that
 - **Routes, not server actions.** Next runs a page's actions one at a time, so an import run as an
   action would hold up "Save workout" until it finished.
 
+## Community
+
+Athletes cannot read each other's profiles, logs or community rows. Everything they see of each other
+comes from functions in `20261230000001_community.sql`, which return a short name ("Alex R.") and only
+what was shared.
+
+- **Off until joined**, and only for people with a membership, a program under way or a place on the
+  staff. Leaving deletes their posts, comments and high-fives, but not their training.
+- **A post points at the log** and shows it as it is now, so correcting or deleting a result corrects
+  or deletes the post. Notes, RPE and coach feedback are never returned.
+- **Leaderboards** rank a block on what the coach asked athletes to record: an AMRAP by reps, otherwise
+  time, load, distance, then reps. Results are ranked for members who joined and left the
+  leaderboard switch on. Gym screens need a second switch from the member and one from staff.
+- **Blocking** hides two people from each other everywhere. **A report** hides something from whoever
+  reported it at once, and from everyone after three open reports, until staff keep it or take it down
+  on the Community page. The reported words are kept even if the author deletes them.
+- **Muting** outlives leaving and joining again. What staff take down or mute is in the Activity log.
+
 ## Push notifications
 
 Booking or reply changes → `push_queue` → a database job each minute → `/api/push/send` → Apple → phone.

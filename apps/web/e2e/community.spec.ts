@@ -70,10 +70,13 @@ test("the gym display shows today's results once staff switch them on", async ({
     await expect(page.getByText("Display updated.")).toBeVisible();
     await page.goto("/display/demo-display-token");
     await expect(board.getByTestId("display-results")).toHaveText(/Fran · Rx\s*1 Alex \S+ 4:05/);
+    await db().from("display_state").update({ mode: "manual", workout_id: workout!.id }).eq("gym_id", gym!.id).throwOnError();
     await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.reload();
+    await expect(page.getByTestId("display-workout")).toHaveCount(1);
     await page.screenshot({ path: "test-results/display-results.png" });
   } finally {
-    await db().from("display_state").update({ show_results: false }).eq("gym_id", gym!.id);
+    await db().from("display_state").update({ mode: "auto", workout_id: null, show_results: false }).eq("gym_id", gym!.id);
     await db().from("workout_logs").delete().eq("workout_id", workout!.id);
     await db().from("workouts").delete().eq("id", workout!.id);
     await athlete.rpc("leave_community", { p_gym: gym!.id });

@@ -274,7 +274,7 @@ describe("leaderboards", () => {
   const board = async (a: { client: SupabaseClient }, w: { id: string }) => (await a.client.rpc("workout_leaderboard", { p_workout: w.id }).throwOnError()).data as Row[];
 
   it("rank each block on what it records, Rx and Scaled apart, with ties sharing a place", async () => {
-    const [a, b, c, d] = [await member("Ann A"), await member("Bob B"), await member("Cat C"), await member("Dan D")];
+    const [a, b, c, d, e] = [await member("Ann A"), await member("Bob B"), await member("Cat C"), await member("Dan D"), await member("Eve E")];
     const w = await workout("Ranked", [
       { title: "Warm-up", metrics: ["comments"] },
       { title: "Squat", metrics: ["load", "reps"] },
@@ -289,13 +289,15 @@ describe("leaderboards", () => {
     await enter(b, 100, "kg", 250, 400, "rx");
     await enter(c, 150, "lb", 200, 300, "scaled");
     await enter(d, 300, "lb", 100, 500, "rx");
+    // Neither Rx nor Scaled: ranked with Rx, not a second first place.
+    await log(e, w, [{ workout_item_id: fran, time_seconds: 275 }]);
     await join(d, false);
 
     const rows = await board(a, w);
     const block = (title: string, tier: string) => rows.filter((r) => r.title === title && r.tier === tier).map((r) => [r.rank, r.name, r.value]);
     expect([...new Set(rows.map((r) => r.title))]).toEqual(["Squat", "Fran", "Cindy"]);
     expect(block("Squat", "rx")).toEqual([[1, "Bob B.", 100], [2, "Ann A.", 90.72]]);
-    expect(block("Fran", "rx")).toEqual([[1, "Bob B.", 250], [2, "Ann A.", 300]]);
+    expect(rows.filter((r) => r.title === "Fran" && r.tier !== "scaled").map((r) => [r.rank, r.name])).toEqual([[1, "Bob B."], [2, "Eve E."], [3, "Ann A."]]);
     expect(block("Fran", "scaled")).toEqual([[1, "Cat C.", 200]]);
     expect(block("Cindy", "rx")).toEqual([[1, "Ann A.", 400], [1, "Bob B.", 400]]);
     expect(rows.filter((r) => r.is_me).every((r) => r.name === "Ann A.")).toBe(true);

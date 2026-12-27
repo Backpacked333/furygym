@@ -175,6 +175,82 @@ struct Backend: Sendable {
         try await run(client.from("profiles").update([column: on], returning: .minimal).eq("id", value: userID))
     }
 
+    // MARK: Community
+    // Members never read each other's rows. These functions return what each one chose to share.
+
+    private func call<T: Decodable>(_ function: String, _ params: [String: AnyJSON]) async throws -> T {
+        try await fetch(client.rpc(function, params: params))
+    }
+
+    private func act(_ function: String, _ params: [String: AnyJSON]) async throws {
+        try await run(client.rpc(function, params: params))
+    }
+
+    private static func json(_ id: UUID) -> AnyJSON { .string(id.uuidString) }
+
+    func communityMe(gymID: UUID) async throws -> CommunityMe {
+        try await call("community_me", ["p_gym": Self.json(gymID)])
+    }
+
+    /// Joins, or changes the two choices of someone who has.
+    func joinCommunity(gymID: UUID, onLeaderboards: Bool, onTV: Bool) async throws {
+        try await act("join_community", ["p_gym": Self.json(gymID), "p_on_leaderboards": .bool(onLeaderboards), "p_on_tv": .bool(onTV)])
+    }
+
+    func leaveCommunity(gymID: UUID) async throws {
+        try await act("leave_community", ["p_gym": Self.json(gymID)])
+    }
+
+    /// Newest first. `before` is the oldest post already shown; it is sent to the next full second,
+    /// so posts from that same second come again rather than being missed.
+    func communityFeed(gymID: UUID, before: Date? = nil, limit: Int = 20) async throws -> [CommunityPost] {
+        try await call("community_feed", [
+            "p_gym": Self.json(gymID), "p_before": before.map { AnyJSON.string(Timestamp.format($0.addingTimeInterval(1))) } ?? .null, "p_limit": .integer(limit),
+        ])
+    }
+
+    func communityThread(postID: UUID) async throws -> CommunityThread {
+        try await call("community_post", ["p_post": Self.json(postID)])
+    }
+
+    /// Shares one of the athlete's own logs, or changes what they wrote about it.
+    func shareWorkout(logID: UUID, caption: String) async throws -> UUID {
+        try await call("share_workout", ["p_log": Self.json(logID), "p_caption": .string(caption)])
+    }
+
+    /// The post a log was shared as, if it was.
+    func sharedPost(logID: UUID) async throws -> UUID? {
+        try await call("shared_post", ["p_log": Self.json(logID)])
+    }
+
+    func deleteCommunityPost(id: UUID) async throws {
+        try await act("delete_community_post", ["p_post": Self.json(id)])
+    }
+
+    func highFive(postID: UUID, _ on: Bool) async throws {
+        try await act("high_five", ["p_post": Self.json(postID), "p_on": .bool(on)])
+    }
+
+    func addComment(postID: UUID, body: String) async throws {
+        try await act("add_community_comment", ["p_post": Self.json(postID), "p_body": .string(body)])
+    }
+
+    func deleteComment(id: UUID) async throws {
+        try await act("delete_community_comment", ["p_comment": Self.json(id)])
+    }
+
+    func report(_ reason: ReportReason, postID: UUID? = nil, commentID: UUID? = nil) async throws {
+        try await act("report_community", ["p_reason": .string(reason.rawValue), "p_post": postID.map(Self.json) ?? .null, "p_comment": commentID.map(Self.json) ?? .null])
+    }
+
+    func block(userID: UUID, _ on: Bool) async throws {
+        try await act("block_member", ["p_user": Self.json(userID), "p_on": .bool(on)])
+    }
+
+    func leaderboard(workoutID: UUID) async throws -> [LeaderboardRow] {
+        try await call("workout_leaderboard", ["p_workout": Self.json(workoutID)])
+    }
+
     // MARK: Training
 
     private struct CalendarParams: Encodable {

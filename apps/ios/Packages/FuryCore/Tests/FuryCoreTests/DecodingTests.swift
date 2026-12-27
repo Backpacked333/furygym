@@ -35,6 +35,28 @@ final class DecodingTests: XCTestCase {
         XCTAssertNil(post.url, "a post can only open a web page")
     }
 
+    func testCommunity() throws {
+        let me: CommunityMe = try fixture("community_me")
+        XCTAssertTrue(me.available && me.joined && me.onLeaderboards)
+        XCTAssertFalse(me.onTv || me.muted)
+        XCTAssertEqual(me.name, "Alex A.")
+        XCTAssertEqual(me.blocked, [])
+
+        let post = try XCTUnwrap(fixture("community_feed", as: [CommunityPost].self).first)
+        XCTAssertEqual(post.caption, "Moved well today")
+        XCTAssertTrue(post.isMine && post.highFived)
+        XCTAssertEqual([post.highFives, post.comments], [1, 1])
+
+        let thread: CommunityThread = try fixture("community_post")
+        XCTAssertEqual(thread.post.id, post.id)
+        XCTAssertEqual(thread.comments.map(\.body), ["See you tomorrow"])
+        XCTAssertTrue(thread.comments[0].canDelete)
+
+        let rows: [LeaderboardRow] = try fixture("workout_leaderboard")
+        XCTAssertFalse(rows.isEmpty)
+        XCTAssertTrue(rows.allSatisfy { $0.isMe && $0.rank == 1 && $0.score != .unknown && $0.value > 0 })
+    }
+
     func testCalendarMergesGymAndProgramDays() throws {
         let entries: [CalendarEntry] = try fixture("calendar")
         XCTAssertTrue(entries.contains { $0.source == .facility })

@@ -537,11 +537,13 @@ language sql stable security definer set search_path = '' as $$
     where i.score is not null
     group by i.id, i.title, i.position, i.score, l.id)
   -- Someone doing an online program a second time counts once, with their better result.
-  select distinct on (s.id, coalesce(s.tier, ''), s.user_id) s.id, s.title, s.position, s.score, s.tier, s.user_id, s.value
+  select distinct on (s.id, s.tier is not distinct from 'scaled', s.user_id) s.id, s.title, s.position, s.score, s.tier, s.user_id, s.value
   from scored s where s.value > 0
-  order by s.id, coalesce(s.tier, ''), s.user_id, case when s.score = 'time' then s.value else -s.value end;
+  order by s.id, s.tier is not distinct from 'scaled', s.user_id, case when s.score = 'time' then s.value else -s.value end;
 $$;
 
+-- Scaled results are ranked apart from the rest. A result with neither choice is from a workout that
+-- offered none, so it is ranked with Rx.
 create function public.workout_leaderboard(p_workout uuid)
 returns table (item_id uuid, title text, score text, tier text, rank bigint, user_id uuid, name text, is_me boolean, value numeric)
 language plpgsql stable security definer set search_path = '' as $$
@@ -553,11 +555,11 @@ begin
   if not (public.can_view_workout(p_workout) or public.is_staff(v_gym)) then raise exception 'workout_locked'; end if;
   return query
     select r.item_id, r.title, r.score, r.tier,
-      rank() over (partition by r.item_id, r.tier order by case when r.score = 'time' then r.value else -r.value end),
+      rank() over (partition by r.item_id, r.tier is not distinct from 'scaled' order by case when r.score = 'time' then r.value else -r.value end),
       r.user_id, private.short_name(p.full_name), r.user_id = v_uid, r.value
     from private.workout_results(p_workout) r join public.profiles p on p.id = r.user_id
     where private.community_sees(v_uid, r.user_id, v_gym)
-    order by r.item_position, r.item_id, r.tier nulls first, 5, 7;
+    order by r.item_position, r.item_id, r.tier is not distinct from 'scaled', 5, 7;
 end $$;
 
 -- The top five for a screen on the wall, from the last ranked block, which is where the day's race is.

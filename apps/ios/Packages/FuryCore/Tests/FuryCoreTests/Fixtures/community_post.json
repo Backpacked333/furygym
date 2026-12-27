@@ -1,0 +1,41 @@
+{
+  "post": {
+    "id": "6b46381d-fbc7-48a0-8850-07c4ab64717c",
+    "prs": [
+      {
+        "reps": 5,
+        "title": "Back Squat",
+        "load_kg": 106.59,
+        "time_seconds": null
+      }
+    ],
+    "name": "Alex A.",
+    "tier": null,
+    "track": "Strength",
+    "caption": "Moved well today",
+    "is_mine": true,
+    "user_id": "00000000-0000-4000-a000-000000000011",
+    "comments": 1,
+    "is_staff": false,
+    "milestone": null,
+    "created_at": "2026-12-27T02:43:58.174979+00:00",
+    "high_fived": true,
+    "high_fives": 1,
+    "track_color": "#FF4245",
+    "performed_on": "2026-12-23",
+    "workout_title": "Squat Day",
+    "duration_seconds": null
+  },
+  "comments": [
+    {
+      "id": "38e52655-ebaf-4a68-b025-9452be0d13cf",
+      "body": "See you tomorrow",
+      "name": "Alex A.",
+      "is_mine": true,
+      "user_id": "00000000-0000-4000-a000-000000000011",
+      "is_staff": false,
+      "can_delete": true,
+      "created_at": "2026-12-27T02:43:58.187399+00:00"
+    }
+  ]
+}
