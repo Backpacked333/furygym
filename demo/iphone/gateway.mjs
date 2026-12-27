@@ -88,6 +88,15 @@ const STAGE = {
       said as (insert into public.coach_feedback (log_id, coach_id, body) select id, (select id from public.profiles where email = 'coach@furyco.test'),
         'That last set moved well. Depth was the same as the first four, so the weight is yours now. We go up five pounds next week.' from log)
     select json_build_object('kind', 'reply', 'id', id, 'title', 'Your coach replied', 'body', format('About %s.', title)) from log;`,
+  // Alex has logged today's workout, unless a film before this one did.
+  logged: `insert into public.workout_logs (gym_id, user_id, workout_id, performed_on, rpe, tier, duration_seconds)
+      select w.gym_id, ${ALEX}, w.id, w.scheduled_date, 8, 'rx', 3120 from public.workouts w where w.title = 'Squat Day' and w.scheduled_date = public.gym_today(w.gym_id)
+        and not exists (select 1 from public.workout_logs l where l.workout_id = w.id and l.user_id = ${ALEX});
+    insert into public.workout_log_entries (log_id, user_id, workout_item_id, exercise_id, set_index, load, load_unit, reps, performed_on, is_pr)
+      select l.id, l.user_id, i.id, i.exercise_id, x.n, x.load, 'lb', 5, l.performed_on, x.n = 5
+      from public.workout_logs l join public.workout_items i on i.workout_id = l.workout_id and i.position = 1, unnest(array[205, 225, 235, 240, 245]) with ordinality x(load, n)
+      where l.user_id = ${ALEX} and l.performed_on = public.gym_today(l.gym_id) and not exists (select 1 from public.workout_log_entries e where e.log_id = l.id);
+    select json_build_object('id', l.id) from public.workout_logs l where l.user_id = ${ALEX} and l.performed_on = public.gym_today(l.gym_id) limit 1;`,
   // The front desk scans the code on Alex's phone.
   scan: `update public.bookings b set status = 'attended', checked_in_at = now() where id = (select b2.id from public.bookings b2 join public.class_sessions s on s.id = b2.session_id
       where b2.user_id = ${ALEX} and b2.status = 'booked' order by s.starts_at limit 1) returning json_build_object('id', b.id);`,

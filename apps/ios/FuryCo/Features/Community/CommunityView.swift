@@ -581,7 +581,7 @@ struct ShareWorkoutCard: View {
                         if postID != nil { Image(systemName: "checkmark.circle.fill").foregroundStyle(FC.green).accessibilityHidden(true) }
                     }
                     if postID != nil {
-                        Text("Members see your result and records, and what you added from your watch or WHOOP. Never your notes.").font(.footnote).foregroundStyle(FC.label2)
+                        Text("Members see your result and records, and what you added from your \(hasWhoop ? "watch or WHOOP" : "watch"). Never your notes.").font(.footnote).foregroundStyle(FC.label2)
                         Button("Stop sharing") { Task { await stop() } }.buttonStyle(.fc(.gray, size: .medium, fullWidth: false)).disabled(busy)
                     } else if me.joined {
                         TextField("Say something about it (optional)", text: $caption, axis: .vertical)
@@ -612,6 +612,9 @@ struct ShareWorkoutCard: View {
             }
         }
     }
+
+    /// It is not named to members of a gym that has not set it up.
+    private var hasWhoop: Bool { model.map { $0.whoop.isAvailable(to: $0.backend.currentUserID) } ?? false }
 
     private func load() async {
         guard let model, let gym = model.gym else { return }

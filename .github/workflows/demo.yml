@@ -1,14 +1,13 @@
 name: Demo of the iPhone app
 
 # Films and photographs the real app in the iPhone simulator, with a made-up gym behind it. macOS
-# runners bill at ten times the Linux rate, so this runs only when the walkthrough itself changes.
+# runners bill at ten times the Linux rate, so this runs only when somebody starts it.
 on:
-  push:
-    branches-ignore: [main]
-    paths:
-      - "demo/iphone/**"
-      - ".github/workflows/demo.yml"
   workflow_dispatch:
+    inputs:
+      films:
+        description: "Only these, such as: test10cAppleHealth test10dCommunity (empty films everything)"
+        default: ""
 
 permissions:
   contents: read
@@ -107,6 +106,7 @@ jobs:
           xcrun simctl status_bar "$DEMO_DEVICE" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 --operatorName ""
           # iOS explains swipe typing over the keyboard the first time it is shown.
           xcrun simctl spawn "$DEMO_DEVICE" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+          xcrun simctl install "$DEMO_DEVICE" apps/ios/build/Build/Products/Debug-iphonesimulator/WatchData.app
           # The backend passes these on to simctl.
           pkill -f demo/iphone/gateway.mjs && sleep 1
           nohup node demo/iphone/gateway.mjs >> "$DEMO_OUT/backend.log" 2>&1 &
@@ -117,9 +117,12 @@ jobs:
         env:
           # xcodebuild passes TEST_RUNNER_ variables on to the tests, without the prefix.
           TEST_RUNNER_DEMO_OUT: ${{ github.workspace }}/iphone
+          FILMS: ${{ inputs.films }}
         run: |
+          only=()
+          for film in $FILMS; do only+=("-only-testing:FuryCoFilms/Films/$film"); done
           xcodebuild test-without-building -project FuryCo.xcodeproj -scheme Films \
-            -destination "id=$DEMO_DEVICE" -derivedDataPath build -parallel-testing-enabled NO 2>&1 \
+            -destination "id=$DEMO_DEVICE" -derivedDataPath build -parallel-testing-enabled NO ${only[@]+"${only[@]}"} 2>&1 \
             | tee "$DEMO_OUT/film.log" | grep -E "Test Case|error:|\*\* |Executed" || true
           curl -s http://127.0.0.1:54321/film
           ls -la "$DEMO_OUT"
