@@ -260,6 +260,29 @@ begin
     (g, 'video', 'Pacing the 2k row', 'Coach Casey on splits and where to hold back.', 'https://www.youtube.com/results?search_query=2k+row+pacing', '8:31', null, true, now() - interval '9 days'),
     (g, 'announcement', 'In-house competition', 'Teams of three, sign up at the desk.', null, null, null, false, now() - interval '1 hour');
 
+  -- Community ------------------------------------------------------------------------------------
+  insert into public.community_members (gym_id, user_id, on_tv, joined_at)
+    select g, p.id, true, now() - interval '30 days' from public.profiles p
+    where p.id in (alex, casey) or p.id::text like '00000000-0000-4000-a000-0000000001%' on conflict do nothing;
+  -- The latest workouts of the roster, spread over the last two days, and Alex's last one.
+  insert into public.community_posts (gym_id, user_id, log_id, caption, created_at)
+    select g, x.user_id, x.id,
+      (array['Felt strong today.', null, 'That last set was a fight.', 'Back after two weeks off. Humbling!', null, 'Two years in the making.', null, 'Who is in for tomorrow?'])[1 + (x.n::int - 1) % 8],
+      now() - make_interval(mins => x.n::int * x.n::int * 7 + 12)
+    from (select l.*, row_number() over (order by l.pr desc, l.performed_on desc, l.user_id) n
+          from (select distinct on (o.user_id) o.id, o.user_id, o.performed_on, exists (select 1 from public.workout_log_entries e where e.log_id = o.id and e.is_pr) as pr
+                from public.workout_logs o join public.community_members m on m.user_id = o.user_id and m.gym_id = g
+                where o.enrollment_id is null order by o.user_id, o.performed_on desc) l) x where x.n <= 18 or x.user_id = alex;
+  insert into public.community_high_fives (post_id, gym_id, user_id)
+    select p.id, g, m.user_id from public.community_posts p join public.community_members m on m.gym_id = g
+    where p.gym_id = g and m.user_id <> p.user_id and abs(hashtext(p.id::text || m.user_id::text)) % 10 < 4;
+  insert into public.community_comments (post_id, gym_id, user_id, body, created_at)
+    select p.id, g, m.user_id, (array['Huge!', 'So solid today.', 'Saw that last rep. Wow.', 'Next stop: ten more pounds.', 'Great depth on those.', 'See you tomorrow!'])[1 + abs(hashtext(m.user_id::text || p.id::text)) % 6],
+      least(now(), p.created_at + make_interval(mins => 4 + abs(hashtext(m.user_id::text)) % 40))
+    from public.community_posts p join public.community_members m on m.gym_id = g
+    where p.gym_id = g and m.user_id <> p.user_id and abs(hashtext(m.user_id::text || p.id::text)) % 100 < 8;
+  update public.display_state set show_results = true where gym_id = g;
+
   -- Money in the bank, and the staff change log ------------------------------------------------
   delete from public.payouts where gym_id = g;
   insert into public.payouts (gym_id, stripe_payout_id, amount_cents, status, arrival_date)

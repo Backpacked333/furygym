@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toCsv } from "@/lib/csv";
-import { classTimer, clockOffset, screenStatus } from "@/lib/display";
+import { classTimer, clockOffset, formatResult, screenStatus } from "@/lib/display";
 import { addDays, dateInZone, startOfWeek, zonedToUtc } from "@/lib/format";
 import { everyRow } from "@/lib/paging";
 import { buildCheckoutSession, validStartDate } from "@/lib/stripe/checkout";
@@ -136,6 +136,14 @@ describe("gym display", () => {
     expect(clockOffset("2026-11-12T12:00:00.500Z", sent, sent + 1000)).toBe(3_600_000);
     expect(clockOffset(undefined, sent, sent)).toBeNull();
     expect(clockOffset("not a time", sent, sent)).toBeNull();
+  });
+
+  it("writes results the way the board reads them out", () => {
+    expect(formatResult("time", 245)).toBe("4:05");
+    expect(formatResult("time", 119.6)).toBe("2:00");
+    expect(formatResult("load", 102.058)).toBe("225 lb");
+    expect(formatResult("distance", 5000)).toBe("5000 m");
+    expect(formatResult("reps", 312)).toBe("312 reps");
   });
 
   it("reports a screen as connected only while it keeps checking in", () => {

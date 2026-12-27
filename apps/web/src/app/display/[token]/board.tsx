@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { classTimer, clockOffset, REFRESH_MS, ROTATE_MS, type DisplayPayload, type DisplayWorkout } from "@/lib/display";
+import { classTimer, clockOffset, formatResult, REFRESH_MS, ROTATE_MS, type DisplayPayload, type DisplayWorkout } from "@/lib/display";
 import { dateInZone } from "@/lib/format";
 
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -220,6 +220,16 @@ export function DisplayBoard({ token, preview = false, initial }: { token: strin
                   <p data-testid="display-turn" className="ml-auto hidden font-semibold tabular-nums text-white/55 [[data-paged]_&]:block" style={{ fontSize: fit(1.6) }}>{index + 1} of {workouts.length}</p>
                 </div>
                 <Blocks workout={workout} />
+                {workout.results ? (
+                  <section data-testid="display-results" className="flex flex-wrap items-baseline bg-[#141416]" style={{ marginTop: fit(1.4), padding: `${fit(1.1)} ${fit(1.8)}`, borderRadius: fit(1.6), columnGap: dense(2.4, "--dense"), rowGap: fit(0.4) }}>
+                    <h3 className="font-bold uppercase text-white/60" style={{ fontSize: dense(1.3, "--dense") }}>{workout.results.title}{workout.results.tier ? ` · ${workout.results.tier === "rx" ? "Rx" : "Scaled"}` : ""}</h3>
+                    {workout.results.rows.map((row, i) => (
+                      <p key={`${row.name}-${i}`} className="font-semibold" style={{ fontSize: dense(1.7, "--dense") }}>
+                        <span className={row.rank === 1 ? "text-[#ffd600]" : "text-white/55"}>{row.rank}</span> {row.name} <span className="tabular-nums text-white/70">{formatResult(workout.results!.score, row.value)}</span>
+                      </p>
+                    ))}
+                  </section>
+                ) : null}
                 {workout.coach_notes ? <p className="italic text-white/60" style={{ marginTop: fit(1), fontSize: fit(1.3) }}>Coach: {workout.coach_notes}</p> : null}
               </article>
             ))}

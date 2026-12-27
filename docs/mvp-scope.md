@@ -26,6 +26,7 @@ but could not be exercised end to end here (says why). **Not built** = out of th
 | Payout reconciliation | Built | Payouts and per-payment fees recorded from Stripe |
 | Notifications | Built, unverified | Push to the iPhone app when a waitlist place opens, the gym cancels a class, or a coach replies, each with its own switch. Tested against a stand-in for Apple; never delivered to a real phone, and off until the Apple key is set. Class reminders are set on the phone. A cancelled class also shows on the Today screen, and staff get the list with an "Email all" link that opens their own email. No email or SMS is sent by the server |
 | Attendance milestone | Partial | The app counts check-ins toward a reward set in the console (Plans & settings; default every 20 visits). The dashboard lists who has earned it until staff mark it given; handing it over is manual |
+| Community | Built, iPhone part checked by automated builds only | Members who join can share a finished workout (result, records, visit milestone), give high-fives and comment, and see a leaderboard for each workout with Rx and Scaled apart. Nothing is posted by itself. Report, block, a word filter, take-down and mute are included, because the App Store requires them. Today's top five can be shown on the gym TV, for members who agreed |
 | Fury Hub | Built | News, video links, member offers and a link to the shop, posted in the console and opened from Today in the app. Everything opens in the browser; nothing is sold or redeemed there |
 | Referrals | Not built | |
 
@@ -135,7 +136,7 @@ Where the build differs from the mockups, and why:
 | Bookmarks and likes, a bell with a message centre | Left out. Notifications open the right screen when tapped |
 
 Shown in the mockups and not built: referrals, reward fulfilment, "message class", QuickBooks sync,
-pairing several displays, timer and leaderboard display modes, and NFC check-in.
+pairing several displays, a timer display mode, and NFC check-in.
 
 ### Pictures
 

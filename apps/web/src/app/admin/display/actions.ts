@@ -19,6 +19,7 @@ export async function saveDisplay(_: ActionState, form: FormData): Promise<Actio
       message: optional(form, "message"),
       show_coach_notes: checked(form, "show_coach_notes"),
       show_checked_in: checked(form, "show_checked_in"),
+      show_results: checked(form, "show_results"),
       updated_by: user.id,
       updated_at: new Date().toISOString(),
     })

@@ -100,6 +100,18 @@ public enum ServerMessage {
         "signature_required": "Type your full name to sign.",
         "not_authenticated": "Please sign in again.",
         "forbidden": "You do not have permission to do that.",
+        "community_unavailable": "The community is for people with a membership or an online program.",
+        "community_join_first": "Join the community first.",
+        "community_muted": "The gym has paused your posting. Talk to a coach about it.",
+        "community_gone": "This is no longer available.",
+        "community_language": "Please reword that. Some of it is not allowed here.",
+        "community_links": "Links cannot be shared here.",
+        "community_too_long": "Keep it under 500 characters.",
+        "community_empty": "Write something first.",
+        "community_slow_down": "That is a lot of comments. Try again in a few minutes.",
+        "community_removed": "The gym took this post down, so it cannot be shared again.",
+        "community_own": "You cannot do that to yourself.",
+        "log_not_found": "Save your workout first.",
         "invalid_workout_item": "This workout changed since you opened it. Go back and open it again.",
     ]
 

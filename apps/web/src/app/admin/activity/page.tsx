@@ -12,14 +12,18 @@ const ENTITIES: Record<string, string> = {
   membership_plans: "Plan",
   programs: "Program",
   display_state: "Gym display",
+  community_posts: "Community post",
+  community_comments: "Community comment",
+  community_members: "Community member",
 };
-const VERBS: Record<string, string> = { insert: "Added", update: "Changed", delete: "Removed" };
+const VERBS: Record<string, string> = { insert: "Added", update: "Changed", delete: "Removed", remove: "Took down", keep: "Kept", mute: "Muted", unmute: "Unmuted" };
 const FILTERS = [
   { label: "All", value: "" },
   { label: "Roles", value: "gym_members" },
   { label: "Memberships", value: "memberships" },
   { label: "Enrolments", value: "enrollments" },
   { label: "Plans", value: "membership_plans" },
+  { label: "Community", value: "community_%" },
 ];
 const HIDDEN = new Set(["updated_at", "created_at"]);
 const LIST = 100;
@@ -46,7 +50,7 @@ export default async function ActivityPage({ searchParams }: PageProps<"/admin/a
   const filter = FILTERS.find((f) => f.value && f.value === params.show) ?? FILTERS[0];
 
   let query = supabase.from("audit_log").select("*", { count: "exact" }).eq("gym_id", gym.id);
-  if (filter.value) query = query.eq("entity", filter.value);
+  if (filter.value) query = query.like("entity", filter.value);
   const { data: entries, count, error } = await query.order("created_at", { ascending: false }).order("id", { ascending: false }).limit(LIST);
 
   // The log stores ids. Names are looked up for the people on this page only.
@@ -61,7 +65,7 @@ export default async function ActivityPage({ searchParams }: PageProps<"/admin/a
 
   return (
     <>
-      <PageHeader eyebrow="Business" title="Activity" description="Every change to roles, memberships, enrolments, plans, programs and the gym display, with who made it." />
+      <PageHeader eyebrow="Business" title="Activity" description="Every change to roles, memberships, enrolments, plans, programs and the gym display, and what staff took down in the community, with who made it." />
       <Card
         title="Change log"
         actions={<Segmented active={filter.label} options={FILTERS.map((f) => ({ label: f.label, href: f.value ? `/admin/activity?show=${f.value}` : "/admin/activity" }))} />}

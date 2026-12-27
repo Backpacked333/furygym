@@ -21,6 +21,7 @@ struct WorkoutDetailView: View {
     @State private var resumed = false
     @State private var reload = 0
     @State private var tier = 0
+    @State private var showingLeaderboard = false
 
     var body: some View {
         AsyncContent(reloadKey: reload, load: load) { detail in
@@ -55,7 +56,15 @@ struct WorkoutDetailView: View {
                             Text(notes).font(.subheadline)
                         }
                     }
-                    if let log = detail.log { logSummary(log) }
+                    if let log = detail.log {
+                        logSummary(log)
+                        ShareWorkoutCard(logID: log.id)
+                    }
+                    if detail.workout.isRanked {
+                        ListGroup {
+                            Button { showingLeaderboard = true } label: { ListRow(systemImage: "trophy.fill", iconColor: Color(hex: "#A98500"), title: "Leaderboard", isLast: true) }.buttonStyle(.plain)
+                        }
+                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 16)
@@ -86,6 +95,7 @@ struct WorkoutDetailView: View {
         }
         .toolbarBackground(.hidden, for: .navigationBar)
         .onChange(of: isLogging) { _, now in model.isLogging = now }
+        .sheet(isPresented: $showingLeaderboard) { LeaderboardSheet(workoutID: route.workoutID, title: route.title, scaled: tier == 1) }
         .fullScreenCover(isPresented: Binding(get: { logging != nil }, set: { if !$0 { logging = nil } })) {
             if let detail = logging {
                 LogWorkoutView(workout: detail.workout, existing: detail.log, last: detail.last, route: route, tier: chosenTier(detail), onSaved: { saved() })

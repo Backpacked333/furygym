@@ -4,7 +4,7 @@ import UserNotifications
 
 /// Screens reachable from the profile and from prompts elsewhere in the app.
 enum AccountRoute: Hashable {
-    case profile, membership, billing, waiver, purchases, settings, programs, hub
+    case profile, membership, billing, waiver, purchases, settings, programs, hub, community, communitySettings
     case program(UUID)
 
     @ViewBuilder var destination: some View {
@@ -17,6 +17,8 @@ enum AccountRoute: Hashable {
         case .settings: SettingsView()
         case .programs: ProgramsView()
         case .hub: HubView()
+        case .community: CommunityView()
+        case .communitySettings: CommunitySettingsView()
         case .program(let id): ProgramPlanView(enrollmentID: id)
         }
     }
@@ -78,6 +80,10 @@ struct ProfileView: View {
                     }
                     .buttonStyle(.plain)
                     ListRow(systemImage: "medal.fill", iconColor: Color(hex: "#A98500"), title: "Rewards", value: "\(model.milestone.visits) / \(model.milestone.target) visits", showChevron: false, isLast: true)
+                }
+
+                ListGroup {
+                    NavigationLink(value: AccountRoute.community) { ListRow(systemImage: "hands.clap.fill", iconColor: FC.redFill, title: "Community", isLast: true) }.buttonStyle(.plain)
                 }
 
                 ListGroup {

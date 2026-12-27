@@ -117,6 +117,7 @@ export default async function DisplayControlPage() {
               </fieldset>
               <div className="mt-3">
                 <Toggle name="show_checked_in" label="Show checked-in athletes" hint="First name and last initial, for the current class. Only check-ins recorded in this app." on={state?.show_checked_in} />
+                <Toggle name="show_results" label="Show today’s results" hint="The top five for each workout, once athletes log it. Only those who agreed in the app to appear on gym screens." on={state?.show_results} />
                 <Toggle name="show_coach_notes" label="Show coach notes on screen" hint="Under each workout" on={state?.show_coach_notes} />
               </div>
               <div className="mt-3 space-y-3">

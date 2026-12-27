@@ -99,6 +99,21 @@ select created_at, kind, attempts, done_at, result from public.push_queue order 
 select status_code, error_msg, created from net._http_response order by id desc limit 5;
 ```
 
+### Community
+
+Needs no account or key: it is there once the migrations are applied, and empty until members join.
+
+1. Decide who looks at **Community** in the console, and how often. Apple expects a report to be
+   answered promptly. Open reports also show under "Needs attention" on the dashboard.
+2. Add to the terms: no bullying, hate, sexual content or spam; the gym removes it and can stop someone
+   posting. Members agree to these terms when they join. Add to the privacy policy what a shared
+   workout shows, and that leaving deletes it.
+3. Keep the support email in Plans & settings current. The app links to it from Community settings.
+4. In App Store Connect, answer "Other User Content" in App Privacy, and say in the age rating
+   questions that the app has user-generated content.
+5. To show results on the TV, switch on "Show today's results" on the Displays page. Only members who
+   agreed in the app appear.
+
 ## 3. Payments (Stripe)
 
 1. Decide which legal entity owns the Stripe account; payouts go to its bank account.

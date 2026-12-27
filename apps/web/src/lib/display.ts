@@ -1,5 +1,8 @@
+import { inUnit } from "@/lib/lifts";
+
 export type DisplayItem = { id: string; section: string | null; title: string; prescription: string | null; scaling: string | null; notes: string | null };
-export type DisplayWorkout = { id: string; title: string; description: string | null; coach_notes: string | null; track: string | null; track_color: string | null; items: DisplayItem[] };
+export type DisplayWorkout = { id: string; title: string; description: string | null; coach_notes: string | null; track: string | null; track_color: string | null; items: DisplayItem[]; results: DisplayResults | null };
+export type DisplayResults = { title: string; score: "time" | "load" | "distance" | "reps"; tier: "rx" | "scaled" | null; rows: { rank: number; name: string; value: number }[] };
 export type DisplayClass = {
   id: string; title: string; starts_at: string; ends_at: string; track: string | null; track_color: string | null; coach: string | null;
   capacity: number; booked: number; checked_in: number; checked_in_names: string[];
@@ -8,6 +11,14 @@ export type DisplayPayload = {
   gym: string; date: string; timezone: string; mode: "auto" | "manual" | "off"; message: string | null;
   workouts: DisplayWorkout[]; next_class: DisplayClass | null; updated_at: string; server_time: string;
 };
+
+/** A result as the wall shows it. Loads are kept in kilograms and shown in pounds, as the workouts are written. */
+export function formatResult(score: DisplayResults["score"], value: number): string {
+  const whole = Math.round(value);
+  if (score === "time") return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+  if (score === "load") return `${inUnit(value, "lb")} lb`;
+  return `${whole}${score === "distance" ? " m" : " reps"}`;
+}
 
 /** How often a screen asks for the latest display. */
 export const REFRESH_MS = 30_000;
