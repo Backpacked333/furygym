@@ -4,12 +4,15 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { fail, text, type ActionState } from "@/lib/action";
 import { requireStaff } from "@/lib/auth";
+import type { Database } from "@/lib/database.types";
 import { STARTER_EXERCISES } from "@/lib/starter-exercises";
 import { zonedToUtc } from "@/lib/format";
 import { clockAndTargets, onlyBenchmark, workoutSchema } from "@/lib/workouts";
 
+type Tables = Database["public"]["Tables"];
+
 export async function saveWorkout(_: ActionState, form: FormData): Promise<ActionState> {
-  const { supabase, gym, user } = await requireStaff();
+  const { supabase, gym } = await requireStaff();
 
   let raw: unknown;
   try {
@@ -27,19 +30,11 @@ export async function saveWorkout(_: ActionState, form: FormData): Promise<Actio
     }
   }
 
-  let existing: { status: string; publish_at: string | null } | null = null;
-  if (input.id) {
-    const { data } = await supabase.from("workouts").select("status, publish_at").eq("id", input.id).single();
-    existing = data;
-  }
-
   let status: "draft" | "published" = "draft";
   let publishAt: string | null = null;
   if (input.publish === "now") {
+    // Without a time the database publishes it now, or keeps the original time if it is already live.
     status = "published";
-    // Re-saving a workout that is already live keeps its original publish time.
-    const alreadyLive = existing?.status === "published" && existing.publish_at && new Date(existing.publish_at) <= new Date();
-    publishAt = alreadyLive ? existing!.publish_at : new Date().toISOString();
   } else if (input.publish === "schedule") {
     if (!input.publish_date || !input.publish_time) return fail("Choose the date and time to publish.");
     status = "published";
@@ -53,7 +48,7 @@ export async function saveWorkout(_: ActionState, form: FormData): Promise<Actio
   if (status === "published" && input.items.length === 0) return fail("Add at least one block before publishing. Save it as a draft until then.");
 
   const row = {
-    gym_id: gym.id,
+    id: input.id ?? undefined,
     title: input.title,
     track_id: input.track_id ?? null,
     scheduled_date: input.program_id || input.is_template ? null : (input.scheduled_date ?? null),
@@ -62,54 +57,34 @@ export async function saveWorkout(_: ActionState, form: FormData): Promise<Actio
     is_template: input.is_template,
     status,
     publish_at: publishAt,
-  };
+  } satisfies Tables["workouts"]["Update"];
   if (!row.scheduled_date && !input.program_id && !input.is_template) return fail("Choose the date this workout is for.");
 
-  let workoutId = input.id ?? null;
-  if (workoutId) {
-    const { error } = await supabase.from("workouts").update(row).eq("id", workoutId);
-    if (error) return fail(error);
-  } else {
-    const { data, error } = await supabase.from("workouts").insert({ ...row, created_by: user.id }).select("id").single();
-    if (error || !data) return fail(error);
-    workoutId = data.id;
-  }
-
   // Items keep their ids across saves so that athletes' logged results stay attached to them.
-  const { data: current } = await supabase.from("workout_items").select("id").eq("workout_id", workoutId);
-  const keep = new Set(input.items.map((i) => i.id).filter(Boolean) as string[]);
-  const remove = (current ?? []).map((i) => i.id).filter((id) => !keep.has(id));
-  if (remove.length) {
-    const { error } = await supabase.from("workout_items").delete().in("id", remove);
-    if (error) return fail(error);
-  }
-  for (const [index, item] of input.items.entries()) {
-    const itemRow = {
-      workout_id: workoutId,
-      position: index + 1,
-      section: item.section ?? null,
-      title: item.title,
-      exercise_id: item.exercise_id ?? null,
-      prescription: item.prescription ?? null,
-      scaling: item.scaling ?? null,
-      notes: item.notes ?? null,
-      video_url: item.video_url ?? null,
-      metrics: item.metrics,
-      benchmark_name: item.metrics.includes("benchmark") ? (item.benchmark_name ?? item.title) : null,
-      ...clockAndTargets(item),
-    };
-    const { error } = item.id
-      ? await supabase.from("workout_items").update(itemRow).eq("id", item.id)
-      : await supabase.from("workout_items").insert(itemRow);
-    if (error) return fail(error);
-  }
+  const items = input.items.map((item) => ({
+    id: item.id ?? undefined,
+    section: item.section ?? null,
+    title: item.title,
+    exercise_id: item.exercise_id ?? null,
+    prescription: item.prescription ?? null,
+    scaling: item.scaling ?? null,
+    notes: item.notes ?? null,
+    video_url: item.video_url ?? null,
+    metrics: item.metrics,
+    benchmark_name: item.metrics.includes("benchmark") ? (item.benchmark_name ?? item.title) : null,
+    ...clockAndTargets(item),
+  })) satisfies Tables["workout_items"]["Update"][];
 
-  if (input.program_id && input.week && input.day) {
-    const { error } = await supabase
-      .from("program_workouts")
-      .upsert({ program_id: input.program_id, week: input.week, day: input.day, workout_id: workoutId }, { onConflict: "program_id,week,day" });
-    if (error) return fail(error);
-  }
+  // One transaction: athletes and the gym display see the old workout or the new one, never part of it.
+  const { error } = await supabase.rpc("save_workout", {
+    p_gym: gym.id,
+    p_workout: row,
+    p_items: items,
+    p_program: input.program_id ?? undefined,
+    p_week: input.week ?? undefined,
+    p_day: input.day ?? undefined,
+  });
+  if (error) return fail(error);
 
   revalidatePath("/admin/programming");
   if (input.program_id) redirect(`/admin/programs/${input.program_id}`);

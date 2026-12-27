@@ -16,6 +16,8 @@ const friendly: Record<string, string> = {
   program_already_started: "The program has already started.",
   ai_replies_off: "Draft replies are switched off in Plans & settings.",
   ai_limit_reached: "Your gym has used all of today’s AI requests. More are available tomorrow.",
+  workout_not_found: "This workout no longer exists. It may have been deleted in another window.",
+  workout_item_not_found: "One of these blocks was removed in another window. Nothing was saved. Reload to see the workout as it is now.",
   waiver_text_required: "Enter a title and the full agreement text.",
 };
 

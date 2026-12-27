@@ -60,7 +60,7 @@ test("a coach sets a clock and targets; they survive a reload and a copy, and re
   await page.getByLabel("Title").first().fill(`${title} copy`);
   await expect(panel.getByLabel("Length")).toHaveValue("12:00");
   await page.getByRole("button", { name: "Save workout" }).click();
-  // The list, not the form's own address: only then are the blocks saved as well as the workout.
+  // The list, not the form's own address: only then has the save finished.
   await expect(page).toHaveURL(/\/admin\/programming\?week=/);
   await expect.poll(async () => (await db().from("workouts").select("id").eq("title", `${title} copy`)).data?.length).toBe(1);
   const { data: copy } = await db().from("workouts").select("id").eq("title", `${title} copy`).single();
@@ -94,4 +94,23 @@ test("pressing the chosen clock again keeps its time, and a single percentage st
   await page.getByRole("button", { name: "Save workout" }).click();
   await expect(page).toHaveURL(/\/admin\/programming\?week=/);
   expect(await read()).toEqual({ timer_seconds: 1200, target_percent_low: 80, target_percent_high: 80 });
+});
+
+test("a save that cannot keep every block changes nothing and says why", async ({ page }) => {
+  const today = await gymToday();
+  const title = `E2E Clock ${Date.now()}`;
+  const gym = (await db().from("gyms").select("id").eq("is_default", true).single()).data!.id;
+  const { data: workout } = await db().from("workouts").insert({ gym_id: gym, title, scheduled_date: today, status: "published", publish_at: new Date().toISOString() }).select("id").single().throwOnError();
+  const { data: blocks } = await db().from("workout_items").insert(["Squat", "Row"].map((name, i) => ({ workout_id: workout!.id, title: name, position: i + 1 }))).select("id, title").throwOnError();
+  await signIn(page, "coach@furyco.test");
+  await page.goto(`/admin/programming/workouts/${workout!.id}`, { waitUntil: "networkidle" });
+  await page.getByLabel("Title").first().fill(`${title} changed`);
+
+  // someone else removes a block while the editor is open
+  await db().from("workout_items").delete().eq("id", blocks!.find((b) => b.title === "Row")!.id).throwOnError();
+  await page.getByRole("button", { name: "Save workout" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "removed in another window" })).toBeVisible();
+  await expect(page.getByLabel("Title").first()).toHaveValue(`${title} changed`);
+  const { data: after } = await db().from("workouts").select("title, workout_items(title)").eq("id", workout!.id).single();
+  expect(after).toEqual({ title, workout_items: [{ title: "Squat" }] });
 });
