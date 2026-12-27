@@ -188,7 +188,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
                   return (
                     <li key={s.id}>
                       <Link href={`/admin/schedule/sessions/${s.id}`} className={cx("flex items-center gap-4 rounded-field px-2 py-2.5 transition-colors hover:bg-fill-soft", s.id === upNext?.id && "bg-fill-soft", (over || s.status === "cancelled") && "opacity-55")}>
-                        <span className="figure w-12 shrink-0 text-right text-[19px]">{formatTime(s.starts_at!, gym.timezone).replace(/ [AP]M/, "")}</span>
+                        <span className="figure w-[72px] shrink-0 whitespace-nowrap text-right text-[19px]">{formatTime(s.starts_at!, gym.timezone)}</span>
                         <TrackBar color={s.track_color} />
                         <span className="min-w-0 flex-1"><span className="block truncate font-semibold leading-tight">{s.title}</span><span className="text-[13px] text-muted">{s.status === "cancelled" ? "Cancelled" : s.coach_name ?? "No coach"}</span></span>
                         <CapacityBar booked={s.booked_count ?? 0} capacity={s.capacity ?? 0} checkedIn={s.checked_in_count ?? 0} />

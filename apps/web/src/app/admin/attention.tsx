@@ -4,7 +4,7 @@ import { ActionButton } from "@/components/forms";
 import { Icon, type IconName } from "@/components/icons";
 import { Card, Empty } from "@/components/ui";
 import type { requireStaff } from "@/lib/auth";
-import { addDays, formatDate, formatDateTime, todayInZone } from "@/lib/format";
+import { addDays, dateInZone, formatDate, formatDateTime, todayInZone } from "@/lib/format";
 import { getStripe } from "@/lib/stripe/client";
 import { markRewardGiven } from "./actions";
 
@@ -122,9 +122,9 @@ export async function NeedsAttention({ supabase, gym }: Pick<Viewer, "supabase" 
             </Group>
           ) : null}
           {quiet.data?.length ? (
-            <Group icon="clock" tone="text-warn" title={`Not seen in ${QUIET_DAYS} days (${quiet.data.length})`} more={{ count: quiet.data.length - SHOWN, href: "/admin/members?show=active" }}>
+            <Group icon="clock" tone="text-warn" title={`Not seen in ${QUIET_DAYS} days (${quiet.data.length})`} more={{ count: quiet.data.length - SHOWN, href: "/admin/members?show=quiet" }}>
               {quiet.data.slice(0, SHOWN).map((m) => (
-                <li key={m.user_id}><Link href={`/admin/members/${m.user_id}`} className="font-semibold hover:underline">{m.full_name || m.email || "(no name)"}</Link> <span className="text-muted">{m.last_visit ? `last in ${formatDate(m.last_visit.slice(0, 10), { month: "short", day: "numeric" })}` : "never checked in"}</span></li>
+                <li key={m.user_id}><Link href={`/admin/members/${m.user_id}`} className="font-semibold hover:underline">{m.full_name || m.email || "(no name)"}</Link> <span className="text-muted">{m.last_visit ? `last in ${formatDate(dateInZone(new Date(m.last_visit), gym.timezone), { month: "short", day: "numeric" })}` : "never checked in"}</span></li>
               ))}
             </Group>
           ) : null}

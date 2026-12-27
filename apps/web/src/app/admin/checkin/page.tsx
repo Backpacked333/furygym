@@ -18,8 +18,7 @@ export default async function CheckInPage() {
     .eq("status", "scheduled")
     .gt("ends_at", now.toISOString())
     .lt("starts_at", new Date(now.getTime() + 3 * 3_600_000).toISOString())
-    .order("starts_at")
-    .limit(3);
+    .order("starts_at");
 
   return (
     <>

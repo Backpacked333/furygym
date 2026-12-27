@@ -101,7 +101,7 @@ export default async function MembersPage({ searchParams }: PageProps<"/admin/me
                         {x.status !== "active" ? <StatusBadge status={x.status} /> : null}
                       </span>
                     )) : <span className="text-faint">None</span>}
-                    {lastSeen.has(m.user_id) ? <span className="block text-[13px] text-warn">{lastSeen.get(m.user_id) ? `Last in ${formatDate(lastSeen.get(m.user_id)!.slice(0, 10), { month: "short", day: "numeric" })}` : "Never checked in"}</span> : null}
+                    {lastSeen.has(m.user_id) ? <span className="block text-[13px] text-warn">{lastSeen.get(m.user_id) ? `Last in ${formatDate(dateInZone(new Date(lastSeen.get(m.user_id)!), gym.timezone), { month: "short", day: "numeric" })}` : "Never checked in"}</span> : null}
                   </Td>
                   <Td className="text-muted max-md:hidden">{programs.map((p) => p.programs?.name).join(", ") || "—"}</Td>
                   <Td className="whitespace-nowrap text-muted max-md:hidden">{formatDate(dateInZone(new Date(m.joined_at), gym.timezone), { month: "short", day: "numeric", year: "numeric" })}</Td>
