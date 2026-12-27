@@ -162,7 +162,8 @@ begin
     select g, c.title, c.track, coaches[c.coach], wd, c.t, 60, c.cap from generate_series(0, 6) wd,
       (values ('Early Strength', strength, time '06:00', 12, 1), ('Engine Express', engine, time '07:30', 14, 2), ('Morning Strength', strength, time '09:00', 12, 1),
               ('Noon Engine', engine, time '12:00', 14, 3), ('Evening Strength', strength, time '17:30', 10, 1), ('Selection Work', selection, time '18:45', 10, 2)) c(title, track, t, cap, coach)
-      where wd <> 0 or c.t < time '12:30';
+      -- Sundays are short, except when the demo is made on one: the films book an evening class.
+      where wd <> 0 or c.t < time '12:30' or extract(dow from today) = 0;
   insert into public.class_sessions (gym_id, schedule_id, title, track_id, coach_id, starts_at, ends_at, capacity)
     select g, c.id, c.title, c.track_id, c.coach_id, (today + x + c.start_time) at time zone tz, (today + x + c.start_time) at time zone tz + interval '1 hour', c.capacity
     from public.class_schedules c cross join generate_series(-28, 13) x where c.gym_id = g and extract(dow from today + x) = c.weekday;

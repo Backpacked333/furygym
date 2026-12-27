@@ -151,10 +151,10 @@ private struct ClassRow: View {
             Capsule().fill(Color(hex: session.trackColor)).frame(width: 3, height: 44)
             VStack(alignment: .leading, spacing: 4) {
                 Text(session.title).font(.headline).lineLimit(2)
-                if let coach = session.coachName { Text("Coach \(coach)").font(.footnote).foregroundStyle(FC.label2) }
+                if let coach = session.coachName { Text("Coach \(coach)").font(.footnote).foregroundStyle(FC.label2).lineLimit(1) }
                 CapacityBar(booked: session.bookedCount, capacity: session.capacity)
             }
-            Spacer(minLength: 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
             status
         }
         .padding(.horizontal, 16)
@@ -171,8 +171,8 @@ private struct ClassRow: View {
         case (.booked, _): Chip(text: "Booked", color: FC.green, systemImage: "checkmark")
         case (.attended, _): Chip(text: "Attended", color: FC.green, systemImage: "checkmark")
         case (.waitlisted, _): Chip(text: session.myWaitlistPosition.map { "Waitlist #\($0)" } ?? "Waitlisted", color: FC.orange)
-        case (_, .book): Text("Reserve").font(.footnote.weight(.semibold)).foregroundStyle(.black).padding(.horizontal, 12).frame(height: 30).background(.white, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        case (_, .joinWaitlist): Text("Waitlist").font(.footnote.weight(.semibold)).padding(.horizontal, 12).frame(height: 30).background(FC.fill, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        case (_, .book): Text("Reserve").fixedSize().font(.footnote.weight(.semibold)).foregroundStyle(.black).padding(.horizontal, 12).frame(height: 30).background(.white, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        case (_, .joinWaitlist): Text("Waitlist").fixedSize().font(.footnote.weight(.semibold)).padding(.horizontal, 12).frame(height: 30).background(FC.fill, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         case (_, .unavailable(let reason)): Text(reason).font(.footnote).foregroundStyle(FC.label3)
         default: EmptyView()
         }
@@ -212,7 +212,7 @@ struct ClassDetailView: View {
                 ZStack(alignment: .bottomLeading) {
                     HeroBackdrop(photo: .matching(live.title, live.trackName), tint: Color(hex: live.trackColor)).frame(height: 360)
                     VStack(alignment: .leading, spacing: 8) {
-                        TrackChip(name: live.trackName, hex: live.trackColor)
+                        TrackChip(name: live.trackName, hex: live.trackColor, onPhoto: true)
                         Text(live.title.uppercased()).font(FC.display(48)).lineLimit(2).minimumScaleFactor(0.7).accessibilityLabel(live.title)
                         HStack(alignment: .firstTextBaseline, spacing: 10) {
                             Text(DateText.time(live.startsAt, in: model.timeZone)).font(FC.metric(24))

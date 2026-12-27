@@ -168,9 +168,9 @@ struct TodayView: View {
                 Text(minutes <= 0 ? "Starting now" : minutes < 24 * 60 ? "Starts \(countdown)" : countdown).font(.subheadline.weight(.semibold))
                 Spacer()
                 if waitlisted {
-                    Chip(text: session.myWaitlistPosition.map { "Waitlist #\($0)" } ?? "Waitlist", color: FC.orange)
+                    Chip(text: session.myWaitlistPosition.map { "Waitlist #\($0)" } ?? "Waitlist", color: FC.orange, onPhoto: true)
                 } else {
-                    Chip(text: "Booked", color: FC.green, systemImage: "checkmark")
+                    Chip(text: "Booked", color: FC.green, systemImage: "checkmark", onPhoto: true)
                 }
             }
             VStack(alignment: .leading, spacing: 8) {
@@ -209,9 +209,9 @@ struct TodayView: View {
                         HeroBackdrop(photo: .matching(entry.title, entry.trackName), tint: .clear, base: FC.bg2).frame(height: 170)
                         VStack(alignment: .leading, spacing: 6) {
                             HStack {
-                                TrackChip(name: entry.trackName, hex: entry.trackColor)
+                                TrackChip(name: entry.trackName, hex: entry.trackColor, onPhoto: true)
                                 Spacer()
-                                if entry.isCompleted { Chip(text: "Logged", color: FC.green, systemImage: "checkmark") }
+                                if entry.isCompleted { Chip(text: "Logged", color: FC.green, systemImage: "checkmark", onPhoto: true) }
                             }
                             Spacer()
                             Text(entry.title.uppercased()).font(FC.display(34)).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.leading).accessibilityLabel(entry.title)

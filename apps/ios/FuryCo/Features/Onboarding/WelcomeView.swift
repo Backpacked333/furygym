@@ -27,7 +27,7 @@ struct WelcomeView: View {
                     Text("ENGINE.").accessibilityLabel("Engine.")
                     Text("SELECTION.").foregroundStyle(FC.red).accessibilityLabel("Selection.")
                 }
-                .font(FC.display(68))
+                .font(FC.display(60)).lineLimit(1).minimumScaleFactor(0.5)
                 Text("Memberships, classes and coach-built programming from Fury Co. Athletics — in one place.")
                     .font(.body)
                     .foregroundStyle(FC.label2)

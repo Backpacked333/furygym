@@ -238,6 +238,8 @@ struct Chip: View {
     var dot = false
     var systemImage: String?
     var solid = false
+    /// Over a photo the tint alone is unreadable, so it gets a dark backing.
+    var onPhoto = false
 
     var body: some View {
         HStack(spacing: 5) {
@@ -249,6 +251,7 @@ struct Chip: View {
         .frame(height: 24)
         .foregroundStyle(solid ? .black : color)
         .background(solid ? color : color.opacity(0.18), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .background(.black.opacity(onPhoto ? 0.72 : 0), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
         .fixedSize()
     }
 }
@@ -257,9 +260,10 @@ struct Chip: View {
 struct TrackChip: View {
     let name: String?
     let hex: String?
+    var onPhoto = false
 
     var body: some View {
-        Chip(text: name ?? "Workout", color: Color(hex: hex), dot: true)
+        Chip(text: name ?? "Workout", color: Color(hex: hex), dot: true, onPhoto: onPhoto)
     }
 }
 
@@ -459,7 +463,7 @@ struct CapacityBar: View {
         let full = booked >= capacity
         HStack(spacing: 8) {
             Ticks(filled: booked, total: capacity, color: full ? FC.orange : .white.opacity(0.82), height: 11)
-            Text("\(booked)/\(capacity)").font(FC.metric(15)).foregroundStyle(full ? FC.orange : FC.label2)
+            Text("\(booked)/\(capacity)").font(FC.metric(15)).foregroundStyle(full ? FC.orange : FC.label2).lineLimit(1).fixedSize()
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(booked) of \(capacity) places taken")

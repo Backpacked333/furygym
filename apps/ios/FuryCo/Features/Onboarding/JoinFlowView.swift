@@ -308,14 +308,14 @@ struct ConfirmationStep: View {
                                     Capsule().fill(Color(hex: session.trackColor)).frame(width: 3, height: 36)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(session.title).font(.headline)
-                                        Text(session.coachName.map { "Coach \($0)" } ?? ClassBooking.spotsLabel(for: session)).font(.footnote).foregroundStyle(FC.label2)
+                                        Text(session.coachName.map { "Coach \($0)" } ?? ClassBooking.spotsLabel(for: session)).font(.footnote).foregroundStyle(FC.label2).lineLimit(1)
                                     }
-                                    Spacer()
+                                    .frame(maxWidth: .infinity, alignment: .leading)
                                     Button("Reserve") {
                                         model.tab = .classes
                                         model.flow = nil
                                     }
-                                    .buttonStyle(.fc(.tinted, size: .medium))
+                                    .buttonStyle(.fc(.tinted, size: .medium, fullWidth: false))
                                 }
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 12)

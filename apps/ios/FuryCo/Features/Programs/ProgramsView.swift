@@ -108,7 +108,7 @@ struct ProgramDetailView: View {
                 ZStack(alignment: .bottomLeading) {
                     HeroBackdrop(photo: .matching(program.name, program.summary)).frame(height: 340)
                     VStack(alignment: .leading, spacing: 8) {
-                        Chip(text: "Online program", color: FC.indigo, dot: true)
+                        Chip(text: "Online program", color: FC.indigo, dot: true, onPhoto: true)
                         Text(program.name).font(FC.display(36))
                         if let summary = program.summary { Text(summary).font(.subheadline).foregroundStyle(FC.label2) }
                     }
