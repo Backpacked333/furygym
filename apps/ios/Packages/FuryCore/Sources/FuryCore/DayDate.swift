@@ -114,6 +114,13 @@ public struct DayDate: Hashable, Comparable, Codable, Sendable, CustomStringConv
         return calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12)) ?? Date(timeIntervalSince1970: 0)
     }
 
+    /// From midnight to midnight in a timezone: 23 or 25 hours when the clocks change.
+    public func hours(in timeZone: TimeZone) -> DateInterval? {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return calendar.dateInterval(of: .day, for: noon(in: timeZone))
+    }
+
     static func daysIn(month: Int, year: Int) -> Int {
         switch month {
         case 2: return (year % 4 == 0 && year % 100 != 0) || year % 400 == 0 ? 29 : 28

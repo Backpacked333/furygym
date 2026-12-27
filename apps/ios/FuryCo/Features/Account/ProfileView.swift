@@ -507,6 +507,7 @@ struct SettingsView: View {
 
                 NotificationSettings().padding(.top, 10)
                 HealthSettings().padding(.top, 10)
+                WhoopSettings()
 
                 ListGroup {
                     Link(destination: model.backend.webBaseURL.appending(path: "support")) { ListRow(title: "Help & support") }.buttonStyle(.plain)
@@ -578,7 +579,10 @@ struct SettingsView: View {
         do {
             let user = model.backend.currentUserID
             try await model.backend.deleteAccount()
-            if let user { model.health.disconnect(user) }
+            if let user {
+                model.health.disconnect(user)
+                model.whoop.forget(user)
+            }
         } catch {
             self.error = Backend.message(for: error)
         }

@@ -40,6 +40,11 @@ export const env = {
   get pushSecret() {
     return process.env.PUSH_SECRET || null;
   },
+  /** The WHOOP app registered by the gym. Null unless both are set. */
+  get whoop() {
+    const { WHOOP_CLIENT_ID: clientId, WHOOP_CLIENT_SECRET: clientSecret } = process.env;
+    return clientId && clientSecret ? { clientId, clientSecret } : null;
+  },
   get iosAppScheme() {
     return process.env.IOS_APP_SCHEME || "furyco";
   },

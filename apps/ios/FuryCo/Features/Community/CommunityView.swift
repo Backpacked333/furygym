@@ -424,7 +424,7 @@ struct CommunityPostCard<Comments: View, PostMenu: View>: View {
                     if let seconds = post.durationSeconds { Chip(text: SessionLength.label(seconds), color: .white, systemImage: "clock") }
                 }
             }
-            if let effort = HealthEffort.summary(heartRate: post.heartRate, calories: post.calories) {
+            if let effort = post.effort {
                 Label(effort, systemImage: "heart.fill").font(.subheadline.weight(.semibold)).foregroundStyle(FC.red)
             }
             if let visits = post.milestone {
@@ -559,7 +559,7 @@ struct ShareWorkoutCard: View {
     /// Missing only where a picture of the page is drawn without an account.
     @Environment(AppModel.self) private var model: AppModel?
     let logID: UUID
-    /// What Apple Health has for it, which they can add.
+    /// What their watch or WHOOP has for it, which they can add.
     var effort: HealthEffort?
     @State private var addsEffort = false
     @State private var me: CommunityMe?
@@ -581,7 +581,7 @@ struct ShareWorkoutCard: View {
                         if postID != nil { Image(systemName: "checkmark.circle.fill").foregroundStyle(FC.green).accessibilityHidden(true) }
                     }
                     if postID != nil {
-                        Text("Members see your result and records, and heart rate and calories if you added them. Never your notes.").font(.footnote).foregroundStyle(FC.label2)
+                        Text("Members see your result and records, and what you added from your watch or WHOOP. Never your notes.").font(.footnote).foregroundStyle(FC.label2)
                         Button("Stop sharing") { Task { await stop() } }.buttonStyle(.fc(.gray, size: .medium, fullWidth: false)).disabled(busy)
                     } else if me.joined {
                         TextField("Say something about it (optional)", text: $caption, axis: .vertical)
@@ -589,7 +589,7 @@ struct ShareWorkoutCard: View {
                         if let summary = effort?.summary {
                             Toggle(isOn: $addsEffort) {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("Add heart rate and calories")
+                                    Text(effort?.strain == nil ? "Add heart rate and calories" : "Add strain, heart rate and calories")
                                     Text(summary).font(.footnote).foregroundStyle(FC.label2)
                                 }
                             }

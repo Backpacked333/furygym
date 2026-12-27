@@ -282,6 +282,25 @@ describe("effort from a watch", () => {
     expect((await athlete.client.rpc("share_workout", { p_log: id, p_heart_rate: 900 })).error).not.toBeNull();
     expect((await other.client.rpc("share_workout", { p_log: id, p_heart_rate: 100 })).error?.message).toContain("log_not_found");
   });
+
+  it("from WHOOP is marked as WHOOP's, and goes when they disconnect", async () => {
+    const [athlete, other] = [await member("Who Op"), await member("Look Er")];
+    const [whoop, watch] = [await shared(athlete), await shared(athlete)];
+    const effort = async (post: string) => {
+      const { heart_rate, calories, strain, effort_from } = (await other.client.rpc("community_post", { p_post: post }).throwOnError()).data.post;
+      return [heart_rate, calories, strain, effort_from];
+    };
+    await athlete.client.rpc("share_workout", { p_log: whoop.log, p_heart_rate: 148, p_strain: 12.3, p_effort_from: "whoop" }).throwOnError();
+    await athlete.client.rpc("share_workout", { p_log: watch.log, p_heart_rate: 150 }).throwOnError();
+    expect(await effort(whoop.post)).toEqual([148, null, 12.3, "whoop"]);
+    expect(await effort(watch.post)).toEqual([150, null, null, "apple"]);
+    // Strain is WHOOP's own number and may not be passed off as anything else.
+    expect((await athlete.client.rpc("share_workout", { p_log: watch.log, p_strain: 9 })).error).not.toBeNull();
+    expect((await athlete.client.rpc("share_workout", { p_log: whoop.log, p_strain: 22, p_effort_from: "whoop" })).error).not.toBeNull();
+    await db.rpc("forget_whoop", { p_user: athlete.id }).throwOnError();
+    expect(await effort(whoop.post)).toEqual([null, null, null, null]);
+    expect(await effort(watch.post)).toEqual([150, null, null, "apple"]);
+  });
 });
 
 describe("leaderboards", () => {

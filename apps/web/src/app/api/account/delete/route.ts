@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { authenticate } from "@/lib/api-auth";
 import { getStripe } from "@/lib/stripe/client";
 import { createAdminClient } from "@/lib/supabase/server";
+import { prepareToEnd } from "@/lib/whoop";
 
 // Permanently deletes the caller's account (App Store guideline 5.1.1(v)).
 // Billing stops first; training data is removed with the account; payment records are kept
@@ -29,7 +30,9 @@ export async function POST(request: Request) {
     }
   }
 
+  const endWhoop = await prepareToEnd(admin, userId);
   const { error } = await admin.auth.admin.deleteUser(userId);
   if (error) return NextResponse.json({ error: "delete_failed" }, { status: 500 });
+  await endWhoop();
   return NextResponse.json({ deleted: true });
 }

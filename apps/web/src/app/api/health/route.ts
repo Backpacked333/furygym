@@ -15,7 +15,7 @@ export async function GET() {
   if (error) return answer({ status: "unavailable", database: "unreachable" }, 503);
   if (!data) return answer({ status: "unavailable", database: "no_gym" }, 503);
   return answer(
-    { status: "ok", database: "ok", payments: env.stripeSecretKey && env.stripeWebhookSecret ? "on" : "off", push: pushReady() ? "on" : "off" },
+    { status: "ok", database: "ok", payments: env.stripeSecretKey && env.stripeWebhookSecret ? "on" : "off", push: pushReady() ? "on" : "off", whoop: env.whoop ? "on" : "off" },
     200,
   );
 }

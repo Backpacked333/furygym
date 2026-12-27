@@ -43,7 +43,7 @@ final class DecodingTests: XCTestCase {
         XCTAssertEqual(me.blocked, [])
 
         let post = try XCTUnwrap(fixture("community_feed", as: [CommunityPost].self).first)
-        XCTAssertEqual(HealthEffort.summary(heartRate: post.heartRate, calories: post.calories), "148 bpm average · 412 cal")
+        XCTAssertEqual(post.effort, "148 bpm average · 412 cal")
         XCTAssertEqual(post.caption, "Moved well today")
         XCTAssertTrue(post.isMine && post.highFived)
         XCTAssertEqual([post.highFives, post.comments], [1, 1])

@@ -136,6 +136,25 @@ belongs to a log are in FuryCore (`HealthMatch.swift`), where they are tested.
 - **Apple does not say when reading was refused.** It looks like a day with no workouts, so that card
   explains where to check.
 
+## WHOOP
+
+The app asks our website (`/api/whoop`), and `lib/whoop.ts` is the only file that talks to WHOOP. WHOOP's
+API terms shape the design: no permanent copies, no use with AI, nothing shown to others without an
+explicit opt-in, and its numbers always labelled as WHOOP's.
+
+- **Workouts and recovery are never stored,** logged or cached. They are read when a screen needs them.
+- **The connection** is in `whoop_connections`, which only the server can reach. The keys are encrypted
+  with a key made from the client secret and tied to the member.
+- **Renewing keys** cancels the old pair at WHOOP, so one request takes `renewing_until` and the others
+  wait. A pair is saved only if the connection is still the one that was read (`version`).
+- **Signing in** opens WHOOP's page in a private browser, which returns straight to the app. The app checks
+  the `state` it made up, then sends the code with the member's own session, so nobody can attach their
+  WHOOP to someone else's account or the reverse.
+- **Shared numbers** (`community_posts.strain`, `effort_from`) are a copy the member asked for.
+  `forget_whoop` removes them together with the connection. The gym's screens never show them.
+- **The same rules as Apple Health** decide which workout belongs to a log. The WHOOP app can also save its
+  workouts in Apple Health; that second copy is not shown.
+
 ## Push notifications
 
 Booking or reply changes → `push_queue` → a database job each minute → `/api/push/send` → Apple → phone.

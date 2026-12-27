@@ -1,20 +1,32 @@
 import FuryCore
 import SwiftUI
 
-/// What follows a finished workout wherever it is shown: what the watch recorded, and sharing it.
+/// What follows a finished workout wherever it is shown: what WHOOP or the watch recorded, and sharing it.
 struct FinishedWorkoutCards: View {
     let logID: UUID
     let day: DayDate
     /// False for an online program, which is not done in a class.
     let inClass: Bool
-    @State private var effort: HealthEffort?
+    @State private var watch: HealthEffort?
+    @State private var whoop: WhoopWorkout?
 
     var body: some View {
         // Each card brings its own gap, so one that is not shown leaves none.
         VStack(spacing: 0) {
-            HealthCard(logID: logID, day: day, inClass: inClass, effort: $effort)
-            ShareWorkoutCard(logID: logID, effort: effort)
+            WhoopCard(logID: logID, day: day, inClass: inClass, workout: $whoop)
+            HealthCard(logID: logID, day: day, inClass: inClass, hasWhoop: whoop != nil, effort: $watch)
+            ShareWorkoutCard(logID: logID, effort: whoop?.effort ?? watch)
         }
+    }
+}
+
+extension AppModel {
+    /// The classes they were in that day, which tell two recorded workouts apart. It may fail: then the
+    /// athlete is asked instead.
+    func classTimes(on day: DayDate) async -> [DateInterval] {
+        guard let hours = day.hours(in: timeZone) else { return [] }
+        let around = (try? await backend.classes(from: hours.start, to: hours.end)) ?? []
+        return around.filter { [.booked, .attended].contains($0.myBookingStatus) && $0.endsAt > $0.startsAt }.map { DateInterval(start: $0.startsAt, end: $0.endsAt) }
     }
 }
 
@@ -26,6 +38,9 @@ private struct HealthCard: View {
     let logID: UUID
     let day: DayDate
     let inClass: Bool
+    /// WHOOP already shows this workout. The WHOOP app can also save its workouts in Apple Health, so
+    /// only something a watch really recorded is worth a second card.
+    let hasWhoop: Bool
     @Binding var effort: HealthEffort?
     @State private var session: Health.Session?
     @State private var connecting = false
@@ -42,28 +57,20 @@ private struct HealthCard: View {
             Group {
                 if let model, let user = model.backend.currentUserID {
                     if model.health.isOffered(to: user) {
-                        offer(model, user)
+                        if !model.whoop.isOn(for: user) { offer(model, user) }
                     } else if let session {
                         if let workout = session.workout {
-                            HealthSummaryCard(workout: workout, effort: session.effort, timeZone: model.timeZone) {
-                                Menu {
-                                    ForEach(session.choices.filter { $0.id != workout.id }) { other in
-                                        Button(label(other, model.timeZone)) { model.health.pick(other.id, for: logID, user: user) }
-                                    }
-                                    if workout.logID == nil { Button("Not this one", role: .destructive) { model.health.pick(HealthMatch.declined, for: logID, user: user) } }
-                                } label: {
-                                    Image(systemName: "ellipsis").font(.headline).foregroundStyle(FC.label2).frame(width: 44, height: 44).contentShape(Rectangle())
+                            if hasWhoop, workout.logID != nil || workout.source.localizedCaseInsensitiveContains("whoop") {
+                                EmptyView()
+                            } else {
+                                HealthSummaryCard(workout: workout, effort: session.effort, timeZone: model.timeZone) {
+                                    ChangeWorkoutMenu(choices: session.choices.filter { $0.id != workout.id }, canDecline: workout.logID == nil, timeZone: model.timeZone) { model.health.pick($0, for: logID, user: user) }
                                 }
-                                .accessibilityLabel("Change workout")
                             }
+                        } else if hasWhoop {
+                            EmptyView()
                         } else if case .choose(let workouts) = session.match {
-                            FCard {
-                                Eyebrow(text: "Apple Health", color: FC.red)
-                                Text("Which one was this?").font(.headline)
-                                ForEach(workouts) { workout in
-                                    Button(label(workout, model.timeZone)) { model.health.pick(workout.id, for: logID, user: user) }.buttonStyle(.fc(.gray, size: .medium))
-                                }
-                            }
+                            ChooseWorkoutCard(brand: "Apple Health", workouts: workouts, timeZone: model.timeZone) { model.health.pick($0, for: logID, user: user) }
                         } else {
                             FCard {
                                 Eyebrow(text: "Apple Health", color: FC.red)
@@ -102,10 +109,6 @@ private struct HealthCard: View {
         }
     }
 
-    private func label(_ workout: HealthWorkout, _ timeZone: TimeZone) -> String {
-        "\(workout.name) · \(DateText.time(workout.start, in: timeZone)) · \(SessionLength.label(Int(workout.end.timeIntervalSince(workout.start))))"
-    }
-
     private func connect(_ model: AppModel, _ user: UUID) async {
         connecting = true
         defer { connecting = false }
@@ -121,50 +124,100 @@ private struct HealthCard: View {
             if model?.health.isOn(for: model?.backend.currentUserID) != true { (session, effort) = (nil, nil) }
             return
         }
-        var classes: [DateInterval] = []
-        if inClass {
-            let noon = day.noon(in: model.timeZone)
-            // Only helps to tell two workouts apart, so it may fail.
-            let around = (try? await model.backend.classes(from: noon.addingTimeInterval(-43_200), to: noon.addingTimeInterval(43_200))) ?? []
-            classes = around.filter { [.booked, .attended].contains($0.myBookingStatus) && $0.endsAt > $0.startsAt }.map { DateInterval(start: $0.startsAt, end: $0.endsAt) }
-        }
+        let classes = inClass ? await model.classTimes(on: day) : []
         let found = await model.health.session(for: logID, user: user, day: day, timeZone: model.timeZone, classes: classes)
         guard !Task.isCancelled else { return }
         (session, effort) = (found, found?.effort)
     }
 }
 
-/// Heart rate, calories and time, as the watch recorded them. Needs no backend, so tests can draw it.
+private func label(_ workout: HealthWorkout, _ timeZone: TimeZone) -> String {
+    "\(workout.name) · \(DateText.time(workout.start, in: timeZone)) · \(length(workout))"
+}
+
+private func length(_ workout: HealthWorkout) -> String { SessionLength.label(Int(workout.end.timeIntervalSince(workout.start))) }
+
+/// Asks which of the day's workouts was the one logged.
+struct ChooseWorkoutCard: View {
+    let brand: String
+    let workouts: [HealthWorkout]
+    let timeZone: TimeZone
+    let pick: (UUID) -> Void
+
+    var body: some View {
+        FCard {
+            Eyebrow(text: brand, color: brand == "WHOOP" ? FC.label2 : FC.red)
+            Text("Which one was this?").font(.headline)
+            ForEach(workouts) { workout in
+                Button(label(workout, timeZone)) { pick(workout.id) }.buttonStyle(.fc(.gray, size: .medium))
+            }
+        }
+    }
+}
+
+/// For when the wrong one was found.
+struct ChangeWorkoutMenu: View {
+    let choices: [HealthWorkout]
+    let canDecline: Bool
+    let timeZone: TimeZone
+    let pick: (UUID) -> Void
+
+    var body: some View {
+        Menu {
+            ForEach(choices) { other in Button(label(other, timeZone)) { pick(other.id) } }
+            if canDecline { Button("Not this one", role: .destructive) { pick(HealthMatch.declined) } }
+        } label: {
+            Image(systemName: "ellipsis").font(.headline).foregroundStyle(FC.label2).frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .accessibilityLabel("Change workout")
+    }
+}
+
+/// Heart rate, calories and time, as WHOOP or the watch recorded them. Needs no backend, so tests can draw it.
 struct HealthSummaryCard<Change: View>: View {
     let workout: HealthWorkout
     let effort: HealthEffort?
     let timeZone: TimeZone
+    var brand = "Apple Health"
+    /// Said when there are no numbers.
+    var missing = "No heart rate or calories were recorded with it."
     @ViewBuilder let change: Change
+
+    /// Strain takes the place of the time, which then goes under the name.
+    private var subtitle: String {
+        let time = DateText.time(workout.start, in: timeZone)
+        if brand == "WHOOP" { return "\(time) · \(length(workout))" }
+        return "\(workout.logID == nil ? workout.source : "Saved by this app") · \(time)"
+    }
 
     var body: some View {
         FCard {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Eyebrow(text: "Apple Health", color: FC.red)
+                    Eyebrow(text: brand, color: brand == "WHOOP" ? FC.label2 : FC.red)
                     Text(workout.name).font(.headline)
-                    Text("\(workout.logID == nil ? workout.source : "Saved by this app") · \(DateText.time(workout.start, in: timeZone))").font(.footnote).foregroundStyle(FC.label2)
+                    Text(subtitle).font(.footnote).foregroundStyle(FC.label2)
                 }
                 Spacer()
                 change
             }
             HStack(alignment: .top, spacing: 10) {
-                tile("clock", FC.green, "\(max(1, Int((workout.end.timeIntervalSince(workout.start) / 60).rounded())))", "min")
+                if let strain = effort?.strain {
+                    tile("gauge.with.needle.fill", FC.indigo, String(format: "%.1f", strain), "strain")
+                } else if brand != "WHOOP" {
+                    tile("clock", FC.green, "\(max(1, Int((workout.end.timeIntervalSince(workout.start) / 60).rounded())))", "min")
+                }
                 if let average = effort?.averageHeartRate { tile("heart.fill", FC.red, "\(average)", "bpm avg") }
                 if let peak = effort?.maxHeartRate { tile("bolt.heart.fill", FC.red, "\(peak)", "bpm max") }
                 if let calories = effort?.calories { tile("flame.fill", FC.orange, "\(calories)", "cal") }
             }
-            if effort == nil { Text("No heart rate or calories were recorded with it.").font(.footnote).foregroundStyle(FC.label2) }
+            if effort == nil { Text(missing).font(.footnote).foregroundStyle(FC.label2) }
         }
     }
 
     private func tile(_ icon: String, _ color: Color, _ value: String, _ label: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Image(systemName: icon).font(.footnote).foregroundStyle(color)
+            Image(systemName: icon).font(.footnote).foregroundStyle(color).frame(height: 18)
             Text(value).font(.title3.bold().monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
             Text(label).font(.caption).foregroundStyle(FC.label2).lineLimit(1).minimumScaleFactor(0.8)
         }
