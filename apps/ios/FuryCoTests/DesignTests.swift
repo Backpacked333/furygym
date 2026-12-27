@@ -37,9 +37,9 @@ final class DesignTests: XCTestCase {
                                 coachName: "Casey Morgan", bookedCount: booked, myBookingStatus: status, myWaitlistPosition: status == .waitlisted ? 2 : nil)
         }
         let items = [
-            WorkoutItem(id: UUID(), position: 1, title: "Back Squat", prescription: "5 x 5 @ 75-80%"),
-            WorkoutItem(id: UUID(), position: 2, title: "Pull-up", prescription: "4 sets, max strict reps"),
-            WorkoutItem(id: UUID(), position: 3, title: "8-Minute AMRAP", prescription: "10 kettlebell swings\n10 box jumps\n10 push-ups"),
+            WorkoutItem(id: UUID(), position: 1, title: "Back Squat", prescription: "5 x 5 @ 75-80%", metrics: [.load, .reps]),
+            WorkoutItem(id: UUID(), position: 2, title: "Pull-up", prescription: "4 sets, max strict reps", metrics: [.load, .reps]),
+            WorkoutItem(id: UUID(), position: 3, title: "8-Minute AMRAP", prescription: "10 kettlebell swings\n10 box jumps\n10 push-ups", metrics: [.load, .reps]),
         ]
         try await picture("16-next-class", NavigationStack {
             ScrollView {
