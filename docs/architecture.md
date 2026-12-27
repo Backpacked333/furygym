@@ -110,6 +110,8 @@ Booking or reply changes → `push_queue` → a database job each minute → `/a
   class is covered. Nothing is queued for a switch that is off, or for what athletes did themselves.
 - **Checked again when sending.** `claim_push` drops rows that are no longer true: the place was given
   up, the class is back on, the reply was deleted, the switch was turned off, or the class started.
+  `confirm_push` asks the same about each one again once Apple is connected, so a phone that changes
+  hands in between does not show the first athlete's news.
 - **Repeats.** Two runs cannot claim the same row. A failed send is tried at most three times, five
   minutes apart, and a retry replaces the earlier notification on the phone.
 - **Who can reach it.** Athletes can only add or remove a phone for themselves; the queue is

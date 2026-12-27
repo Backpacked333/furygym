@@ -36,7 +36,8 @@ export async function POST(request: Request) {
     // The claim looks past rows that are no longer true, so an empty batch means nothing is waiting.
     if (!rows.length) break;
     const pushes = rows.map((row) => ({ id: row.id, token: row.token, sandbox: row.sandbox, expiresAt: row.expires_at, collapseId: row.subject_id, payload: pushPayload(row) }));
-    await sendPushes(pushes, async (push, result) => {
+    const confirm = async (push: { id: string }) => (await db.rpc("confirm_push", { p_id: push.id }).throwOnError()).data === true;
+    await sendPushes(pushes, confirm, async (push, result) => {
       if (result === "sent") sent++;
       else if (result !== "gone") { failed++; failures.add(result); }
       const { error: unsaved } = await db.rpc("finish_push", { p_id: push.id, p_result: result });

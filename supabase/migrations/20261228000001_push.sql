@@ -183,6 +183,17 @@ begin
     order by q.created_at, q.id;
 end $$;
 
+-- Asked for each item with the connection to Apple already open, because a phone can change hands,
+-- or the news stop being true, in the moments since it was claimed. False means do not send.
+create function public.confirm_push(p_id uuid)
+returns boolean language plpgsql security definer set search_path = '' as $$
+begin
+  update public.push_queue q set done_at = now(), result = 'skipped'
+    where q.id = p_id and q.done_at is null and not private.push_current(q);
+  -- No row at all when the phone was signed out, which takes its queue with it.
+  return exists (select 1 from public.push_queue q where q.id = p_id and q.done_at is null);
+end $$;
+
 -- p_result: 'sent', 'gone' when Apple says the phone no longer has the app, or what went wrong.
 create function public.finish_push(p_id uuid, p_result text)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -197,8 +208,8 @@ begin
   end if;
 end $$;
 
-revoke all on function public.claim_push(int), public.finish_push(uuid, text) from public, anon, authenticated;
-grant execute on function public.claim_push(int), public.finish_push(uuid, text) to service_role;
+revoke all on function public.claim_push(int), public.confirm_push(uuid), public.finish_push(uuid, text) from public, anon, authenticated;
+grant execute on function public.claim_push(int), public.confirm_push(uuid), public.finish_push(uuid, text) to service_role;
 
 -- ---------------------------------------------------------------------------------------------
 -- The job. It does nothing until both secrets exist in Supabase Vault (docs/launch-checklist.md).

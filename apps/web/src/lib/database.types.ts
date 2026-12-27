@@ -1150,6 +1150,9 @@ isOneToOne: false
               "class_title": string,"expires_at": string,"id": string,"kind": string,"log_id": string,"sandbox": boolean,"session_id": string,"starts_at": string,"subject_id": string,"timezone": string,"token": string,"workout_title": string
             }[]
                            },
+"confirm_push":
+{ Args: { "p_id": string }; Returns: boolean
+                           },
 "default_gym_id":
 { Args: Record<PropertyKey, never>; Returns: string
                            },

@@ -144,6 +144,8 @@ its credits and existing expiry are unchanged by a renewal-cancellation request.
 3. Create an App Store Connect API key (App Manager role).
 4. On a Mac: fill in `apps/ios/Config/Config.xcconfig`, run `xcodegen`, and run the app on a
    device against the production backend. Walk every screen — this has not been done yet.
+   During a workout, start a rest and leave the app: the countdown should show in the Dynamic Island
+   and on the lock screen. In the simulator recordings the island stayed blank.
 5. Replace the placeholder icon (`apps/ios/scripts/make-icon.py` shows where it lives) and theme
    colours (`apps/ios/FuryCo/Design/Theme.swift`, `apps/web/src/app/globals.css`).
 6. Upload a build to TestFlight:

@@ -35,8 +35,15 @@ function authorization(apns: NonNullable<typeof env.apns>, now = Date.now()): st
   return signed.value;
 }
 
-/** Sends each push and hands its result to `done` as soon as it is known. Never throws for a failed push. */
-export async function sendPushes<T extends Push>(pushes: T[], done: (push: T, result: PushResult) => Promise<void>): Promise<void> {
+/**
+ * Sends each push and hands its result to `done` as soon as it is known. Never throws for a failed push.
+ * `confirm` is asked about each one last, once Apple can be reached: on false it is left out, with no result.
+ */
+export async function sendPushes<T extends Push>(
+  pushes: T[],
+  confirm: (push: T) => Promise<boolean>,
+  done: (push: T, result: PushResult) => Promise<void>,
+): Promise<void> {
   const apns = env.apns;
   if (!apns) throw new Error("Push is not set up.");
   const auth = authorization(apns);
@@ -49,11 +56,26 @@ export async function sendPushes<T extends Push>(pushes: T[], done: (push: T, re
     // each still gets its own result.
     session.on("error", () => {});
     try {
-      await Promise.all(batch.map(async (push) => done(push, await send(session, push, auth, apns.bundleId).catch((): PushResult => "Could not reach Apple"))));
+      const reached = await connected(session);
+      await Promise.all(batch.map(async (push) => {
+        if (!reached) return done(push, "Could not reach Apple");
+        const wanted = await confirm(push).catch(() => null);
+        if (wanted === null) return done(push, "Could not confirm the phone");
+        if (wanted) await done(push, await send(session, push, auth, apns.bundleId).catch((): PushResult => "Could not reach Apple"));
+      }));
     } finally {
       session.destroy();
     }
   }));
+}
+
+function connected(session: ReturnType<typeof connect>): Promise<boolean> {
+  return new Promise((resolve) => {
+    const limit = setTimeout(() => resolve(false), REQUEST_LIMIT_MS);
+    const answer = (reached: boolean) => { clearTimeout(limit); resolve(reached); };
+    session.once("connect", () => answer(true));
+    session.once("close", () => answer(false));
+  });
 }
 
 function send(session: ReturnType<typeof connect>, push: Push, auth: string, topic: string): Promise<PushResult> {

@@ -59,7 +59,7 @@ describe("sending to Apple", () => {
   const push = (fields = {}) => ({ token: phone(), sandbox: false, expiresAt: "2026-12-29T12:00:00Z", collapseId: "booking-1", payload: pushPayload(claimed({})), ...fields });
   const send = async (...pushes: ReturnType<typeof push>[]) => {
     const results = new Map<string, string>();
-    await sendPushes(pushes, async (p, result) => { results.set(p.token, result); });
+    await sendPushes(pushes, async () => true, async (p, result) => { results.set(p.token, result); });
     return pushes.map((p) => results.get(p.token));
   };
 
@@ -101,6 +101,17 @@ describe("sending to Apple", () => {
 
   it("still sends the rest when one cannot be sent at all", async () => {
     expect(await send(push(), push({ payload: { broken: BigInt(1) } }), push())).toEqual(["sent", "Could not reach Apple", "sent"]);
+  });
+
+  it("leaves out what is no longer wanted, and holds back what could not be confirmed", async () => {
+    const [wanted, unwanted, unknown] = [push(), push(), push()];
+    const results: [string, string][] = [];
+    await sendPushes([wanted, unwanted, unknown], async (p) => {
+      if (p === unknown) throw new Error("database is away");
+      return p === wanted;
+    }, async (p, result) => { results.push([p.token, result]); });
+    expect(apple.sent.map((p) => p.token)).toEqual([wanted.token]);
+    expect(new Map(results)).toEqual(new Map([[wanted.token, "sent"], [unknown.token, "Could not confirm the phone"]]));
   });
 
   it("does not hang or throw when Apple cannot be reached or never answers", async () => {
@@ -156,6 +167,29 @@ describe("the job's route", () => {
       expect(await row()).toMatchObject({ result: "sent", attempts: 1 });
     }
     expect(JSON.stringify(apple.sent.map((p) => p.payload))).not.toContain("Private words");
+  });
+
+  it("sends nothing meant for one athlete to a phone that changes hands once the run has started", async () => {
+    const [shared, signedOut, kept] = [await waiting(), await waiting(), await waiting()];
+    const next = await newAthlete("next");
+    // The moment after the queue is read, and before anything has gone to Apple.
+    const real = globalThis.fetch;
+    let changed = false;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const answer = await real(input, init);
+      if (!changed && String(input instanceof Request ? input.url : input).endsWith("/rpc/claim_push")) {
+        changed = true;
+        await next.client.rpc("register_push_device", { p_token: shared.token }).throwOnError();
+        await signedOut.athlete.client.rpc("remove_push_device", { p_token: signedOut.token }).throwOnError();
+      }
+      return answer;
+    });
+    expect((await run()).status).toBe(200);
+    expect(changed).toBe(true);
+    expect([shared, signedOut, kept].map((a) => mine(a.token).length)).toEqual([0, 0, 1]);
+    expect(await shared.row()).toMatchObject({ result: "skipped", attempts: 1 });
+    expect(await signedOut.row()).toBeNull();
+    expect(await kept.row()).toMatchObject({ result: "sent" });
   });
 
   it("keeps what failed for later, forgets phones that are gone, and logs no phone or name", async () => {

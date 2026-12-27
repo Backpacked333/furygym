@@ -211,6 +211,24 @@ describe("phones", () => {
     expect(await phones(second.id)).toEqual([]);
   });
 
+  it("are checked once more after the claim, right before Apple is asked", async () => {
+    const confirm = async (id: string) => (await db.rpc("confirm_push", { p_id: id }).throwOnError()).data;
+    const [kept, moved, left, muted] = [await member("kept"), await member("moved"), await member("left"), await member("muted")];
+    for (const athlete of [kept, moved, left, muted]) await reply(athlete);
+    const rows = await claim();
+    const id = (athlete: { tokens: string[] }) => rows.find((r) => r.token === athlete.tokens[0])!.id;
+    const second = await member("second", 0);
+    await second.client.rpc("register_push_device", { p_token: moved.tokens[0] }).throwOnError();
+    await left.client.rpc("remove_push_device", { p_token: left.tokens[0] }).throwOnError();
+    await db.from("profiles").update({ push_replies: false }).eq("id", muted.id).throwOnError();
+    expect([await confirm(id(kept)), await confirm(id(moved)), await confirm(id(left)), await confirm(id(muted))]).toEqual([true, false, false, false]);
+    const results = new Map((await queue()).map((r) => [r.id, r.result]));
+    expect([results.get(id(kept)), results.get(id(moved)), results.get(id(muted))]).toEqual([null, "skipped", "skipped"]);
+    // Skipped for good, even if the first athlete signs in again.
+    await moved.client.rpc("register_push_device", { p_token: moved.tokens[0] }).throwOnError();
+    expect(await confirm(id(moved))).toBe(false);
+  });
+
   it("are forgotten when Apple says the app is gone, unless it has registered again since", async () => {
     const athlete = await member("gone");
     await reply(athlete);
@@ -239,6 +257,7 @@ describe("phones", () => {
       expect((await client.from("push_devices").select("token")).error?.code).toBe("42501");
       expect((await client.from("push_queue").select("id")).error?.code).toBe("42501");
       expect((await client.rpc("claim_push", { p_limit: 5 })).error?.code).toBe("42501");
+      expect((await client.rpc("confirm_push", { p_id: id })).error?.code).toBe("42501");
       expect((await client.rpc("finish_push", { p_id: id, p_result: "sent" })).error?.code).toBe("42501");
     }
     expect((await anon().rpc("register_push_device", { p_token: phone() })).error?.code).toBe("42501");
