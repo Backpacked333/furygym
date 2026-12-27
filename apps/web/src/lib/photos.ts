@@ -1,6 +1,6 @@
 /**
  * The stock photograph that suits a workout, program, movement or video.
- * The same words pick the same picture in the app: apps/ios/Packages/FuryCore/Sources/FuryCore/StockPhoto.swift.
+ * The same words pick the same picture in the app: apps/ios/Packages/HyroxCore/Sources/HyroxCore/StockPhoto.swift.
  */
 export type Photo = "squat" | "barbell" | "row" | "ruck" | "gear" | "pullup" | "conditioning" | "merch" | "recovery" | "welcome";
 

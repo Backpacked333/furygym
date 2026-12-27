@@ -7,7 +7,7 @@ let cached: Stripe | null | undefined;
 export function getStripe(): Stripe | null {
   if (cached !== undefined) return cached;
   const key = env.stripeSecretKey;
-  cached = key ? new Stripe(key, { appInfo: { name: "Fury Co. Athletics" } }) : null;
+  cached = key ? new Stripe(key, { appInfo: { name: "Hyrox" } }) : null;
   return cached;
 }
 

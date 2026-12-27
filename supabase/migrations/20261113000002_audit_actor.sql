@@ -10,7 +10,7 @@ declare
   v_claimed text;
 begin
   if v_actor is null and (select auth.role()) = 'service_role' then
-    v_claimed := nullif(current_setting('request.headers', true), '')::jsonb ->> 'x-fury-actor';
+    v_claimed := nullif(current_setting('request.headers', true), '')::jsonb ->> 'x-hyrox-actor';
     if v_claimed ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
       v_actor := v_claimed::uuid;
     end if;

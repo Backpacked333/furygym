@@ -11,7 +11,7 @@ test.afterEach(async () => {
 test("a coach sets a clock and targets; they survive a reload and a copy, and reach the athlete", async ({ page }) => {
   const today = await gymToday();
   const title = `E2E Clock ${Date.now()}`;
-  await signIn(page, "coach@furyco.test");
+  await signIn(page, "coach@hyrox.test");
   await page.goto(`/admin/programming/workouts/new?date=${today}`, { waitUntil: "networkidle" });
   await page.getByLabel("Title").first().fill(title);
   await page.getByLabel("Track").selectOption({ label: "Strength" });
@@ -41,7 +41,7 @@ test("a coach sets a clock and targets; they survive a reload and a copy, and re
 
   const saved = { timer_kind: "intervals", timer_seconds: 40, timer_rounds: 8, timer_rest_seconds: 20, target_sets: 5, target_reps: 3, target_percent_low: 80, target_percent_high: 85, rest_seconds: 120 };
   const { data: workout } = await db().from("workouts").select("id").eq("title", title).single();
-  const alex = await asUser("alex@furyco.test");
+  const alex = await asUser("alex@hyrox.test");
   expect((await alex.from("workout_items").select(COLUMNS).eq("workout_id", workout!.id)).data).toEqual([saved]);
 
   // reload, then switch the clock: numbers the new clock does not use are cleared
@@ -70,7 +70,7 @@ test("a coach sets a clock and targets; they survive a reload and a copy, and re
 test("pressing the chosen clock again keeps its time, and a single percentage stays single", async ({ page }) => {
   const today = await gymToday();
   const title = `E2E Clock ${Date.now()}`;
-  await signIn(page, "coach@furyco.test");
+  await signIn(page, "coach@hyrox.test");
   await page.goto(`/admin/programming/workouts/new?date=${today}`, { waitUntil: "networkidle" });
   await page.getByLabel("Title").first().fill(title);
   await page.getByLabel("Search exercises").fill("dead");
@@ -101,7 +101,7 @@ test("saving over someone else's change says so and saves nothing", async ({ pag
   const { data: gym } = await db().from("gyms").select("id").eq("is_default", true).single().throwOnError();
   const { data: workout } = await db().from("workouts").insert({ gym_id: gym!.id, title, scheduled_date: await gymToday() }).select("id").single().throwOnError();
   const { data: blocks } = await db().from("workout_items").insert([{ workout_id: workout!.id, position: 1, title: "Press" }, { workout_id: workout!.id, position: 2, title: "Row" }]).select("id, title").throwOnError();
-  await signIn(page, "coach@furyco.test");
+  await signIn(page, "coach@hyrox.test");
   await page.goto(`/admin/programming/workouts/${workout!.id}`, { waitUntil: "networkidle" });
   await page.getByLabel("Title").first().fill(`${title} mine`);
   await db().from("workout_items").delete().eq("id", blocks!.find((b) => b.title === "Row")!.id).throwOnError();

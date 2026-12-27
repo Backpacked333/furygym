@@ -1,4 +1,4 @@
--- Fury Co. Athletics — access helpers and RPCs.
+-- Hyrox — access helpers and RPCs.
 -- Business rules live here so the iOS app and the web console share one implementation.
 
 -- ---------------------------------------------------------------------------------------------

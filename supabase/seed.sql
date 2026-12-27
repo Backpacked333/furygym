@@ -1,11 +1,11 @@
 -- Demo data for LOCAL development only (`supabase db reset`). Never run against production:
 -- it creates accounts with a published password.
 --
---   owner@furyco.test    Owner      password: FuryDemo123!
---   coach@furyco.test    Coach
---   alex@furyco.test     Athlete — unlimited membership, waiver signed, enrolled in Selection Prep
---   sam@furyco.test      Athlete — 10-class pack
---   jordan@furyco.test   Athlete — new signup, no membership or waiver yet
+--   owner@hyrox.test    Owner      password: HyroxDemo123!
+--   coach@hyrox.test    Coach
+--   alex@hyrox.test     Athlete — unlimited membership, waiver signed, enrolled in Selection Prep
+--   sam@hyrox.test      Athlete — 10-class pack
+--   jordan@hyrox.test   Athlete — new signup, no membership or waiver yet
 
 do $$
 declare
@@ -45,11 +45,11 @@ begin
   -- Accounts -----------------------------------------------------------------------------------
   for v_user in
     select * from (values
-      (v_owner, 'owner@furyco.test', 'Braydon Owner'),
-      (v_coach, 'coach@furyco.test', 'Casey Coach'),
-      (v_alex, 'alex@furyco.test', 'Alex Athlete'),
-      (v_sam, 'sam@furyco.test', 'Sam Packholder'),
-      (v_jordan, 'jordan@furyco.test', 'Jordan Newcomer')
+      (v_owner, 'owner@hyrox.test', 'Braydon Owner'),
+      (v_coach, 'coach@hyrox.test', 'Casey Coach'),
+      (v_alex, 'alex@hyrox.test', 'Alex Athlete'),
+      (v_sam, 'sam@hyrox.test', 'Sam Packholder'),
+      (v_jordan, 'jordan@hyrox.test', 'Jordan Newcomer')
     ) as u (id, email, full_name)
   loop
     insert into auth.users (
@@ -58,7 +58,7 @@ begin
       confirmation_token, email_change, email_change_token_new, recovery_token
     ) values (
       '00000000-0000-0000-0000-000000000000', v_user.id, 'authenticated', 'authenticated',
-      v_user.email, extensions.crypt('FuryDemo123!', extensions.gen_salt('bf')), now(),
+      v_user.email, extensions.crypt('HyroxDemo123!', extensions.gen_salt('bf')), now(),
       '{"provider":"email","providers":["email"]}'::jsonb,
       jsonb_build_object('full_name', v_user.full_name), now(), now(), '', '', '', ''
     );
@@ -74,7 +74,7 @@ begin
   update public.gym_members set role = 'owner' where user_id = v_owner;
   update public.gym_members set role = 'coach' where user_id = v_coach;
   update public.gym_secrets set display_token = 'demo-display-token' where gym_id = v_gym;
-  update public.gyms set milestone_reward = 'a free Fury Co. tee' where id = v_gym;
+  update public.gyms set milestone_reward = 'a free Hyrox tee' where id = v_gym;
 
   -- Plans and waiver -----------------------------------------------------------------------------
   insert into public.membership_plans (gym_id, name, description, kind, price_cents, billing_interval, position)
@@ -92,9 +92,9 @@ begin
 
   insert into public.waivers (gym_id, title, body, version)
   values (v_gym, 'Liability Waiver & Membership Agreement',
-    E'PLACEHOLDER TEXT — replace with the agreement approved by Fury Co. counsel.\n\n'
+    E'PLACEHOLDER TEXT — replace with the agreement approved by Hyrox counsel.\n\n'
     'I understand that physical training involves risk of injury. I confirm that I am physically '
-    'able to take part, that I will follow coach instruction, and that I release Fury Co. Athletics '
+    'able to take part, that I will follow coach instruction, and that I release Hyrox '
     'from liability to the extent permitted by law.', 1)
   returning id into v_waiver;
 

@@ -29,7 +29,7 @@ but could not be exercised end to end here (says why). **Not built** = out of th
 | Community | Built, iPhone part checked by automated builds only | Members who join can share a finished workout (result, records, visit milestone), give high-fives and comment, and see a leaderboard for each workout with Rx and Scaled apart. Nothing is posted by itself. Report, block, a word filter, take-down and mute are included, because the App Store requires them. Today's top five can be shown on the gym TV, for members who agreed |
 | Apple Health and Apple Watch | Built, unverified | Off until an athlete connects it. Shows heart rate, calories and time from the workout their watch recorded next to the one they logged, and saves workouts done in the live mode to Apple Health. They can add average heart rate and calories to a workout they share. There is no watch app. Needs a real iPhone and watch to try |
 | WHOOP | Built, unverified | Off until the gym registers an app with WHOOP. Shows strain, heart rate and calories next to the workout an athlete logged, and today's recovery on the Today screen, to that athlete only. They can add the workout numbers to a workout they share; recovery is never shared. Tested against a stand-in for WHOOP, never with a real account. WHOOP lets 10 members connect until it approves more |
-| Fury Hub | Built | News, video links, member offers and a link to the shop, posted in the console and opened from Today in the app. Everything opens in the browser; nothing is sold or redeemed there |
+| Hyrox Hub | Built | News, video links, member offers and a link to the shop, posted in the console and opened from Today in the app. Everything opens in the browser; nothing is sold or redeemed there |
 | Referrals | Not built | |
 
 ### B. Coach programming and facility display
@@ -109,7 +109,7 @@ These are defaults, each a setting rather than hard-coded. Change them if they a
 
 ## Suggested pilot
 
-1. Fury Co. coaches use the console for programming and the TV display alongside Wodify.
+1. Hyrox coaches use the console for programming and the TV display alongside Wodify.
 2. A small athlete group installs the app through TestFlight and logs training; staff add their
    memberships by hand ("carried over from Wodify"), so no payment moves yet.
 3. One online program is sold for real through Stripe to prove checkout, calendars and reporting.
@@ -117,7 +117,7 @@ These are defaults, each a setting rather than hard-coded. Change them if they a
 
 ## Design
 
-Both clients follow the Fury design system supplied on 10 November 2026: true-black canvas, grouped
+Both clients follow the design system supplied on 10 November 2026: true-black canvas, grouped
 dark surfaces, red accent, track colours (Strength red, Engine orange, Selection indigo), pill
 buttons and, on iOS, a floating tab bar with a check-in button.
 
@@ -159,6 +159,6 @@ Said plainly, so nothing here is mistaken for done:
   phone is still to try.
 - **No real Stripe call has been made.** Checkout and the webhook are tested against constructed
   Stripe events and a fake Stripe client. The first live test-mode purchase is still to do.
-- **The release lanes (fastlane) have never run** — they need Fury Co.'s Apple account.
+- **The release lanes (fastlane) have never run** — they need Hyrox's Apple account.
 - **Nothing is deployed.** No Supabase project, Vercel project or Stripe account was touched.
 - **The waiver text is a placeholder** and must be replaced with counsel-approved wording.

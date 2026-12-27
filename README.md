@@ -1,4 +1,4 @@
-# Fury Co. Athletics platform
+# Hyrox platform
 
 The operating system for one gym: a staff console on the web, a native iOS app for athletes, and
 the backend that connects them. This is the core pilot plus commerce — single gym, no licensing to
@@ -35,15 +35,15 @@ pnpm exec supabase status
 pnpm web:dev
 ```
 
-Open http://localhost:3000 and sign in with a demo account (password `FuryDemo123!`, local only):
+Open http://localhost:3000 and sign in with a demo account (password `HyroxDemo123!`, local only):
 
 | Email | Role |
 |---|---|
-| `owner@furyco.test` | Owner — everything, including money and settings |
-| `coach@furyco.test` | Coach — programming, classes, members' training |
-| `alex@furyco.test` | Athlete with an unlimited membership and an online program |
-| `sam@furyco.test` | Athlete on a 10-class pack |
-| `jordan@furyco.test` | New athlete: no membership, waiver unsigned |
+| `owner@hyrox.test` | Owner — everything, including money and settings |
+| `coach@hyrox.test` | Coach — programming, classes, members' training |
+| `alex@hyrox.test` | Athlete with an unlimited membership and an online program |
+| `sam@hyrox.test` | Athlete on a 10-class pack |
+| `jordan@hyrox.test` | New athlete: no membership, waiver unsigned |
 
 The gym TV display for the demo data is at http://localhost:3000/display/demo-display-token, and the
 front-desk check-in scanner is at http://localhost:3000/admin/checkin.
@@ -60,12 +60,12 @@ brew install xcodegen
 ```
 
 ```bash
-cd apps/ios && cp Config/Config.example.xcconfig Config/Config.xcconfig && xcodegen && open FuryCo.xcodeproj
+cd apps/ios && cp Config/Config.example.xcconfig Config/Config.xcconfig && xcodegen && open Hyrox.xcodeproj
 ```
 
 Fill in `Config/Config.xcconfig` first (Supabase URL and anon key, web app URL, your Apple team).
 To use the local stack from the simulator, use the `127.0.0.1` values at the bottom of that file.
-`FuryCo.xcodeproj` is generated from `project.yml`; re-run `xcodegen` after adding files.
+`Hyrox.xcodeproj` is generated from `project.yml`; re-run `xcodegen` after adding files.
 
 ## Tests
 
@@ -74,7 +74,7 @@ To use the local stack from the simulator, use the `127.0.0.1` values at the bot
 | `pnpm db:test` | Access rules per role, booking and waitlist (including races), program calendars, logging and PRs, display, reports, QR check-in codes, freezes |
 | `pnpm web:test` | Stripe webhook against the real database with a fake Stripe, checkout building, time zones, CSV |
 | `pnpm web:e2e` | Browser tests: coach publishes → display and athlete see it; check-in; reports; signup and waiver |
-| `swift test --package-path apps/ios/Packages/FuryCore` | iOS rules and models, decoded from responses captured from the real backend |
+| `swift test --package-path apps/ios/Packages/HyroxCore` | iOS rules and models, decoded from responses captured from the real backend |
 
 The browser tests assume freshly seeded data: run `pnpm db:reset` first. GitHub Actions runs all of
 these, and builds and tests the iOS app on macOS, on every push that touches the relevant part.

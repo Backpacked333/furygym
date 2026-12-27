@@ -9,11 +9,11 @@ const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISO
 
 beforeAll(async () => {
   gym = await gymId();
-  owner = await signIn("owner@furyco.test");
-  coach = await signIn("coach@furyco.test");
+  owner = await signIn("owner@hyrox.test");
+  coach = await signIn("coach@hyrox.test");
 });
 
-describe("Fury Hub", () => {
+describe("Hyrox Hub", () => {
   it("shows athletes what is published and still current, and staff everything", async () => {
     const athlete = await newAthlete("hub-reader");
     const rows = [

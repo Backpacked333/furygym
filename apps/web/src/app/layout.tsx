@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Fury Co. Athletics", template: "%s · Fury Co. Athletics" },
-  description: "Training, classes and programs from Fury Co. Athletics.",
+  title: { default: "Hyrox", template: "%s · Hyrox" },
+  description: "Training, classes and programs from Hyrox.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

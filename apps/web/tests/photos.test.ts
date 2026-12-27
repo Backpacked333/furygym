@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { photoFor } from "@/lib/photos";
 
 describe("photoFor", () => {
-  // The same table is checked in FuryCore's StockPhotoTests, so the app and the site agree.
+  // The same table is checked in HyroxCore's StockPhotoTests, so the app and the site agree.
   it.each([
     ["Squat Day", "Strength", "squat"],
     ["Noon Engine", "Engine", "row"],

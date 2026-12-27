@@ -8,8 +8,8 @@ let owner: SupabaseClient;
 let coach: SupabaseClient;
 beforeAll(async () => {
   gym = await gymId();
-  owner = await signIn("owner@furyco.test");
-  coach = await signIn("coach@furyco.test");
+  owner = await signIn("owner@hyrox.test");
+  coach = await signIn("coach@hyrox.test");
 });
 
 type Athlete = Awaited<ReturnType<typeof newAthlete>>;

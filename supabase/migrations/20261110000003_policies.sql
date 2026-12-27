@@ -1,4 +1,4 @@
--- Fury Co. Athletics — views, row-level security and grants.
+-- Hyrox — views, row-level security and grants.
 -- Rule of thumb: athletes see their own rows, coaches see the gym and write programming,
 -- admins/owners manage the gym, money tables are written only by the service role.
 

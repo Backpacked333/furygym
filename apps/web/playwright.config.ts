@@ -25,7 +25,7 @@ export default defineConfig({
     // key is ever used in tests.
     env: {
       ANTHROPIC_BASE_URL: "http://127.0.0.1:4010", ANTHROPIC_API_KEY: "test-key", ANTHROPIC_MODEL: "stand-in",
-      APNS_BASE_URL: "http://127.0.0.1:4011", APNS_KEY_ID: "TESTKEY123", APNS_TEAM_ID: "TESTTEAM12", APNS_BUNDLE_ID: "com.furyco.athletics",
+      APNS_BASE_URL: "http://127.0.0.1:4011", APNS_KEY_ID: "TESTKEY123", APNS_TEAM_ID: "TESTTEAM12", APNS_BUNDLE_ID: "com.hyroxgym.athletics",
       APNS_PRIVATE_KEY: newKey().pem, PUSH_SECRET: "test-push-secret",
     },
   },

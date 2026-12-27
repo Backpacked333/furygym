@@ -2,12 +2,12 @@ import { expect, test } from "@playwright/test";
 import { db, PASSWORD, signIn } from "./helpers";
 
 test("a new athlete signs up, signs the waiver, and is told plainly when payments are off", async ({ page }) => {
-  const email = `e2e-${Date.now()}@test.furyco.test`;
+  const email = `e2e-${Date.now()}@test.hyrox.test`;
   await page.goto("/");
   await page.getByRole("link", { name: "Create an account" }).click();
   await page.getByLabel("Full name").fill("Erin Endtoend");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill("FuryDemo123!");
+  await page.getByLabel("Password").fill("HyroxDemo123!");
   await page.getByRole("button", { name: "Create account" }).click();
 
   await expect(page).toHaveURL(/\/account$/);
@@ -32,7 +32,7 @@ test("a new athlete signs up, signs the waiver, and is told plainly when payment
 });
 
 test("athletes are kept out of the staff console", async ({ page }) => {
-  await signIn(page, "alex@furyco.test");
+  await signIn(page, "alex@hyrox.test");
   await expect(page).toHaveURL(/\/account$/);
   await page.goto("/admin/members");
   await expect(page).toHaveURL(/\/account$/);
@@ -50,7 +50,7 @@ test("signed-out visitors are sent to sign in, and can browse programs", async (
 });
 
 test("signing in before confirming the email says so, and a second sign-up points to sign-in", async ({ page }) => {
-  const email = `e2e-unconfirmed-${Date.now()}@test.furyco.test`;
+  const email = `e2e-unconfirmed-${Date.now()}@test.hyrox.test`;
   const { data, error } = await db().auth.admin.createUser({ email, password: PASSWORD, email_confirm: false, user_metadata: { full_name: "Una Unconfirmed" } });
   expect(error).toBeNull();
 
@@ -71,7 +71,7 @@ test("signing in before confirming the email says so, and a second sign-up point
 
     await page.goto("/join");
     await page.getByLabel("Full name").fill("Alex Again");
-    await page.getByLabel("Email").fill("alex@furyco.test");
+    await page.getByLabel("Email").fill("alex@hyrox.test");
     await page.getByLabel("Password").fill(PASSWORD);
     await page.getByRole("button", { name: "Create account" }).click();
     await expect(page.getByText("That email already has an account. Sign in instead.")).toBeVisible();
