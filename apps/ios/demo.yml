@@ -3,17 +3,17 @@
 include: [project.yml]
 
 targets:
-  FuryCoFilms:
+  HyroxFilms:
     type: bundle.ui-testing
     platform: iOS
     sources: [../../demo/iphone/Films.swift]
     dependencies:
-      - target: FuryCo
+      - target: Hyrox
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).films
-        TEST_TARGET_NAME: FuryCo
+        TEST_TARGET_NAME: Hyrox
   # Fills Apple Health with what a watch would have recorded.
   WatchData:
     type: application
@@ -26,16 +26,16 @@ targets:
         INFOPLIST_KEY_NSHealthShareUsageDescription: Prepares the demo.
         INFOPLIST_KEY_NSHealthUpdateUsageDescription: Prepares the demo.
         CODE_SIGN_ENTITLEMENTS: ../../demo/iphone/WatchData.entitlements
-        PRODUCT_BUNDLE_IDENTIFIER: com.furyco.watchdata
+        PRODUCT_BUNDLE_IDENTIFIER: com.hyroxgym.watchdata
 
 schemes:
   Films:
     build:
       targets:
-        FuryCo: all
-        FuryCoWidgets: all
+        Hyrox: all
+        HyroxWidgets: all
         WatchData: all
-        FuryCoFilms: [test]
+        HyroxFilms: [test]
     test:
       config: Debug
-      targets: [FuryCoFilms]
+      targets: [HyroxFilms]

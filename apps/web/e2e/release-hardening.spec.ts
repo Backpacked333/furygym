@@ -31,12 +31,12 @@ test("a delivered recovery link works in another browser, changes the password a
     // Never include a one-time email token in a failing navigation message.
     await recovered.goto(link).catch(() => { throw new Error("Could not open the recovery email link"); });
     await expect(recovered.getByRole("heading", { name: "Choose a new password" })).toBeVisible();
-    await recovered.getByLabel("New password", { exact: true }).fill("NewFuryPassword456!");
-    await recovered.getByLabel("Confirm new password").fill("NewFuryPassword456!");
+    await recovered.getByLabel("New password", { exact: true }).fill("NewHyroxPassword456!");
+    await recovered.getByLabel("Confirm new password").fill("NewHyroxPassword456!");
     await recovered.getByRole("button", { name: "Update password" }).click();
     await expect(recovered.getByRole("status")).toContainText("Password updated");
     await expect(asUser(email)).rejects.toThrow();
-    const authenticated = await asUser(email, "NewFuryPassword456!");
+    const authenticated = await asUser(email, "NewHyroxPassword456!");
     expect((await authenticated.auth.getUser()).data.user?.id).toBe(created.data.user.id);
     await recovered.goto(link).catch(() => { throw new Error("Could not check a reused recovery link"); });
     await expect(recovered.getByRole("main").getByRole("alert")).toContainText("invalid, expired");
@@ -49,7 +49,7 @@ test("a delivered recovery link works in another browser, changes the password a
 
 test("one-off scheduling rejects a missing DST time without losing staff input", async ({ page }) => {
   const title = `DST regression ${randomUUID()}`;
-  await signIn(page, "owner@furyco.test");
+  await signIn(page, "owner@hyrox.test");
   await page.goto("/admin/schedule");
   const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Add class", exact: true }) });
   await form.getByLabel("Title", { exact: true }).fill(title);

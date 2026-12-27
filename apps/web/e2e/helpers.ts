@@ -2,7 +2,7 @@ import { execSync } from "node:child_process";
 import { createClient } from "@supabase/supabase-js";
 import { expect, type Page } from "@playwright/test";
 
-export const PASSWORD = "FuryDemo123!";
+export const PASSWORD = "HyroxDemo123!";
 
 let cached: { url: string; anonKey: string; serviceKey: string } | undefined;
 

@@ -5,7 +5,7 @@ const ALEX = "00000000-0000-4000-a000-000000000011";
 
 it("gives a coach the adherence the athlete sees, and tells an athlete nothing", async () => {
   const gym = await gymId();
-  const [alex, coach] = [await signIn("alex@furyco.test"), await signIn("coach@furyco.test")];
+  const [alex, coach] = [await signIn("alex@hyrox.test"), await signIn("coach@hyrox.test")];
   const { data: today } = await alex.rpc("gym_today", { p_gym: gym });
   const from = new Date(Date.parse(`${today}T00:00:00Z`) - 83 * 86_400_000).toISOString().slice(0, 10);
   const { data: calendar } = await alex.rpc("my_calendar", { p_from: from, p_to: today });

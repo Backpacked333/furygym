@@ -5,7 +5,7 @@ const ATHLETE = "00000000-0000-4000-a000-000000000011";
 
 test("no staff page scrolls sideways on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await signIn(page, "owner@furyco.test");
+  await signIn(page, "owner@hyrox.test");
   for (const path of ["", "/members", `/members/${ATHLETE}`, "/memberships", "/plans", "/programming", "/programming/workouts/new", "/programs", "/schedule", "/exercises", "/checkin", "/display", "/reports", "/activity", "/hub", "/community"]) {
     await page.goto(`/admin${path}`);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path || "/").toBeLessThanOrEqual(390);
@@ -13,7 +13,7 @@ test("no staff page scrolls sideways on a phone", async ({ page }) => {
 });
 
 test("a closed block with a problem opens instead of silently refusing to save", async ({ page }) => {
-  await signIn(page, "coach@furyco.test");
+  await signIn(page, "coach@hyrox.test");
   await page.goto(`/admin/programming/workouts/new?date=${addDays(await gymToday(), 45)}`, { waitUntil: "networkidle" });
   await page.getByLabel("Title").first().fill("Never saved");
   const add = page.getByRole("button", { name: "Add block", exact: true });
@@ -33,7 +33,7 @@ test("a closed block with a problem opens instead of silently refusing to save",
 });
 
 test("a closed block with an unfinished clock or benchmark opens on save", async ({ page }) => {
-  await signIn(page, "coach@furyco.test");
+  await signIn(page, "coach@hyrox.test");
   await page.goto(`/admin/programming/workouts/new?date=${addDays(await gymToday(), 45)}`, { waitUntil: "networkidle" });
   await page.getByLabel("Title").first().fill("Never saved");
   const add = page.getByRole("button", { name: "Add block", exact: true });
@@ -61,7 +61,7 @@ test("a closed block with an unfinished clock or benchmark opens on save", async
 
 test("on a phone, logging and the clock are inside the open block", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await signIn(page, "coach@furyco.test");
+  await signIn(page, "coach@hyrox.test");
   await page.goto(`/admin/programming/workouts/new?date=${addDays(await gymToday(), 45)}`, { waitUntil: "networkidle" });
   await expect(page.getByLabel("Search exercises")).toBeHidden();
   await page.getByRole("button", { name: /^Exercise library/ }).click();

@@ -12,7 +12,7 @@ const programs: string[] = [];
 beforeAll(async () => {
   gym = await gymId();
   today = (await service().rpc("gym_today", { p_gym: gym })).data;
-  coach = await signIn("coach@furyco.test");
+  coach = await signIn("coach@hyrox.test");
   athlete = await newAthlete("save-workout");
   await makeMember(athlete.id);
 });

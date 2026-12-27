@@ -5,10 +5,10 @@ import { join } from "node:path";
 import { chromium, fresh, prepared, signIn, SITE } from "./lib.mjs";
 
 const out = fresh(process.argv[2] ?? "demo/out/web");
-const sql = (q) => execSync(`docker exec -i supabase_db_furygym psql -qAt -U postgres`, { input: q }).toString().trim();
+const sql = (q) => execSync(`docker exec -i supabase_db_hyroxgym psql -qAt -U postgres`, { input: q }).toString().trim();
 const id = (q) => sql(q).split("\n")[0];
 const TODAY = "public.gym_today((select id from public.gyms where is_default))";
-const member = id("select id from public.profiles where email = 'alex@furyco.test'");
+const member = id("select id from public.profiles where email = 'alex@hyrox.test'");
 const session = id(`select id from public.class_sessions where title = 'Morning Strength' and (starts_at at time zone (select timezone from public.gyms where is_default))::date = ${TODAY}`);
 const workout = id(`select id from public.workouts where scheduled_date = ${TODAY} and track_id = (select id from public.tracks where slug = 'strength')`);
 const program = id("select id from public.programs");
@@ -35,7 +35,7 @@ async function shoot(prefix, options, email, pages) {
     const zone = page.getByLabel("Timezone");
     if (await zone.count()) await zone.fill("America/Chicago");
     const link = page.getByTestId("display-url");
-    if (await link.count()) await link.evaluate((el) => { el.textContent = el.textContent.replace("http://localhost:3000", "https://furyco.example"); });
+    if (await link.count()) await link.evaluate((el) => { el.textContent = el.textContent.replace("http://localhost:3000", "https://hyrox.example"); });
     await page.waitForTimeout(400);
     await page.screenshot({ path: join(out, `${prefix}-${name}.png`) });
     if (process.env.FULL) await page.screenshot({ path: join(out, `${prefix}-${name}-full.png`), fullPage: true });
@@ -44,10 +44,10 @@ async function shoot(prefix, options, email, pages) {
 }
 const desk = { viewport: { width: 1440, height: 900 } };
 const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
-await shoot("staff", desk, "owner@furyco.test", STAFF);
+await shoot("staff", desk, "owner@hyrox.test", STAFF);
 await shoot("member", desk, null, PUBLIC);
-await shoot("member", desk, "alex@furyco.test", [["account", "/account"], ["purchase-done", "/checkout/success"]]);
-await shoot("phone", phone, "coach@furyco.test", STAFF.filter(([n]) => ["dashboard", "schedule", "class-roster", "athlete", "check-in"].includes(n)));
+await shoot("member", desk, "alex@hyrox.test", [["account", "/account"], ["purchase-done", "/checkout/success"]]);
+await shoot("phone", phone, "coach@hyrox.test", STAFF.filter(([n]) => ["dashboard", "schedule", "class-roster", "athlete", "check-in"].includes(n)));
 await shoot("tv", { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 }, null, [["display", "/display/demo-display-token"]]);
 await browser.close();
 ai.close();

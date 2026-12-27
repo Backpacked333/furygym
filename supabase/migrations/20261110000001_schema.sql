@@ -1,4 +1,4 @@
--- Fury Co. Athletics — core schema.
+-- Hyrox — core schema.
 -- Every business table carries gym_id. The pilot runs a single gym, but nothing below assumes it.
 
 create extension if not exists pgcrypto with schema extensions;
@@ -506,7 +506,7 @@ create table public.stripe_events (
 -- ---------------------------------------------------------------------------------------------
 with g as (
   insert into public.gyms (name, slug, is_default)
-  values ('Fury Co. Athletics', 'fury-co', true)
+  values ('Hyrox', 'hyrox', true)
   returning id
 ), s as (
   insert into public.gym_secrets (gym_id) select id from g

@@ -4,10 +4,10 @@
 #
 #   pnpm db:start && demo/load.sh
 #
-# Sign in as owner@, coach@ or alex@furyco.test with the password in supabase/seed.sql.
+# Sign in as owner@, coach@ or alex@hyrox.test with the password in supabase/seed.sql.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-sql() { docker exec -i supabase_db_furygym psql -qAt -U postgres -v ON_ERROR_STOP=1 "$@"; }
+sql() { docker exec -i supabase_db_hyroxgym psql -qAt -U postgres -v ON_ERROR_STOP=1 "$@"; }
 
 pnpm exec supabase db reset --no-seed >/dev/null 2>&1
 # It should be just before the 9 AM class whenever this runs: people arriving, a day still ahead.

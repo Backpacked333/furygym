@@ -13,8 +13,8 @@ const claim = (client: SupabaseClient, kind = "import") => client.rpc("claim_ai_
 
 beforeAll(async () => {
   gym = await gymId();
-  coach = await signIn("coach@furyco.test");
-  owner = await signIn("owner@furyco.test");
+  coach = await signIn("coach@hyrox.test");
+  owner = await signIn("owner@hyrox.test");
   athlete = await newAthlete("ai");
 });
 beforeEach(clear);
@@ -109,7 +109,7 @@ describe("lift records as they stood on a day", () => {
         expect.objectContaining({ exercise_name: `Light ${athlete.id}`, reps: 10, load: 20, performed_on: "2026-01-02" }),
         expect.objectContaining({ exercise_name: `Heavy ${athlete.id}`, reps: 5, load: 225, performed_on: "2026-01-05" }),
       ]);
-      expect(await records(await signIn("sam@furyco.test"))).toEqual([]);
+      expect(await records(await signIn("sam@hyrox.test"))).toEqual([]);
     } finally {
       await db.from("workouts").delete().eq("id", workout.id);
       await db.from("exercises").delete().in("id", [id("Heavy"), id("Light")]);

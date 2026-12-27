@@ -14,11 +14,11 @@ export default async function ResetPasswordPage({ searchParams }: PageProps<"/re
   const canUpdate = user && !error && request !== "1";
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col justify-center px-6 py-12">
-      <p className="text-xs font-semibold uppercase tracking-widest text-accent">Fury Co. Athletics</p>
+      <p className="text-xs font-semibold uppercase tracking-widest text-accent">Hyrox</p>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight">{canUpdate ? "Choose a new password" : "Reset your password"}</h1>
       {canUpdate ? (
         <>
-          <p className="mt-3 text-sm text-muted">Updating the password for {user.email}. Then sign in again on the web or in the Fury Co. app.</p>
+          <p className="mt-3 text-sm text-muted">Updating the password for {user.email}. Then sign in again on the web or in the Hyrox app.</p>
           <ActionForm action={updatePassword} className="mt-6 space-y-4" resetOnSuccess={false}>
             <input type="hidden" name="user_id" value={user.id} />
             <Field label="New password"><Input name="password" type="password" autoComplete="new-password" minLength={8} required /></Field>
@@ -30,7 +30,7 @@ export default async function ResetPasswordPage({ searchParams }: PageProps<"/re
       ) : (
         <>
           {error ? <p role="alert" className="mt-3 text-sm text-bad">This reset link is invalid, expired, already used, or was opened in a different browser. Request a new link below.</p> : null}
-          <p className="mt-3 text-sm text-muted">Open the email link in this same browser. After changing your password, use it to sign in on the web or in the Fury Co. app.</p>
+          <p className="mt-3 text-sm text-muted">Open the email link in this same browser. After changing your password, use it to sign in on the web or in the Hyrox app.</p>
           <ActionForm action={sendPasswordReset} className="mt-6 space-y-4">
             <Field label="Email"><Input name="email" type="email" autoComplete="email" required /></Field>
             <SubmitButton className="w-full">Email me a reset link</SubmitButton>
