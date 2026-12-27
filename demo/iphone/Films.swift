@@ -481,7 +481,11 @@ final class Films: XCTestCase {
             tap(front("Sign in"))
             type("alex@furyco.test", in: app.textFields["Email"])
             type("FuryDemo123!", in: app.secureTextFields["Password"])
-            tap(front("Sign in"))
+            // On a simulator that has just started, a tap can get lost.
+            for _ in 0..<3 where !home.exists {
+                front("Sign in").tap()
+                if home.waitForExistence(timeout: 15) { break }
+            }
         }
         need(signedIn ? home : welcome, 40)
         pause(1.5)
