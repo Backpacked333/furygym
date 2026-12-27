@@ -170,12 +170,12 @@ struct ClassRow: View {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 8) {
                     Slant().fill(Color(hex: session.trackColor)).frame(width: 8, height: 14)
-                    Text(session.title).font(.headline).lineLimit(2)
+                    Text(session.title).font(.headline).lineLimit(2).minimumScaleFactor(0.85)
                 }
-                if let coach = session.coachName { Text("Coach \(coach)").font(.footnote).foregroundStyle(FC.label2) }
+                if let coach = session.coachName { Text(coach).font(.footnote).foregroundStyle(FC.label2).lineLimit(1).accessibilityLabel("Coach \(coach)") }
                 SeatRow(booked: session.bookedCount, capacity: session.capacity, mine: mine)
             }
-            Spacer(minLength: 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
             status
         }
         .padding(.horizontal, 16)

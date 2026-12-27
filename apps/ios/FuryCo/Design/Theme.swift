@@ -529,7 +529,7 @@ struct StatStrip: View {
             ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.label).font(.footnote).foregroundStyle(FC.label2).lineLimit(1).minimumScaleFactor(0.8)
-                    Text(item.value).font(FC.metric(34)).contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.5)
+                    Text(item.value).font(FC.metric(items.count > 3 ? 28 : 34)).contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.5).frame(height: 38)
                     Text(item.unit).font(.footnote).foregroundStyle(FC.label2).lineLimit(1)
                 }
                 .padding(.leading, index == 0 ? 0 : 14)
