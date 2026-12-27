@@ -8,7 +8,7 @@ test("staff answer a report, mute its author and block a word", async ({ page })
   const words = `Rude ${randomUUID().slice(0, 8)}`;
   const word = `zz${randomUUID().slice(0, 6)}`;
   const { data: gym } = await db().from("gyms").select("id").eq("is_default", true).single().throwOnError();
-  const [athlete, coach] = [await asUser("alex@hyrox.test"), await asUser("coach@hyrox.test")];
+  const [athlete, coach] = [await asUser("alex@furyco.test"), await asUser("coach@furyco.test")];
   const { data: log } = await db().from("workout_logs").select("id").eq("user_id", ATHLETE).limit(1).single().throwOnError();
   for (const client of [athlete, coach]) await client.rpc("join_community", { p_gym: gym!.id }).throwOnError();
   const seen = async () => JSON.stringify((await coach.rpc("community_feed", { p_gym: gym!.id })).data).includes(words);
@@ -16,7 +16,7 @@ test("staff answer a report, mute its author and block a word", async ({ page })
     const { data: post } = await athlete.rpc("share_workout", { p_log: log!.id, p_caption: words }).throwOnError();
     await coach.rpc("report_community", { p_reason: "abuse", p_post: post }).throwOnError();
 
-    await signIn(page, "coach@hyrox.test");
+    await signIn(page, "coach@furyco.test");
     await page.goto("/admin");
     await page.getByTestId("needs-attention").getByRole("link", { name: "Review now" }).click();
     const report = page.getByTestId("community-report").filter({ hasText: words });
@@ -50,7 +50,7 @@ test("staff answer a report, mute its author and block a word", async ({ page })
 });
 
 test("the gym display shows today's results once staff switch them on", async ({ page }) => {
-  const athlete = await asUser("alex@hyrox.test");
+  const athlete = await asUser("alex@furyco.test");
   const { data: gym } = await db().from("gyms").select("id").eq("is_default", true).single().throwOnError();
   const { data: workout } = await db().from("workouts").insert({ gym_id: gym!.id, title: "Race day", status: "published", publish_at: new Date(Date.now() - 60_000).toISOString(), scheduled_date: await gymToday() }).select("id").single().throwOnError();
   try {
@@ -63,7 +63,7 @@ test("the gym display shows today's results once staff switch them on", async ({
     await expect(board).toHaveCount(1);
     await expect(board.getByTestId("display-results")).toHaveCount(0);
 
-    await signIn(page, "coach@hyrox.test");
+    await signIn(page, "coach@furyco.test");
     await page.goto("/admin/display");
     await page.getByLabel("Show today’s results").check({ force: true });
     await page.getByRole("button", { name: "Update display" }).click();

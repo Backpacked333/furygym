@@ -1,8 +1,8 @@
 # Xcode project definition. Generate the project with:  cd apps/ios && xcodegen
-# (brew install xcodegen). Hyrox.xcodeproj and Hyrox/Info.plist are generated, not committed.
-name: Hyrox
+# (brew install xcodegen). FuryCo.xcodeproj and FuryCo/Info.plist are generated, not committed.
+name: FuryCo
 options:
-  bundleIdPrefix: com.hyroxgym
+  bundleIdPrefix: com.furyco
   deploymentTarget:
     iOS: "17.0"
   createIntermediateGroups: true
@@ -24,27 +24,27 @@ packages:
   Supabase:
     url: https://github.com/supabase/supabase-swift
     from: "2.55.0"
-  HyroxCore:
-    path: Packages/HyroxCore
+  FuryCore:
+    path: Packages/FuryCore
 
 targets:
-  Hyrox:
+  FuryCo:
     type: application
     platform: iOS
     sources:
-      - path: Hyrox
-        excludes: ["Info.plist", "Hyrox.entitlements"]
+      - path: FuryCo
+        excludes: ["Info.plist", "FuryCo.entitlements"]
       - path: Shared
     dependencies:
-      - target: HyroxWidgets
+      - target: FuryCoWidgets
       - package: Supabase
         product: Supabase
-      - package: HyroxCore
-        product: HyroxCore
+      - package: FuryCore
+        product: FuryCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
-        PRODUCT_NAME: Hyrox
+        PRODUCT_NAME: FuryCo
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
@@ -52,14 +52,14 @@ targets:
     # Push notifications. Xcode changes this to "production" itself when it signs for TestFlight
     # and the App Store. The App ID needs the Push Notifications and HealthKit capabilities.
     entitlements:
-      path: Hyrox/Hyrox.entitlements
+      path: FuryCo/FuryCo.entitlements
       properties:
         aps-environment: development
         com.apple.developer.healthkit: true
     info:
-      path: Hyrox/Info.plist
+      path: FuryCo/Info.plist
       properties:
-        CFBundleDisplayName: Hyrox
+        CFBundleDisplayName: Fury Co.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true
@@ -68,12 +68,12 @@ targets:
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         UIUserInterfaceStyle: Dark
-        # The app only talks HTTPS to Supabase, the Hyrox web app and Stripe's hosted pages.
+        # The app only talks HTTPS to Supabase, the Fury Co. web app and Stripe's hosted pages.
         ITSAppUsesNonExemptEncryption: false
-        # hyroxgym://checkout/success brings the athlete back from Stripe Checkout.
+        # furyco://checkout/success brings the athlete back from Stripe Checkout.
         CFBundleURLTypes:
           - CFBundleURLName: $(APP_BUNDLE_ID)
-            CFBundleURLSchemes: [hyroxgym]
+            CFBundleURLSchemes: [furyco]
         # The live workout on the lock screen and in the Dynamic Island.
         NSSupportsLiveActivities: true
         # A cancelled class wakes the app so it can drop the reminder it had set.
@@ -82,19 +82,19 @@ targets:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         # Asked only when an athlete switches on "Add to calendar" while reserving a class.
-        NSCalendarsWriteOnlyAccessUsageDescription: Hyrox adds the classes you reserve to your calendar.
+        NSCalendarsWriteOnlyAccessUsageDescription: Fury Co. adds the classes you reserve to your calendar.
         # Asked only when an athlete connects Apple Health.
-        NSHealthShareUsageDescription: Hyrox shows the heart rate and calories of workouts you log here. They stay on this iPhone unless you add them to a workout you share with the gym.
-        NSHealthUpdateUsageDescription: Hyrox saves workouts you finish in the app to Apple Health.
+        NSHealthShareUsageDescription: Fury Co. shows the heart rate and calories of workouts you log here. They stay on this iPhone unless you add them to a workout you share with the gym.
+        NSHealthUpdateUsageDescription: Fury Co. saves workouts you finish in the app to Apple Health.
         SupabaseURL: $(SUPABASE_URL)
         SupabaseAnonKey: $(SUPABASE_ANON_KEY)
         WebBaseURL: $(WEB_BASE_URL)
 
-  HyroxWidgets:
+  FuryCoWidgets:
     type: app-extension
     platform: iOS
     sources:
-      - path: HyroxWidgets
+      - path: FuryCoWidgets
         excludes: ["Info.plist"]
       - path: Shared
     settings:
@@ -105,38 +105,38 @@ targets:
         CODE_SIGN_STYLE: Automatic
         SKIP_INSTALL: YES
     info:
-      path: HyroxWidgets/Info.plist
+      path: FuryCoWidgets/Info.plist
       properties:
-        CFBundleDisplayName: Hyrox
+        CFBundleDisplayName: Fury Co.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
 
-  HyroxTests:
+  FuryCoTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [HyroxTests]
+    sources: [FuryCoTests]
     dependencies:
-      - target: Hyrox
-      - package: HyroxCore
-        product: HyroxCore
+      - target: FuryCo
+      - package: FuryCore
+        product: FuryCore
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).tests
 
 schemes:
-  Hyrox:
+  FuryCo:
     build:
       targets:
-        Hyrox: all
-        HyroxWidgets: all
-        HyroxTests: [test]
+        FuryCo: all
+        FuryCoWidgets: all
+        FuryCoTests: [test]
     run:
       config: Debug
     test:
       config: Debug
-      targets: [HyroxTests]
+      targets: [FuryCoTests]
     archive:
       config: Release

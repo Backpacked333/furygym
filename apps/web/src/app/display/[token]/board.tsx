@@ -188,8 +188,9 @@ export function DisplayBoard({ token, preview = false, initial }: { token: strin
     <main ref={board} data-status={status} className="flex h-screen flex-col overflow-hidden bg-black px-[4.2vw] py-[3.2vw] text-white" style={{ backgroundImage: "radial-gradient(60% 55% at 85% 0%, rgba(233,21,45,0.22), rgba(233,21,45,0) 70%)" }}>
       <header className="flex shrink-0 items-center justify-between gap-[3vw]">
         <div className="flex items-center gap-[1.4vw]">
-          <span className="brand flex items-center justify-center text-white" style={{ width: "3.8vw", height: "3.8vw", borderRadius: "1vw", fontSize: "2.3vw", lineHeight: 1, background: "linear-gradient(160deg, #ff4b4e 0%, #c8102e 100%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.35)" }}>H</span>
-          <span className="brand text-[2.4vw] leading-none">{data.gym}</span>
+          <span className="brand flex items-center justify-center text-white" style={{ width: "3.8vw", height: "3.8vw", borderRadius: "1vw", fontSize: "2.3vw", lineHeight: 1, background: "linear-gradient(160deg, #ff4b4e 0%, #c8102e 100%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.35)" }}>F</span>
+          <span className="brand text-[2.4vw] leading-none">{data.gym.replace(/ athletics$/i, "")}</span>
+          <span className="text-[1.2vw] font-bold uppercase leading-none tracking-[0.3vw] text-accent">Athletics</span>
         </div>
         <div className="flex items-center gap-[2.2vw]">
           <div className="text-right text-[1.5vw] leading-[1.25] text-white/65">

@@ -7,7 +7,7 @@ import { chromium, film, fresh, prepared, signIn } from "./lib.mjs";
 
 const out = fresh(process.argv[2] ?? "demo/out/films");
 const only = process.argv.slice(3);
-const sql = (q) => execSync("docker exec -i supabase_db_hyroxgym psql -qAt -U postgres", { input: q }).toString().trim().split("\n")[0];
+const sql = (q) => execSync("docker exec -i supabase_db_furygym psql -qAt -U postgres", { input: q }).toString().trim().split("\n")[0];
 const DESK = { width: 1440, height: 900 };
 const nav = (page, name) => page.getByRole("link", { name, exact: true }).first();
 
@@ -22,7 +22,7 @@ const signedIn = async (email, size = DESK) => {
 const FILMS = {
   async "coach-writes-a-workout"(file) {
     sql("delete from public.workouts where title = 'Lower Body Builder'; delete from public.ai_usage");
-    const context = await signedIn("coach@hyrox.test");
+    const context = await signedIn("coach@furyco.test");
     await film(context, file, DESK, async (d) => {
       const { page } = d;
       await d.open("/admin/programming"); await d.roll();
@@ -49,7 +49,7 @@ const FILMS = {
   },
 
   async "coach-runs-the-day"(file) {
-    const context = await signedIn("coach@hyrox.test");
+    const context = await signedIn("coach@furyco.test");
     await film(context, file, DESK, async (d) => {
       const { page } = d;
       await d.open("/admin"); await d.roll(); await d.pause(1500);
@@ -73,7 +73,7 @@ const FILMS = {
   },
 
   async "owner-checks-the-business"(file) {
-    const context = await signedIn("owner@hyrox.test");
+    const context = await signedIn("owner@furyco.test");
     await film(context, file, DESK, async (d) => {
       const { page } = d;
       await d.open("/admin"); await d.roll(); await d.pause(1200);
@@ -93,7 +93,7 @@ const FILMS = {
   },
 
   async "online-programs"(file) {
-    const context = await signedIn("owner@hyrox.test");
+    const context = await signedIn("owner@furyco.test");
     await film(context, file, DESK, async (d) => {
       const { page } = d;
       await d.open("/admin/programs"); await d.roll();
@@ -122,13 +122,13 @@ const FILMS = {
   },
 
   async "gym-tv"(file) {
-    const context = await signedIn("coach@hyrox.test");
+    const context = await signedIn("coach@furyco.test");
     sql("update public.gym_secrets set display_seen_at = now(); update public.display_state set message = null");
     const parts = [file.replace(".mp4", "-1.mp4"), file.replace(".mp4", "-2.mp4")];
     await film(context, parts[0], DESK, async (d) => {
       const { page } = d;
       await d.open("/admin/display");
-      await page.getByTestId("display-url").evaluate((el) => { el.textContent = el.textContent.replace("http://localhost:3000", "https://hyrox.example"); });
+      await page.getByTestId("display-url").evaluate((el) => { el.textContent = el.textContent.replace("http://localhost:3000", "https://furyco.example"); });
       await d.roll();
       await d.type(page.getByLabel("Message banner"), "Holiday hours: open gym until 8 PM", 45);
       await d.click(page.getByRole("button", { name: "Update display" }), 2000);
@@ -154,7 +154,7 @@ const FILMS = {
   },
 
   async "community-care"(file) {
-    const context = await signedIn("coach@hyrox.test");
+    const context = await signedIn("coach@furyco.test");
     await film(context, file, DESK, async (d) => {
       const { page } = d;
       await d.open("/admin"); await d.roll();
@@ -172,9 +172,9 @@ const FILMS = {
   },
 
   async "front-desk-check-in"(file) {
-    const context = await signedIn("coach@hyrox.test");
+    const context = await signedIn("coach@furyco.test");
     const waiting = "from public.bookings b join public.class_sessions s on s.id = b.session_id where b.status = 'booked' and s.title = 'Morning Strength' and s.starts_at < now() + interval '1 hour' and s.starts_at > now() - interval '30 minutes'";
-    const people = execSync("docker exec -i supabase_db_hyroxgym psql -qAt -U postgres", { input: `select b.user_id ${waiting} limit 2` }).toString().trim().split("\n");
+    const people = execSync("docker exec -i supabase_db_furygym psql -qAt -U postgres", { input: `select b.user_id ${waiting} limit 2` }).toString().trim().split("\n");
     // The code each athlete's phone would show at this moment.
     const code = (user) => `FC1:${user}:` + sql(`insert into public.checkin_secrets (user_id, secret) values ('${user}', encode(extensions.gen_random_bytes(16), 'hex')) on conflict do nothing;
       select private.checkin_code(secret, floor(extract(epoch from now()) / 30)::bigint) from public.checkin_secrets where user_id = '${user}'`);

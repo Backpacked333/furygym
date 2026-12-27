@@ -7,7 +7,7 @@ export async function getLegal() {
   const supabase = createPublicClient();
   const { data: gym } = await supabase.from("gyms").select("id, name").eq("is_default", true).maybeSingle();
   const { data: legal } = gym ? await supabase.from("gym_legal").select("support_email, privacy_policy, terms, updated_at").eq("gym_id", gym.id).maybeSingle() : { data: null };
-  return { gymName: gym?.name ?? "Hyrox", legal };
+  return { gymName: gym?.name ?? "Fury Co. Athletics", legal };
 }
 
 export function LegalLinks({ className = "" }: { className?: string }) {

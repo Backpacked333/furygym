@@ -16,7 +16,7 @@ beforeEach(() => {
   const { url, anonKey, serviceKey } = localEnv();
   const values = {
     NEXT_PUBLIC_SUPABASE_URL: url, NEXT_PUBLIC_SUPABASE_ANON_KEY: anonKey, SUPABASE_SERVICE_ROLE_KEY: serviceKey,
-    APNS_BASE_URL: apple.url, APNS_KEY_ID: "KEY1234567", APNS_TEAM_ID: "TEAM123456", APNS_BUNDLE_ID: "com.hyroxgym.athletics", APNS_PRIVATE_KEY: key.pem, PUSH_SECRET: "job-secret",
+    APNS_BASE_URL: apple.url, APNS_KEY_ID: "KEY1234567", APNS_TEAM_ID: "TEAM123456", APNS_BUNDLE_ID: "com.furyco.athletics", APNS_PRIVATE_KEY: key.pem, PUSH_SECRET: "job-secret",
   };
   for (const [name, value] of Object.entries(values)) vi.stubEnv(name, value);
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -68,7 +68,7 @@ describe("sending to Apple", () => {
     expect(await send(one)).toEqual(["sent"]);
     const [{ headers, token }] = apple.sent;
     expect(token).toBe(one.token);
-    expect(headers).toMatchObject({ ":method": "POST", "apns-topic": "com.hyroxgym.athletics", "apns-push-type": "alert", "apns-priority": "10", "apns-collapse-id": "booking-1", "apns-expiration": String(Date.parse("2026-12-29T12:00:00Z") / 1000) });
+    expect(headers).toMatchObject({ ":method": "POST", "apns-topic": "com.furyco.athletics", "apns-push-type": "alert", "apns-priority": "10", "apns-collapse-id": "booking-1", "apns-expiration": String(Date.parse("2026-12-29T12:00:00Z") / 1000) });
     const signed = readAuthorization(headers.authorization, key.publicKey);
     expect(signed).toMatchObject({ alg: "ES256", kid: "KEY1234567", iss: "TEAM123456" });
     expect(Math.abs(signed.iat - Date.now() / 1000)).toBeLessThan(60);

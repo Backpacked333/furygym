@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Captures real responses from the local Supabase stack, using exactly the queries the iOS app
-// sends, and saves them as test fixtures for HyroxCore. Run after changing the schema or a query:
+// sends, and saves them as test fixtures for FuryCore. Run after changing the schema or a query:
 //
 //   pnpm db:reset && node apps/ios/scripts/refresh-fixtures.mjs
 //
@@ -11,7 +11,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const out = join(here, "../Packages/HyroxCore/Tests/HyroxCoreTests/Fixtures");
+const out = join(here, "../Packages/FuryCore/Tests/FuryCoreTests/Fixtures");
 const raw = execSync("pnpm exec supabase status -o json", { cwd: join(here, "../../.."), stdio: ["ignore", "pipe", "ignore"] }).toString();
 const status = JSON.parse(raw.slice(raw.indexOf("{")));
 const base = status.API_URL;
@@ -21,13 +21,13 @@ async function signIn(email) {
   const res = await fetch(`${base}/auth/v1/token?grant_type=password`, {
     method: "POST",
     headers: { apikey: anon, "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password: "HyroxDemo123!" }),
+    body: JSON.stringify({ email, password: "FuryDemo123!" }),
   });
   if (!res.ok) throw new Error(`sign in failed: ${await res.text()}`);
   return res.json();
 }
 
-const session = await signIn("alex@hyrox.test");
+const session = await signIn("alex@furyco.test");
 const headers = { apikey: anon, Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" };
 
 async function get(path) {
@@ -47,7 +47,7 @@ const day = (offset) => new Date(Date.now() + offset * 86_400_000).toISOString()
 
 mkdirSync(out, { recursive: true });
 
-// Keep these select lists identical to Hyrox/Data/Backend.swift.
+// Keep these select lists identical to FuryCo/Data/Backend.swift.
 const gym = await get("gyms?select=id,name,timezone,booking_window_days,cancel_cutoff_minutes,ios_program_purchase_link,milestone_visits,milestone_reward&is_default=eq.true");
 save("gym", gym);
 save("profile", await get(`profiles?select=id,email,full_name,phone,units,emergency_contact_name,emergency_contact_phone&id=eq.${session.user.id}`));

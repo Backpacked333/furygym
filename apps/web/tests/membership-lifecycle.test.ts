@@ -17,7 +17,7 @@ import { updateMembership } from "@/app/admin/members/actions";
 
 beforeAll(async () => {
   gym = await gymId();
-  owner = await signIn("owner@hyrox.test");
+  owner = await signIn("owner@furyco.test");
   ownerId = (await owner.auth.getUser()).data.user!.id;
   today = (await service().rpc("gym_today", { p_gym: gym })).data;
 });

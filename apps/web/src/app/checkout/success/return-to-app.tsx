@@ -10,7 +10,7 @@ export function ReturnToApp({ href }: { href: string }) {
   }, [href]);
   return (
     <a href={href} className="mt-6 inline-flex btn-filled rounded-full px-5 py-2.5 text-[15px] font-semibold text-white">
-      Return to the Hyrox app
+      Return to the Fury Co. app
     </a>
   );
 }

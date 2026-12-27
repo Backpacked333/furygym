@@ -154,7 +154,7 @@ describe("book_class", () => {
     expect((await a.client.rpc("check_in", { p_booking: booking.data.id })).error).not.toBeNull();
     expect((await b.client.from("bookings").select("id").eq("id", booking.data.id)).data).toHaveLength(0);
 
-    const coach = await signIn("coach@hyrox.test");
+    const coach = await signIn("coach@furyco.test");
     const checked = await coach.rpc("check_in", { p_booking: booking.data.id });
     expect(checked.data.status).toBe("attended");
     expect(checked.data.checked_in_at).not.toBeNull();
@@ -174,8 +174,8 @@ describe("generate_sessions", () => {
   it("is admin-only and safe to run twice", async () => {
     const admin = service();
     const { data: gym } = await admin.from("gyms").select("id").eq("is_default", true).single();
-    const owner = await signIn("owner@hyrox.test");
-    const athlete = await signIn("alex@hyrox.test");
+    const owner = await signIn("owner@furyco.test");
+    const athlete = await signIn("alex@furyco.test");
     const from = "2031-03-03"; // a Monday, far from seeded data
     const to = "2031-03-09";
 

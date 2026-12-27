@@ -3,7 +3,7 @@ import { addDays, gymId, makeMember, newAthlete, newSession, service, signIn } f
 
 let gym: string;
 let owner: Awaited<ReturnType<typeof signIn>>;
-beforeAll(async () => { gym = await gymId(); owner = await signIn("owner@hyrox.test"); });
+beforeAll(async () => { gym = await gymId(); owner = await signIn("owner@furyco.test"); });
 const db = service();
 async function pair() {
   const a = await newAthlete("reserved");

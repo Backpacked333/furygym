@@ -39,7 +39,7 @@ export function createTokenClient(accessToken: string) {
  */
 export function createAdminClient(actorId?: string) {
   return createPlainClient<Database>(env.supabaseUrl, env.supabaseServiceRoleKey, {
-    global: { fetch: withDeadlockRetry(env.supabaseUrl), headers: actorId ? { "x-hyrox-actor": actorId } : undefined },
+    global: { fetch: withDeadlockRetry(env.supabaseUrl), headers: actorId ? { "x-fury-actor": actorId } : undefined },
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }

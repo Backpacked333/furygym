@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
-/* Hyrox design system tokens: true-black canvas, iOS-style grouped
-   surfaces, red as the single accent, and one colour per training track. */
+/* Fury Co. design system tokens (from "Fury Design System"): true-black canvas, iOS-style grouped
+   surfaces, Fury red as the single accent, and one colour per training track. */
 @theme inline {
   --color-bg: #000000;
   --color-chrome: #0e0e10;

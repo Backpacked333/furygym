@@ -1,4 +1,4 @@
--- Hyrox Hub: what the gym wants its athletes to see, reached from Today in the app.
+-- Fury Hub: what the gym wants its athletes to see, reached from Today in the app.
 -- Announcements, videos on YouTube, member offers and a link to the shop. Nothing is sold here.
 
 create table public.hub_posts (

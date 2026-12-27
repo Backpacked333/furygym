@@ -133,7 +133,7 @@ export default async function PlansPage() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Attendance milestone (visits)" hint="The app counts check-ins toward this."><Input name="milestone_visits" type="number" min={1} max={1000} defaultValue={gym.milestone_visits} /></Field>
-              <Field label="Milestone reward" hint="Shown as “20 visits earns …”. Leave empty for no reward."><Input name="milestone_reward" defaultValue={gym.milestone_reward ?? ""} placeholder="a free Hyrox tee" /></Field>
+              <Field label="Milestone reward" hint="Shown as “20 visits earns …”. Leave empty for no reward."><Input name="milestone_reward" defaultValue={gym.milestone_reward ?? ""} placeholder="a free Fury Co. tee" /></Field>
             </div>
             <div className="border-t border-line">
               <Toggle

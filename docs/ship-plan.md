@@ -1,4 +1,4 @@
-# Ship plan: what is needed to deliver Hyrox to the client
+# Ship plan: what is needed to deliver Fury Co. Athletics to the client
 
 This is the single list of everything that stands between the current code and a client who is
 using it. It says who has to supply each thing, in what order the work happens, and how we know
@@ -74,7 +74,7 @@ Things the client should know before signing off:
 |---|---|---|
 | 1 | Stripe account for the legal entity that takes the money | Business details and bank account verified by Stripe. We need the test-mode secret key first, the live key only after test mode passes. |
 | 2 | Apple Developer Program membership in the business's name | Paid yearly to Apple. Organisation enrolment needs a D-U-N-S number and can take days to weeks. Start this first; it is the slowest item. |
-| 3 | A domain or subdomain for the website, and access to its DNS | For example `app.your-domain.com`. Also needed to verify the email sender. |
+| 3 | A domain or subdomain for the website, and access to its DNS | For example `app.furyco.com`. Also needed to verify the email sender. |
 | 4 | An email sending service (SMTP) on that domain | Any transactional provider. Without it, confirmation and reset emails will not reliably arrive. |
 | 5 | Only for AI: an Anthropic account with its own API key and a monthly spending limit | The gym is limited to 50 requests a day. A rough, unmeasured guess is 5 to 10 US cents for an import and less for a reply. |
 | 6 | Email address of the first owner | That account is promoted to owner by hand once (section 5, step 4). The owner then assigns admins and coaches in the console. |
@@ -84,7 +84,7 @@ Things the client should know before signing off:
 
 | # | Decision | Default if nobody decides |
 |---|---|---|
-| 1 | Gym name and timezone | "Hyrox", America/Chicago |
+| 1 | Gym name and timezone | "Fury Co. Athletics", America/Chicago |
 | 2 | Waiver and membership agreement text, approved by their lawyer | None. Until a waiver is published, athletes can book without signing anything. |
 | 3 | Plans and prices: memberships, intro offer, class packs, drop-in, online programs | None; there is nothing to buy until plans exist. |
 | 4 | Booking rules: how far ahead booking opens, free-cancellation cutoff | 14 days ahead, 60 minutes before class |

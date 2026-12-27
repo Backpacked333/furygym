@@ -9,8 +9,8 @@ let owner: SupabaseClient;
 let coach: SupabaseClient;
 beforeAll(async () => {
   gym = await gymId();
-  owner = await signIn("owner@hyrox.test");
-  coach = await signIn("coach@hyrox.test");
+  owner = await signIn("owner@furyco.test");
+  coach = await signIn("coach@furyco.test");
 });
 // Each test looks at the whole queue, so none may leave anything in it.
 afterEach(async () => { await db.from("push_devices").delete().neq("token", "").throwOnError(); });

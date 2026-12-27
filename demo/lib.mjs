@@ -39,7 +39,7 @@ export async function signIn(context, email) {
   const page = await context.newPage();
   await page.goto(`${SITE}/login`);
   await page.getByLabel("Email").first().fill(email);
-  await page.getByLabel("Password").fill("HyroxDemo123!");
+  await page.getByLabel("Password").fill("FuryDemo123!");
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((u) => !/login/.test(u.pathname));
   await page.close();

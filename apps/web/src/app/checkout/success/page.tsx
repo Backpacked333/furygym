@@ -10,7 +10,7 @@ export default async function CheckoutSuccess({ searchParams }: PageProps<"/chec
   const fromPortal = params.portal === "1";
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col items-start justify-center px-6">
-      <p className="text-xs font-semibold uppercase tracking-widest text-accent">Hyrox</p>
+      <p className="text-xs font-semibold uppercase tracking-widest text-accent">Fury Co. Athletics</p>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight">{fromPortal ? "All set" : "You're in"}</h1>
       <p className="mt-2 text-sm text-muted">
         {fromPortal

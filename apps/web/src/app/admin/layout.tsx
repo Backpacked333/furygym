@@ -33,7 +33,7 @@ const sections: { title: string; items: Item[] }[] = [
     items: [
       { href: "/admin/display", label: "Displays", icon: "display" },
       { href: "/admin/checkin", label: "Check-in", icon: "qr" },
-      { href: "/admin/hub", label: "Hyrox Hub", icon: "megaphone" },
+      { href: "/admin/hub", label: "Fury Hub", icon: "megaphone" },
       { href: "/admin/community", label: "Community", icon: "heart" },
     ],
   },

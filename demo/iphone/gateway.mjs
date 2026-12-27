@@ -7,7 +7,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { createHmac, randomUUID } from "node:crypto";
 import { createServer, request as forward } from "node:http";
 
-const { DEMO_JWT_SECRET: secret, DEMO_PSQL = "psql -d hyrox", DEMO_OUT = ".", DEMO_DEVICE = "booted", REST_PORT = "54330", PORT = "54321" } = process.env;
+const { DEMO_JWT_SECRET: secret, DEMO_PSQL = "psql -d furyco", DEMO_OUT = ".", DEMO_DEVICE = "booted", REST_PORT = "54330", PORT = "54321" } = process.env;
 const b64 = (v) => Buffer.from(typeof v === "string" ? v : JSON.stringify(v)).toString("base64url");
 export const sign = (claims) => {
   const body = `${b64({ alg: "HS256", typ: "JWT" })}.${b64(claims)}`;
@@ -72,7 +72,7 @@ async function film(url) {
   return [200, {}];
 }
 
-const ALEX = "(select id from public.profiles where email = 'alex@hyrox.test')";
+const ALEX = "(select id from public.profiles where email = 'alex@furyco.test')";
 const AS = (who) => `select set_config('request.jwt.claims', json_build_object('sub', ${who}, 'role', 'authenticated')::text, false);`;
 const STAGE = {
   // Somebody gives up their place in the class Alex is waiting for. The database moves Alex up by itself.
@@ -85,7 +85,7 @@ const STAGE = {
       where s.id = (select session_id from freed);`,
   // The coach answers the workout Alex has just saved.
   reply: `with log as (select l.id, w.title from public.workout_logs l join public.workouts w on w.id = l.workout_id where l.user_id = ${ALEX} order by l.created_at desc limit 1),
-      said as (insert into public.coach_feedback (log_id, coach_id, body) select id, (select id from public.profiles where email = 'coach@hyrox.test'),
+      said as (insert into public.coach_feedback (log_id, coach_id, body) select id, (select id from public.profiles where email = 'coach@furyco.test'),
         'That last set moved well. Depth was the same as the first four, so the weight is yours now. We go up five pounds next week.' from log)
     select json_build_object('kind', 'reply', 'id', id, 'title', 'Your coach replied', 'body', format('About %s.', title)) from log;`,
   // Alex has logged today's workout, unless a film before this one did.
@@ -118,7 +118,7 @@ function stage(url) {
     if (!done) throw new Error(`nothing to do for ${step}`);
     // The same contents our server sends to Apple (apps/web/src/lib/push/message.ts).
     if (done.kind && !process.env.DEMO_NO_SIMULATOR) {
-      simctl(["push", DEMO_DEVICE, "com.hyroxgym.athletics", "-"], JSON.stringify({ aps: { alert: { title: done.title, body: done.body }, sound: "default" }, kind: done.kind, id: done.id }));
+      simctl(["push", DEMO_DEVICE, "com.furyco.athletics", "-"], JSON.stringify({ aps: { alert: { title: done.title, body: done.body }, sound: "default" }, kind: done.kind, id: done.id }));
     }
     return [200, done];
   }

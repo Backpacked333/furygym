@@ -75,7 +75,7 @@ Specific protections, each covered by a test:
   sold inside an app, with an exception that lets apps on the US storefront link out to a web
   purchase. So: programs are bought on the website; the app shows what the athlete owns; and the
   "view on website" link appears only on the US storefront and can be switched off from the console
-  (Plans & settings) without an app update. If Hyrox later wants in-app purchase, entitlements
+  (Plans & settings) without an app update. If Fury Co. later wants in-app purchase, entitlements
   are already separate from how they were paid for.
 - Stripe fees are recorded per payment from Stripe's own balance records, so reports show gross,
   tax, fees, refunds and net separately rather than assuming fees.
@@ -122,8 +122,8 @@ what was shared.
 
 ## Apple Health
 
-`Hyrox/Data/Health.swift` is the only file that talks to HealthKit. The rules for which recorded workout
-belongs to a log are in HyroxCore (`HealthMatch.swift`), where they are tested.
+`FuryCo/Data/Health.swift` is the only file that talks to HealthKit. The rules for which recorded workout
+belongs to a log are in FuryCore (`HealthMatch.swift`), where they are tested.
 
 - **Read when shown, never stored.** The app keeps only which workout an athlete picked, on the phone.
 - **It asks rather than guesses.** A workout during a class they booked, or the only training that day, is

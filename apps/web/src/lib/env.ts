@@ -46,6 +46,6 @@ export const env = {
     return clientId && clientSecret ? { clientId, clientSecret } : null;
   },
   get iosAppScheme() {
-    return process.env.IOS_APP_SCHEME || "hyroxgym";
+    return process.env.IOS_APP_SCHEME || "furyco";
   },
 };

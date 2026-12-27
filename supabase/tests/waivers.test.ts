@@ -18,7 +18,7 @@ const inForce = async () => (await waivers()).filter((w) => w.active).map((w) =>
 
 beforeAll(async () => {
   gym = await gymId();
-  [owner, coach, athlete] = await Promise.all([signIn("owner@hyrox.test"), signIn("coach@hyrox.test"), signIn("alex@hyrox.test")]);
+  [owner, coach, athlete] = await Promise.all([signIn("owner@furyco.test"), signIn("coach@furyco.test"), signIn("alex@furyco.test")]);
   original = await waivers();
 });
 
@@ -97,16 +97,16 @@ describe("who the change log names", () => {
     expect(await lastActor(membership.id)).toBeNull();
 
     // The server, acting for the owner.
-    expect((await touch(actingFor({ "x-hyrox-actor": staff.user!.id }), 2)).error).toBeNull();
+    expect((await touch(actingFor({ "x-fury-actor": staff.user!.id }), 2)).error).toBeNull();
     expect(await lastActor(membership.id)).toBe(staff.user!.id);
 
     // Not a user id: ignored, and the change still goes through.
-    expect((await touch(actingFor({ "x-hyrox-actor": "not-a-uuid" }), 3)).error).toBeNull();
+    expect((await touch(actingFor({ "x-fury-actor": "not-a-uuid" }), 3)).error).toBeNull();
     expect(await lastActor(membership.id)).toBeNull();
 
     // A signed-in admin is always themselves, whatever the header says.
     const { data: session } = await owner.auth.getSession();
-    const spoof = actingFor({ "x-hyrox-actor": me.user!.id, Authorization: `Bearer ${session.session!.access_token}` }, localEnv().anonKey);
+    const spoof = actingFor({ "x-fury-actor": me.user!.id, Authorization: `Bearer ${session.session!.access_token}` }, localEnv().anonKey);
     const { data: changed, error } = await touch(spoof, 4);
     expect(error).toBeNull();
     expect(changed).toHaveLength(1);
