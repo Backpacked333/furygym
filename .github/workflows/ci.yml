@@ -66,6 +66,19 @@ jobs:
         working-directory: apps/web
         run: pnpm exec playwright install --with-deps chromium
 
+      # One browser test runs the camera box's own code against the site, fed a stick figure
+      # instead of a camera, so the box has to be installed here too.
+      - name: Install the camera box
+        run: |
+          python3 -m venv services/vision/.venv
+          services/vision/.venv/bin/pip install --quiet -e "services/vision[dev]"
+
+      - name: Camera box tests (counting, following, linking, on made-up figures)
+        working-directory: services/vision
+        run: |
+          .venv/bin/ruff check .
+          .venv/bin/python -m pytest -q
+
       - name: Browser end-to-end tests
         run: pnpm web:e2e
         env:

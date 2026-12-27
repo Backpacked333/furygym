@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+# Never commit what a box holds: its key, its queue, or anything recorded.
+config.yaml
+*.sqlite3
+recordings/

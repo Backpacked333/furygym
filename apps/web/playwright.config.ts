@@ -27,6 +27,7 @@ export default defineConfig({
       ANTHROPIC_BASE_URL: "http://127.0.0.1:4010", ANTHROPIC_API_KEY: "test-key", ANTHROPIC_MODEL: "stand-in",
       APNS_BASE_URL: "http://127.0.0.1:4011", APNS_KEY_ID: "TESTKEY123", APNS_TEAM_ID: "TESTTEAM12", APNS_BUNDLE_ID: "com.furyco.athletics",
       APNS_PRIVATE_KEY: newKey().pem, PUSH_SECRET: "test-push-secret",
+      VISION_PHOTO_KEY: "e2e-photo-key-that-is-long-enough-to-use",
     },
   },
 });
