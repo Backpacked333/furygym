@@ -123,8 +123,7 @@ private struct CommunityWelcome: View {
                     point("person.fill", "You appear as \(name)", "Only members of the gym who joined can see you.")
                 }
                 CommunityChoices(onLeaderboards: $onLeaderboards, onTV: $onTV)
-                Text("Be good to each other. Bullying, hate, sexual content and spam are not tolerated: anyone can report a post or block a person, and the gym removes what breaks this and stops whoever wrote it from posting. By joining you agree to this and to the [Terms of service](\(model.backend.webBaseURL.appending(path: "terms").absoluteString)).")
-                    .font(.footnote).foregroundStyle(FC.label2).padding(.horizontal, 4)
+                Text(rules).font(.footnote).foregroundStyle(FC.label2).padding(.horizontal, 4)
                 ErrorText(message: error)
             }
             .padding(16)
@@ -133,6 +132,12 @@ private struct CommunityWelcome: View {
         .bottomBar {
             Button(joining ? "Joining…" : "Join the community") { Task { await join() } }.buttonStyle(.fcFilled).disabled(joining)
         }
+    }
+
+    /// Made into a string first: a link is only recognised in the finished text.
+    private var rules: LocalizedStringKey {
+        let text = "Be good to each other. Bullying, hate, sexual content and spam are not tolerated: anyone can report a post or block a person, and the gym removes what breaks this and stops whoever wrote it from posting. By joining you agree to this and to the [Terms of service](\(model.backend.webBaseURL.appending(path: "terms").absoluteString))."
+        return LocalizedStringKey(text)
     }
 
     private func point(_ icon: String, _ title: String, _ detail: String) -> some View {
@@ -559,7 +564,8 @@ struct ShareWorkoutCard: View {
     @State private var error: String?
 
     var body: some View {
-        Group {
+        // A stack rather than a group: an empty group has nothing for the task below to run on.
+        VStack(spacing: 0) {
             if let me, me.available, !me.muted {
                 FCard {
                     HStack(spacing: 12) {

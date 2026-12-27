@@ -327,6 +327,12 @@ describe("leaderboards", () => {
     expect(await screen()).toBeNull();
     await db.from("display_state").update({ show_results: true }).eq("gym_id", gym).throwOnError();
     expect(await screen()).toEqual({ title: "Row", score: "time", tier: null, rows: [{ rank: 1, name: "On S.", value: 95 }] });
+    // Rx and "neither" are one list here too, as on the leaderboard in the app.
+    const rx = await member("Rx Too");
+    await join(rx, true, true);
+    await log(rx, w, [{ workout_item_id: w.items[1], time_seconds: 90 }], "rx");
+    expect((await screen()).rows.map((r: { name: string }) => r.name)).toEqual(["Rx T.", "On S."]);
+    await join(rx, true, false);
     await join(shown, true, false);
     expect(await screen()).toBeNull();
     await db.from("display_state").update(before!).eq("gym_id", gym).throwOnError();

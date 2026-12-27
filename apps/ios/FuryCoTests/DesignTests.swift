@@ -58,9 +58,12 @@ final class DesignTests: XCTestCase {
         }.background(FC.bg))
 
         let fran = UUID()
-        let board = (1...5).map {
-            LeaderboardRow(itemId: fran, title: "Fran", score: .time, tier: .rx, rank: $0, userId: UUID(), name: "Athlete \($0)", isMe: $0 == 3, value: Double(180 + $0 * 12))
+        let places = (1...5).map { place in
+            """
+            {"item_id":"\(fran)","title":"Fran","score":"time","tier":"rx","rank":\(place),"user_id":"\(UUID())","name":"Athlete \(place)","is_me":\(place == 3),"value":\(180 + place * 12)}
+            """
         }
+        let board = try JSONCoding.decoder().decode([LeaderboardRow].self, from: Data("[\(places.joined(separator: ","))]".utf8))
         try await picture("13-leaderboard", ScrollView { LeaderboardList(title: "Race day", rows: board, unit: .lb).padding(16) }.background(FC.bg))
     }
 }

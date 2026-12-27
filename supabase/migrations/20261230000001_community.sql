@@ -563,7 +563,7 @@ begin
 end $$;
 
 -- The top five for a screen on the wall, from the last ranked block, which is where the day's race is.
--- Rx results if there are any. Only members who agreed to be on screens.
+-- Scaled only when there is nothing else. Only members who agreed to be on screens.
 create function private.display_results(p_workout uuid)
 returns jsonb language sql stable security definer set search_path = '' as $$
   with agreed as (
@@ -573,10 +573,10 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     join public.community_members m on m.gym_id = w.gym_id and m.user_id = r.user_id and m.on_tv
     join public.profiles p on p.id = r.user_id),
   board as (
-    select item_id, tier from agreed order by item_position desc, item_id, case tier when 'rx' then 0 when 'scaled' then 2 else 1 end limit 1),
+    select item_id, tier is not distinct from 'scaled' as scaled from agreed order by item_position desc, item_id, 2 limit 1),
   top as (
     select a.*, rank() over (order by case when a.score = 'time' then a.value else -a.value end) as place
-    from agreed a join board b on b.item_id = a.item_id and b.tier is not distinct from a.tier
+    from agreed a join board b on b.item_id = a.item_id and b.scaled = (a.tier is not distinct from 'scaled')
     order by place, a.name limit 5)
   select jsonb_build_object('title', min(title), 'score', min(score), 'tier', min(tier),
     'rows', jsonb_agg(jsonb_build_object('rank', place, 'name', name, 'value', value) order by place, name))
