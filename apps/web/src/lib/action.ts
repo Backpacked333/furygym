@@ -11,6 +11,8 @@ const friendly: Record<string, string> = {
   capacity_below_bookings: "Capacity cannot be lower than the number of occupied places.",
   nonexistent_local_time: "The schedule includes a time that does not exist when the clocks change. Change that class time or generate a different date range.",
   ambiguous_local_time: "The schedule includes a time that occurs twice when the clocks change. Choose an unambiguous class time.",
+  workout_not_found: "This workout has been deleted. Go back to the week and create it again.",
+  workout_changed: "Someone else changed this workout while you had it open. Nothing was saved. Reload to see their version, then make your change again.",
   forbidden: "You do not have permission to do that.",
   invalid_range: "Choose a range of up to 180 days.",
   program_already_started: "The program has already started.",

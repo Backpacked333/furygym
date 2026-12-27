@@ -1558,6 +1558,9 @@ isOneToOne: false
               "fee_cents": number,"gross_cents": number,"kind": Database["public"]['Enums']["payment_kind"],"net_cents": number,"payments": number,"refunded_cents": number,"revenue_stream": Database["public"]['Enums']["revenue_stream"],"tax_cents": number
             }[]
                            },
+"save_workout":
+{ Args: { "p_day"?: number,"p_gym": string,"p_id"?: string,"p_items": Json,"p_program"?: string,"p_week"?: number,"p_workout": Json }; Returns: string
+                           },
 "set_enrollment_start":
 { Args: { "p_enrollment": string,"p_start": string }; Returns: {
               "created_at": string,
