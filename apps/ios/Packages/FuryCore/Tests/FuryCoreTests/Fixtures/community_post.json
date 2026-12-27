@@ -1,6 +1,6 @@
 {
   "post": {
-    "id": "6b46381d-fbc7-48a0-8850-07c4ab64717c",
+    "id": "be8ef041-e8ad-42a9-a858-f91beb56fce9",
     "prs": [
       {
         "reps": 5,
@@ -15,10 +15,12 @@
     "caption": "Moved well today",
     "is_mine": true,
     "user_id": "00000000-0000-4000-a000-000000000011",
+    "calories": 412,
     "comments": 1,
     "is_staff": false,
     "milestone": null,
-    "created_at": "2026-12-27T02:43:58.174979+00:00",
+    "created_at": "2026-12-27T03:44:36.047772+00:00",
+    "heart_rate": 148,
     "high_fived": true,
     "high_fives": 1,
     "track_color": "#FF4245",
@@ -28,14 +30,14 @@
   },
   "comments": [
     {
-      "id": "38e52655-ebaf-4a68-b025-9452be0d13cf",
+      "id": "90197812-88c0-4929-ba1a-464bc8dc9811",
       "body": "See you tomorrow",
       "name": "Alex A.",
       "is_mine": true,
       "user_id": "00000000-0000-4000-a000-000000000011",
       "is_staff": false,
       "can_delete": true,
-      "created_at": "2026-12-27T02:43:58.187399+00:00"
+      "created_at": "2026-12-27T03:44:36.063901+00:00"
     }
   ]
 }

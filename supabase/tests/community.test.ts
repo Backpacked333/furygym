@@ -269,6 +269,21 @@ describe("blocking and reporting", () => {
   });
 });
 
+describe("effort from a watch", () => {
+  it("is shown only when the member adds it, and goes when they share again without it", async () => {
+    const [athlete, other] = [await member("Wat Ch"), await member("See Er")];
+    const { log: id, post } = await shared(athlete);
+    const seen = async () => (await other.client.rpc("community_post", { p_post: post }).throwOnError()).data.post;
+    expect(await seen()).toMatchObject({ heart_rate: null, calories: null });
+    await athlete.client.rpc("share_workout", { p_log: id, p_heart_rate: 148, p_calories: 412 }).throwOnError();
+    expect(await seen()).toMatchObject({ heart_rate: 148, calories: 412 });
+    await athlete.client.rpc("share_workout", { p_log: id }).throwOnError();
+    expect(await seen()).toMatchObject({ heart_rate: null, calories: null });
+    expect((await athlete.client.rpc("share_workout", { p_log: id, p_heart_rate: 900 })).error).not.toBeNull();
+    expect((await other.client.rpc("share_workout", { p_log: id, p_heart_rate: 100 })).error?.message).toContain("log_not_found");
+  });
+});
+
 describe("leaderboards", () => {
   type Row = { title: string; score: string; tier: string | null; rank: number; name: string; is_me: boolean; value: number };
   const board = async (a: { client: SupabaseClient }, w: { id: string }) => (await a.client.rpc("workout_leaderboard", { p_workout: w.id }).throwOnError()).data as Row[];

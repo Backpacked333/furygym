@@ -312,6 +312,7 @@ struct LogDetailView: View {
                         }
                     }
                 }
+                FinishedWorkoutCards(logID: log.id, day: log.performedOn, inClass: log.enrollmentId == nil)
                 if let notes = log.notes, !notes.isEmpty {
                     FCard {
                         Eyebrow(text: "Your notes")

@@ -87,7 +87,7 @@ save("payments", await get("payments?select=id,description,amount_cents,refunded
 const [{ id: gymId }] = gym;
 const logs = await get("workout_logs?select=id,workout_id,enrollment_id&enrollment_id=is.null&order=performed_on.desc&limit=1");
 await rpc("join_community", { p_gym: gymId, p_on_leaderboards: true, p_on_tv: false });
-const shared = await rpc("share_workout", { p_log: logs[0].id, p_caption: "Moved well today" });
+const shared = await rpc("share_workout", { p_log: logs[0].id, p_caption: "Moved well today", p_heart_rate: 148, p_calories: 412 });
 await rpc("high_five", { p_post: shared, p_on: true });
 await rpc("add_community_comment", { p_post: shared, p_body: "See you tomorrow" });
 save("community_me", await rpc("community_me", { p_gym: gymId }));

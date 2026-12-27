@@ -251,11 +251,16 @@ struct LogWorkoutView: View {
             model.drafts.delete(key: draft.key)
             if draft.live != nil { WorkoutAlerts.endAll() }
             if saved.prs.isEmpty { Haptics.success() } else { Haptics.strong() }
+            // Only when it was done now and with the app following along: otherwise the time is not known.
+            if let trained = draft.live?.trained, draft.performedOn == DayDate(trained.end, in: model.timeZone) {
+                await model.health.save(log: saved.logId, title: workout.title, trained: trained, for: draft.ownerID)
+            }
             onSaved()
             let logs = (try? await model.backend.recentLogs(limit: 60)) ?? []
             completed = CompletedWorkout(
                 title: workout.title, result: saved, submission: submission, unit: draft.loadUnit,
-                weekStreak: WeeklyActivity.weekStreak(loggedDays: logs.map(\.performedOn), today: model.today)
+                weekStreak: WeeklyActivity.weekStreak(loggedDays: logs.map(\.performedOn), today: model.today),
+                day: draft.performedOn, inClass: route.enrollmentID == nil
             )
         } catch {
             // The draft stays on the device, so nothing typed is lost.
@@ -415,6 +420,8 @@ struct CompletedWorkout: Identifiable {
     let submission: LogSubmission
     let unit: LoadUnit
     let weekStreak: Int
+    let day: DayDate
+    let inClass: Bool
 
     var volume: Double { TrainingMath.volume(of: submission.entries) }
     var time: Double? { submission.entries.compactMap(\.timeSeconds).max() }
@@ -500,7 +507,7 @@ struct WorkoutCompleteView: View {
                     ListRow(systemImage: "bubble.left.and.bubble.right.fill", title: "Coach review", subtitle: "Feedback appears on this workout when your coach replies", showChevron: false, isLast: true)
                 }
 
-                ShareWorkoutCard(logID: result.result.logId)
+                FinishedWorkoutCards(logID: result.result.logId, day: result.day, inClass: result.inClass)
 
                 Button("View progress", action: viewProgress).buttonStyle(.fcFilled)
             }

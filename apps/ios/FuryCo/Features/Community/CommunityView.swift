@@ -119,7 +119,7 @@ private struct CommunityWelcome: View {
                 ScreenHeader(eyebrow: "Community", title: "Train together")
                 FCard {
                     point("square.and.arrow.up.fill", "You choose what to share", "Nothing is posted by itself. After a workout you can share it: your result, records and class milestones.")
-                    point("lock.fill", "The rest stays private", "Notes, effort and coach feedback are never shown.")
+                    point("lock.fill", "The rest stays private", "Notes, RPE and coach feedback are never shown. Heart rate and calories are, only if you add them to a workout.")
                     point("person.fill", "You appear as \(name)", "Only members of the gym who joined can see you.")
                 }
                 CommunityChoices(onLeaderboards: $onLeaderboards, onTV: $onTV)
@@ -424,6 +424,9 @@ struct CommunityPostCard<Comments: View, PostMenu: View>: View {
                     if let seconds = post.durationSeconds { Chip(text: SessionLength.label(seconds), color: .white, systemImage: "clock") }
                 }
             }
+            if let effort = HealthEffort.summary(heartRate: post.heartRate, calories: post.calories) {
+                Label(effort, systemImage: "heart.fill").font(.subheadline.weight(.semibold)).foregroundStyle(FC.red)
+            }
             if let visits = post.milestone {
                 award("star.fill", FC.orange, "\(visits) visits", "Class milestone")
             }
@@ -556,6 +559,9 @@ struct ShareWorkoutCard: View {
     /// Missing only where a picture of the page is drawn without an account.
     @Environment(AppModel.self) private var model: AppModel?
     let logID: UUID
+    /// What Apple Health has for it, which they can add.
+    var effort: HealthEffort?
+    @State private var addsEffort = false
     @State private var me: CommunityMe?
     @State private var postID: UUID?
     @State private var caption = ""
@@ -575,11 +581,20 @@ struct ShareWorkoutCard: View {
                         if postID != nil { Image(systemName: "checkmark.circle.fill").foregroundStyle(FC.green).accessibilityHidden(true) }
                     }
                     if postID != nil {
-                        Text("Members see your result and records, not your notes.").font(.footnote).foregroundStyle(FC.label2)
+                        Text("Members see your result and records, and heart rate and calories if you added them. Never your notes.").font(.footnote).foregroundStyle(FC.label2)
                         Button("Stop sharing") { Task { await stop() } }.buttonStyle(.fc(.gray, size: .medium, fullWidth: false)).disabled(busy)
                     } else if me.joined {
                         TextField("Say something about it (optional)", text: $caption, axis: .vertical)
                             .lineLimit(1...4).padding(14).background(FC.bg3, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        if let summary = effort?.summary {
+                            Toggle(isOn: $addsEffort) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Add heart rate and calories")
+                                    Text(summary).font(.footnote).foregroundStyle(FC.label2)
+                                }
+                            }
+                            .tint(FC.redFill)
+                        }
                         Button(busy ? "Sharing…" : "Share") { Task { await share() } }.buttonStyle(.fc(.tinted, size: .medium)).disabled(busy)
                     } else {
                         Text("Join the community to share workouts and see what others are doing.").font(.footnote).foregroundStyle(FC.label2)
@@ -613,7 +628,7 @@ struct ShareWorkoutCard: View {
         error = nil
         defer { busy = false }
         do {
-            postID = try await model.backend.shareWorkout(logID: logID, caption: caption)
+            postID = try await model.backend.shareWorkout(logID: logID, caption: caption, effort: addsEffort ? effort : nil)
             Haptics.success()
             model.didChange()
         } catch {

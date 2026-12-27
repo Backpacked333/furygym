@@ -506,6 +506,7 @@ struct SettingsView: View {
                     .disabled(saving || fullName.trimmingCharacters(in: .whitespaces).count < 2)
 
                 NotificationSettings().padding(.top, 10)
+                HealthSettings().padding(.top, 10)
 
                 ListGroup {
                     Link(destination: model.backend.webBaseURL.appending(path: "support")) { ListRow(title: "Help & support") }.buttonStyle(.plain)
@@ -575,7 +576,9 @@ struct SettingsView: View {
         error = nil
         defer { deleting = false }
         do {
+            let user = model.backend.currentUserID
             try await model.backend.deleteAccount()
+            if let user { model.health.disconnect(user) }
         } catch {
             self.error = Backend.message(for: error)
         }

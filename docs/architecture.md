@@ -120,6 +120,22 @@ what was shared.
   on the Community page. The reported words are kept even if the author deletes them.
 - **Muting** outlives leaving and joining again. What staff take down or mute is in the Activity log.
 
+## Apple Health
+
+`FuryCo/Data/Health.swift` is the only file that talks to HealthKit. The rules for which recorded workout
+belongs to a log are in FuryCore (`HealthMatch.swift`), where they are tested.
+
+- **Read when shown, never stored.** The app keeps only which workout an athlete picked, on the phone.
+- **It asks rather than guesses.** A workout during a class they booked, or the only training that day, is
+  matched. Otherwise the athlete picks.
+- **It writes only what it knows:** when a live workout started and ended. If a watch recorded the same
+  session, nothing is saved, and a copy saved before the watch synced is deleted.
+- **Two numbers can leave the phone:** average heart rate and calories, when the athlete switches that on
+  for a post (`community_posts.heart_rate`, `calories`). The gym's screens never show them, and they must
+  not be used for advertising or sent to the AI feature.
+- **Apple does not say when reading was refused.** It looks like a day with no workouts, so that card
+  explains where to check.
+
 ## Push notifications
 
 Booking or reply changes → `push_queue` → a database job each minute → `/api/push/send` → Apple → phone.
