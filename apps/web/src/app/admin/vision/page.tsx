@@ -48,7 +48,7 @@ export default async function CamerasPage() {
 
       <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat label="Members who agreed" value={counts.tracking} hint={`${counts.face} also gave a face photo`} />
-        <Stat label="Being followed now" value={counts.sessions_open} hint="Visits started by a scan at the desk" />
+        <Stat label="Visits under way" value={counts.sessions_open} hint="Started by a scan at the desk, by members who agreed" />
         <Stat label="Sets noted, last 24 hours" value={counts.sets_today} hint={`Deleted after ${gym.vision_retention_days} days`} />
         <Stat label="Boxes running" value={`${running} of ${boxes?.length ?? 0}`} tone={boxes?.length && running < boxes.length ? "warn" : undefined} hint="The computers that watch the cameras" />
       </div>
@@ -76,7 +76,7 @@ export default async function CamerasPage() {
 
           <Card title="Before you switch it on">
             <ul className="space-y-2 text-sm">
-              <Check done={Boolean(published.tracking)}>Wording for camera tracking, approved by a lawyer for your state</Check>
+              <Check done={Boolean(published.tracking)}>Wording for camera tracking published. Have a lawyer for your state approve it first: this page cannot check that</Check>
               <Check done={Boolean(published.face)} optional>Wording for the face photo</Check>
               <Check done={photosReady()} optional>Photo key set on the website (<code className="text-xs">VISION_PHOTO_KEY</code>)</Check>
               <Check done={Boolean(boxes?.length)}>A box added below, and running in the gym</Check>

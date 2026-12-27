@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { gymId, newAthlete, service, signIn } from "./helpers";
+import { anon, gymId, newAthlete, service, signIn } from "./helpers";
 
 let gym: string;
 let owner: Awaited<ReturnType<typeof signIn>>;
@@ -67,6 +67,21 @@ afterAll(async () => {
 });
 
 describe("agreeing to the cameras", () => {
+  it("lets anyone read the wording in force before they agree to anything, and nothing else", async () => {
+    const visitor = anon();
+    const wording = await visitor.from("vision_policies").select("kind, body, active").eq("gym_id", gym);
+    expect(wording.error).toBeNull();
+    expect(wording.data!.map((w) => w.kind).sort()).toEqual(["face", "tracking"]);
+    expect(wording.data!.every((w) => w.active)).toBe(true);
+    for (const table of ["vision_consents", "vision_sessions", "vision_sets", "vision_devices", "vision_zones", "vision_faces"]) {
+      expect((await visitor.from(table).select("*")).data ?? []).toEqual([]);
+    }
+    // An admin also sees the versions that were replaced.
+    await owner.rpc("publish_vision_policy", { p_gym: gym, p_kind: "face", p_title: "Camera face", p_body: "What the cameras note, who sees it, and how long it is kept. Second version." });
+    expect((await owner.from("vision_policies").select("id").eq("gym_id", gym).eq("kind", "face")).data!.length).toBeGreaterThan(1);
+    expect((await visitor.from("vision_policies").select("id").eq("gym_id", gym).eq("kind", "face")).data!.length).toBe(1);
+  });
+
   it("follows nobody who has not agreed", async () => {
     const athlete = await newAthlete("vision-none");
     expect((await scan(athlete)).tracked).toBe(false);

@@ -152,7 +152,9 @@ alter table public.vision_faces enable row level security;
 -- The wording in force is public, on the website's privacy page: it is also the gym's published
 -- statement of what is kept and for how long. Admins can read the earlier versions too.
 create policy vision_policies_read on public.vision_policies for select to anon, authenticated
-  using (active or public.is_admin(gym_id));
+  using (active);
+create policy vision_policies_admin_read on public.vision_policies for select to authenticated
+  using (public.is_admin(gym_id));
 -- An agreement is a record the gym has to be able to produce, so admins can see who agreed and when.
 create policy vision_consents_read on public.vision_consents for select to authenticated
   using (user_id = (select auth.uid()) or public.is_admin(gym_id));
