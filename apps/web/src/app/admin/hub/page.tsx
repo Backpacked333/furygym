@@ -8,7 +8,7 @@ import { HUB_KINDS, type HubKind } from "@/lib/hub";
 import { photoFor } from "@/lib/photos";
 import { deleteHubPost, saveHubPost } from "./actions";
 
-export const metadata = { title: "Hyrox Hub" };
+export const metadata = { title: "Fury Hub" };
 
 type Post = Database["public"]["Tables"]["hub_posts"]["Row"];
 
@@ -41,7 +41,7 @@ export default async function HubPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Facility" title="Hyrox Hub" description="News, videos, offers and the shop link that athletes open from Today in the app." />
+      <PageHeader eyebrow="Facility" title="Fury Hub" description="News, videos, offers and the shop link that athletes open from Today in the app." />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_26rem]">
         <Card title="Posts">
           {posts?.length ? (

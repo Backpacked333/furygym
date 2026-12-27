@@ -11,11 +11,11 @@ let gym: string;
 
 beforeAll(async () => {
   [alex, sam, jordan, coach, owner] = await Promise.all([
-    signIn("alex@hyrox.test"),
-    signIn("sam@hyrox.test"),
-    signIn("jordan@hyrox.test"),
-    signIn("coach@hyrox.test"),
-    signIn("owner@hyrox.test"),
+    signIn("alex@furyco.test"),
+    signIn("sam@furyco.test"),
+    signIn("jordan@furyco.test"),
+    signIn("coach@furyco.test"),
+    signIn("owner@furyco.test"),
   ]);
   gym = await gymId();
 });
@@ -47,7 +47,7 @@ describe("athletes", () => {
   it("read only their own profile, memberships, payments and logs", async () => {
     const profiles = await alex.from("profiles").select("id, email");
     expect(profiles.data).toHaveLength(1);
-    expect(profiles.data![0].email).toBe("alex@hyrox.test");
+    expect(profiles.data![0].email).toBe("alex@furyco.test");
 
     const memberships = await sam.from("memberships").select("user_id");
     expect(memberships.data!.length).toBeGreaterThan(0);

@@ -1,5 +1,5 @@
 {
-  "name": "@hyroxgym/db-tests",
+  "name": "@furygym/db-tests",
   "private": true,
   "type": "module",
   "scripts": {

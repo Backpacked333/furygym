@@ -130,7 +130,7 @@ Needs no account or key: it is there once the migrations are applied, and empty 
 Nothing about WHOOP shows in the app until this is done. Start early: only 10 members can connect at first.
 
 1. The gym creates an app at `developer.whoop.com`, with its own WHOOP account, a contact email and the
-   privacy policy address. Redirect URL: `hyroxgym://whoop/connected`. Scopes: `read:workout`,
+   privacy policy address. Redirect URL: `furyco://whoop/connected`. Scopes: `read:workout`,
    `read:recovery` and `offline`. Read WHOOP's API terms and brand guidelines before agreeing to them.
 2. In Vercel set `WHOOP_CLIENT_ID` and `WHOOP_CLIENT_SECRET`, and redeploy. `/api/health` must show
    `"whoop":"on"`. Changing the secret later disconnects everyone, who then connect again.
@@ -184,7 +184,7 @@ its credits and existing expiry are unchanged by a renewal-cancellation request.
 ## 4. iOS app (Apple)
 
 1. Enrol the business in the Apple Developer Program (the account that will own the app listing).
-2. Register two bundle IDs, the app's (default `com.hyroxgym.athletics`) and its lock screen
+2. Register two bundle IDs, the app's (default `com.furyco.athletics`) and its lock screen
    extension's (the same with `.widgets` on the end), and create the app in App Store Connect.
 3. Create an App Store Connect API key (App Manager role).
 4. On a Mac: fill in `apps/ios/Config/Config.xcconfig`, run `xcodegen`, and run the app on a
@@ -192,7 +192,7 @@ its credits and existing expiry are unchanged by a renewal-cancellation request.
    During a workout, start a rest and leave the app: the countdown should show in the Dynamic Island
    and on the lock screen. In the simulator recordings the island stayed blank.
 5. Replace the placeholder icon (`apps/ios/scripts/make-icon.py` shows where it lives) and theme
-   colours (`apps/ios/Hyrox/Design/Theme.swift`, `apps/web/src/app/globals.css`).
+   colours (`apps/ios/FuryCo/Design/Theme.swift`, `apps/web/src/app/globals.css`).
 6. Upload a build to TestFlight:
 
    ```bash

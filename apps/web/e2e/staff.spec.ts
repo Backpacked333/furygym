@@ -7,7 +7,7 @@ test.describe("coach publishes a workout", () => {
     const liveTitle = `E2E Grinder ${Date.now()}`;
     const laterTitle = `E2E Later ${Date.now()}`;
 
-    await signIn(page, "coach@hyrox.test");
+    await signIn(page, "coach@furyco.test");
     await expect(page).toHaveURL(/\/admin$/);
 
     // --- build and publish now -------------------------------------------------------------
@@ -67,7 +67,7 @@ test.describe("coach publishes a workout", () => {
     await page.screenshot({ path: "test-results/display.png" });
 
     // --- athlete's view (what the iOS app reads) ----------------------------------------------
-    const alex = await asUser("alex@hyrox.test");
+    const alex = await asUser("alex@furyco.test");
     const calendar = await alex.rpc("my_calendar", { p_from: today, p_to: today });
     const titles = (calendar.data as { title: string }[]).map((r) => r.title);
     expect(titles).toContain(liveTitle);
@@ -91,7 +91,7 @@ test.describe("coach publishes a workout", () => {
   });
 
   test("staff control what the display shows", async ({ page }) => {
-    await signIn(page, "coach@hyrox.test");
+    await signIn(page, "coach@furyco.test");
     await page.goto("/admin/display");
     await page.getByLabel("Message banner").fill("Open gym until 8pm");
     await page.getByLabel("Track (today's workout mode)").selectOption({ label: "Engine only" });
@@ -157,7 +157,7 @@ test.describe("gym screen reliability", () => {
     const seenAt = async () => (await db().from("gym_secrets").select("display_seen_at").single()).data!.display_seen_at;
     await db().from("gym_secrets").update({ display_seen_at: null }).not("gym_id", "is", null);
 
-    await signIn(page, "coach@hyrox.test");
+    await signIn(page, "coach@furyco.test");
     await page.goto("/admin/display");
     await expect(page.getByTestId("screen-status")).toContainText("Not set up");
 
@@ -198,7 +198,7 @@ test.describe("gym screen reliability", () => {
     const secrets = () => db().from("gym_secrets");
     await secrets().update({ display_seen_at: new Date().toISOString() }).not("gym_id", "is", null);
     try {
-      await signIn(page, "owner@hyrox.test");
+      await signIn(page, "owner@furyco.test");
       await page.goto("/admin/display");
       await expect(page.getByTestId("screen-status")).toContainText("Connected");
       page.once("dialog", (dialog) => dialog.accept());
@@ -303,7 +303,7 @@ test.describe("front desk", () => {
     await db().from("bookings").delete().eq("session_id", session!.id).eq("user_id", samId);
     await db().from("memberships").update({ credits_remaining: 7 }).eq("user_id", samId);
 
-    await signIn(page, "owner@hyrox.test");
+    await signIn(page, "owner@furyco.test");
     await page.goto(`/admin/schedule/sessions/${session!.id}`);
     await expect(page.getByRole("heading", { name: session!.title })).toBeVisible();
 
@@ -334,13 +334,13 @@ test.describe("front desk", () => {
     const today = await gymToday();
     const from = addDays(today, -89);
     const { data: gym } = await db().from("gyms").select("id, timezone").eq("is_default", true).single();
-    const owner = await asUser("owner@hyrox.test");
+    const owner = await asUser("owner@furyco.test");
     const { data: rows } = await owner.rpc("report_revenue", { p_gym: gym!.id, p_from: from, p_to: today });
     const total = (key: string) => (rows as Record<string, number>[]).reduce((n, r) => n + Number(r[key]), 0);
     const usd = (cents: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
     expect(total("gross_cents")).toBeGreaterThan(0);
 
-    await signIn(page, "owner@hyrox.test");
+    await signIn(page, "owner@furyco.test");
     await page.goto(`/admin/reports?from=${from}&to=${today}`);
     const totalRow = page.getByTestId("revenue-total");
     await expect(totalRow).toContainText(usd(total("gross_cents")));
@@ -361,7 +361,7 @@ test.describe("front desk", () => {
   });
 
   test("coaches cannot open admin-only areas or export financials", async ({ page }) => {
-    await signIn(page, "coach@hyrox.test");
+    await signIn(page, "coach@furyco.test");
     await page.goto("/admin/reports");
     await expect(page).toHaveURL(/\/admin\?denied=1/);
     await expect(page.getByText("limited to admins and owners")).toBeVisible();

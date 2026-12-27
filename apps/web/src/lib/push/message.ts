@@ -16,7 +16,7 @@ function wording(row: Claimed): { title: string; body: string } {
     : { title: "Class cancelled", body: when };
 }
 
-/** What the phone receives. The app reads `kind` and `id` to open the right screen (HyroxCore's PushNotice). */
+/** What the phone receives. The app reads `kind` and `id` to open the right screen (FuryCore's PushNotice). */
 export function pushPayload(row: Claimed) {
   return {
     aps: {

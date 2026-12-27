@@ -37,7 +37,7 @@ export function service(): SupabaseClient {
   return createClient(env.url, env.serviceKey, options);
 }
 
-export const DEMO_PASSWORD = "HyroxDemo123!";
+export const DEMO_PASSWORD = "FuryDemo123!";
 
 export async function signIn(email: string, password = DEMO_PASSWORD): Promise<SupabaseClient> {
   const client = anon();
@@ -50,7 +50,7 @@ let counter = 0;
 
 /** Creates a throwaway athlete and returns a signed-in client for them. */
 export async function newAthlete(label = "athlete") {
-  const email = `${label}-${Date.now()}-${counter++}@test.hyrox.test`;
+  const email = `${label}-${Date.now()}-${counter++}@test.furyco.test`;
   const admin = service();
   const { data, error } = await admin.auth.admin.createUser({
     email,

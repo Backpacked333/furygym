@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { asUser, db, signIn } from "./helpers";
 
-const ALEX = "alex@hyrox.test";
+const ALEX = "alex@furyco.test";
 async function profile(email: string) {
   const { data } = await db().from("profiles").select("id, full_name, email").eq("email", email).single();
   return data!;
@@ -23,7 +23,7 @@ test.describe("a class the gym cancels", () => {
       const booked = await db().from("bookings").insert({ gym_id: gymId, session_id: session!.id, user_id: alex.id, status: "booked" });
       expect(booked.error).toBeNull();
 
-      await signIn(page, "owner@hyrox.test");
+      await signIn(page, "owner@furyco.test");
       await page.goto(`/admin/schedule/sessions/${session!.id}`);
       await expect(page.getByTestId("cancelled-athletes")).toHaveCount(0);
       await page.getByLabel("Status").selectOption("cancelled");
@@ -54,7 +54,7 @@ test.describe("manager dashboard", () => {
     const { data: before } = await secrets().select("gym_id, display_seen_at").single();
     try {
       await secrets().update({ display_seen_at: null }).eq("gym_id", before!.gym_id);
-      await signIn(page, "owner@hyrox.test");
+      await signIn(page, "owner@furyco.test");
       await page.goto("/admin");
       const checklist = page.getByTestId("setup-checklist");
       await expect(checklist.locator('li[data-done="false"]').filter({ hasText: "Open the display link on the gym TV" })).toBeVisible();
@@ -63,7 +63,7 @@ test.describe("manager dashboard", () => {
 
       const coachContext = await browser.newContext();
       const coachPage = await coachContext.newPage();
-      await signIn(coachPage, "coach@hyrox.test");
+      await signIn(coachPage, "coach@furyco.test");
       await coachPage.goto("/admin");
       await expect(coachPage.getByRole("heading", { name: "Needs attention" })).toBeVisible();
       await expect(coachPage.getByTestId("setup-checklist")).toHaveCount(0);
@@ -91,7 +91,7 @@ test.describe("manager dashboard", () => {
       await db().from("memberships").update({ status: "past_due" }).eq("id", membership!.id);
       await db().from("gyms").update({ milestone_visits: 1 }).eq("id", gymId);
 
-      await signIn(page, "owner@hyrox.test");
+      await signIn(page, "owner@furyco.test");
       await page.goto("/admin");
       const attention = page.getByTestId("needs-attention");
       await expect(attention.getByRole("heading", { name: /Payment failed/ })).toBeVisible();
@@ -103,7 +103,7 @@ test.describe("manager dashboard", () => {
       await expect(reward).toHaveCount(0);
       const { data: given } = await db().from("milestone_rewards").select("visits, reward, given_by").eq("user_id", alex.id);
       expect(given).toHaveLength(1);
-      expect(given![0].reward).toBe("a free Hyrox tee");
+      expect(given![0].reward).toBe("a free Fury Co. tee");
       expect(given![0].given_by).not.toBeNull();
       await page.reload();
       await expect(page.getByTestId("reward-due").filter({ hasText: alex.full_name! })).toHaveCount(0);
@@ -120,7 +120,7 @@ test.describe("manager dashboard", () => {
 test.describe("member list", () => {
   test("filters narrow the list, each count matches its rows, and search works inside a filter", async ({ page }) => {
     const alex = await profile(ALEX);
-    await signIn(page, "owner@hyrox.test");
+    await signIn(page, "owner@furyco.test");
     await page.goto("/admin/members");
     const filters = page.getByRole("navigation", { name: "Filter members" });
     const rows = page.locator("tbody tr");
@@ -150,7 +150,7 @@ test.describe("exercise library", () => {
     const { data: before } = await db().from("exercises").select("id, name, cues");
     const keep = (before ?? []).map((e) => e.id);
     try {
-      await signIn(page, "coach@hyrox.test");
+      await signIn(page, "coach@furyco.test");
       await page.goto("/admin/exercises");
       await page.getByRole("button", { name: "Add the starter library" }).click();
       await expect(page.getByRole("heading", { name: "Starter library" })).toHaveCount(0);
@@ -185,9 +185,9 @@ test.describe("privacy, terms and support pages", () => {
       await visitor.goto("/");
       await expect(visitor.getByRole("navigation", { name: "Legal" }).getByRole("link", { name: "Privacy" })).toBeVisible();
 
-      await signIn(page, "owner@hyrox.test");
+      await signIn(page, "owner@furyco.test");
       await page.goto("/admin/plans");
-      await page.getByLabel("Support email").fill("help@hyrox.test");
+      await page.getByLabel("Support email").fill("help@furyco.test");
       await page.getByLabel("Privacy policy").fill("We keep your training data private.\n\nSecond paragraph.");
       await page.getByLabel("Terms of service").fill("Train hard, be kind.");
       await page.getByRole("button", { name: "Save pages" }).click();
@@ -200,7 +200,7 @@ test.describe("privacy, terms and support pages", () => {
       await visitor.goto("/terms");
       await expect(visitor.getByText("Train hard, be kind.")).toBeVisible();
       await visitor.goto("/support");
-      await expect(visitor.getByRole("link", { name: "help@hyrox.test" })).toHaveAttribute("href", "mailto:help@hyrox.test");
+      await expect(visitor.getByRole("link", { name: "help@furyco.test" })).toHaveAttribute("href", "mailto:help@furyco.test");
     } finally {
       await db().from("gym_legal").delete().eq("gym_id", gymId);
       await visitor.context().close();

@@ -46,7 +46,7 @@ describe("workout integrity", () => {
     ] };
     const saved = await athlete.client.rpc("submit_workout_log", args);
     expect(saved.error).toBeNull();
-    const owner = await signIn("owner@hyrox.test");
+    const owner = await signIn("owner@furyco.test");
     expect((await owner.from("workout_items").delete().eq("id", removed.data!.id)).error).toBeNull();
     const history = async () => (await athlete.client.from("workout_log_entries").select("id, workout_item_id, load, time_seconds, performed_on").eq("log_id", saved.data.log_id).order("id").throwOnError()).data!;
     const retained = (await history()).filter((entry) => entry.workout_item_id === null);
@@ -90,7 +90,7 @@ describe("workout integrity", () => {
     const w = await workout();
     const saved = await athlete.client.rpc("submit_workout_log", { p_workout: w.id, p_performed_on: today, p_entries: [] });
     expect(saved.error).toBeNull();
-    const owner = await signIn("owner@hyrox.test");
+    const owner = await signIn("owner@furyco.test");
     expect((await owner.from("workouts").delete().eq("id", w.id)).error?.code).toBe("23503");
     expect((await athlete.client.from("workout_logs").select("id").eq("id", saved.data.log_id)).data).toHaveLength(1);
     const unused = await workout();

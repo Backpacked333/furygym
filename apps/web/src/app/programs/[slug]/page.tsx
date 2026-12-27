@@ -38,7 +38,7 @@ export default async function ProgramPage({ params }: PageProps<"/programs/[slug
         <div className="absolute inset-0 bg-gradient-to-t from-bg via-black/20 to-transparent" />
       </div>
       <div className="relative mx-auto -mt-20 max-w-2xl px-6 pb-14">
-        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted"><TrackDot color={program.tracks?.color} />{program.tracks?.name ?? "Hyrox"} program</p>
+        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted"><TrackDot color={program.tracks?.color} />{program.tracks?.name ?? "Fury Co."} program</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">{program.name}</h1>
         <p className="mt-2 text-muted">{program.summary}</p>
         <dl className="mt-6 grid grid-cols-3 gap-3 text-center text-sm">
@@ -51,13 +51,13 @@ export default async function ProgramPage({ params }: PageProps<"/programs/[slug
           <li>Start on any date you choose — your calendar is built from your own start date.</li>
           <li>{unlock} Missed sessions stay available.</li>
           <li>Access continues for {program.grace_days} days after the final week.</li>
-          <li>Follow and log every session in the Hyrox app.</li>
+          <li>Follow and log every session in the Fury Co. app.</li>
         </ul>
 
         <Card className="mt-8">
           {enrolled ? (
             <div className="flex items-center justify-between gap-3">
-              <p className="text-sm">You are enrolled. Open the Hyrox app to train.</p>
+              <p className="text-sm">You are enrolled. Open the Fury Co. app to train.</p>
               <LinkButton href="/account">Your account</LinkButton>
             </div>
           ) : viewer ? (

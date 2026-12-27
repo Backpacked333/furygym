@@ -29,10 +29,10 @@ let counter = 0;
 /** A throwaway athlete plus a client signed in as them. */
 export async function newAthlete(label: string) {
   const env = localEnv();
-  const email = `${label}-${Date.now()}-${counter++}@test.hyrox.test`;
-  const { data, error } = await adminClient().auth.admin.createUser({ email, password: "HyroxDemo123!", email_confirm: true, user_metadata: { full_name: `Test ${label}` } });
+  const email = `${label}-${Date.now()}-${counter++}@test.furyco.test`;
+  const { data, error } = await adminClient().auth.admin.createUser({ email, password: "FuryDemo123!", email_confirm: true, user_metadata: { full_name: `Test ${label}` } });
   if (error || !data.user) throw new Error(`create user failed: ${error?.message}`);
   const client = createClient<Database>(env.url, env.anonKey, { auth });
-  await client.auth.signInWithPassword({ email, password: "HyroxDemo123!" });
+  await client.auth.signInWithPassword({ email, password: "FuryDemo123!" });
   return { id: data.user.id, email, client };
 }

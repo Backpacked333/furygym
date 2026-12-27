@@ -5,7 +5,7 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(" ");
 }
 
-/** The red rounded-square "H" app mark. */
+/** The red rounded-square "F" app mark. */
 export function AppMark({ size = 32 }: { size?: number }) {
   return (
     <span
@@ -17,15 +17,18 @@ export function AppMark({ size = 32 }: { size?: number }) {
         boxShadow: "inset 0 1px 0 rgba(255,255,255,0.35), inset 0 -2px 6px rgba(0,0,0,0.25)",
       }}
     >
-      H
+      F
     </span>
   );
 }
 
-/** "HYROX" wordmark. */
+/** "FURY CO. ATHLETICS" wordmark. */
 export function Wordmark({ size = 16 }: { size?: number }) {
   return (
-    <span className="brand text-white" style={{ fontSize: size, lineHeight: 1 }}>Hyrox</span>
+    <span className="inline-flex items-baseline" style={{ gap: Math.round(size * 0.35) }}>
+      <span className="brand text-white" style={{ fontSize: size, lineHeight: 1 }}>Fury&nbsp;Co.</span>
+      <span className="font-bold uppercase text-accent" style={{ fontSize: Math.round(size * 0.5), lineHeight: 1, letterSpacing: `${(size * 0.12).toFixed(1)}px` }}>Athletics</span>
+    </span>
   );
 }
 

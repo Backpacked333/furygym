@@ -2,11 +2,11 @@ import Network
 import XCTest
 
 /// Walks through the real app as Alex, a member, and films it. Not a check of the product: that is
-/// HyroxTests. Run by .github/workflows/demo.yml against the made-up gym in demo/data.sql.
+/// FuryCoTests. Run by .github/workflows/demo.yml against the made-up gym in demo/data.sql.
 ///
 /// The tests run in this order on one simulator, and each carries on from what the last one did.
 final class Films: XCTestCase {
-    @MainActor private var app: XCUIApplication { XCUIApplication(bundleIdentifier: "com.hyroxgym.athletics") }
+    @MainActor private var app: XCUIApplication { XCUIApplication(bundleIdentifier: "com.furyco.athletics") }
     @MainActor private var phone: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.springboard") }
     private var folder: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["DEMO_OUT"] ?? NSTemporaryDirectory(), isDirectory: true) }
 
@@ -17,8 +17,8 @@ final class Films: XCTestCase {
         shot("01-welcome")
         film("01-sign-in-and-today") {
             tap(front("Sign in"))
-            type("alex@hyrox.test", in: app.textFields["Email"])
-            type("HyroxDemo123!", in: app.secureTextFields["Password"])
+            type("alex@furyco.test", in: app.textFields["Email"])
+            type("FuryDemo123!", in: app.secureTextFields["Password"])
             shot("02-sign-in")
             tap(front("Sign in"))
             need(app.buttons["Profile"], 40)
@@ -292,10 +292,10 @@ final class Films: XCTestCase {
     }
 
     // Named to run between 10 and 11, which signs Alex out.
-    @MainActor func test10bHyroxHub() {
+    @MainActor func test10bFuryHub() {
         open()
-        film("13-hyrox-hub") {
-            reach(app.buttons["hyrox-hub"]).tap()
+        film("13-fury-hub") {
+            reach(app.buttons["fury-hub"]).tap()
             pause(2.5)
             shot("60-hub")
             scroll(0.5)
@@ -314,7 +314,7 @@ final class Films: XCTestCase {
 
     @MainActor func test10cAppleHealth() {
         call("/stage?do=logged")
-        let watch = XCUIApplication(bundleIdentifier: "com.hyroxgym.watchdata")
+        let watch = XCUIApplication(bundleIdentifier: "com.furyco.watchdata")
         watch.launch()
         allowHealth(watch)
         XCTAssertTrue(watch.staticTexts["Saved"].waitForExistence(timeout: 30), "Apple Health was not filled")
@@ -453,7 +453,7 @@ final class Films: XCTestCase {
         // Stripe's own page comes here. This is what the athlete sees once it has confirmed the payment.
         call("/stage?do=paid")
         film("12-first-day") {
-            call("/stage?do=open&url=hyroxgym%3A%2F%2Fcheckout%2Fsuccess")
+            call("/stage?do=open&url=furyco%3A%2F%2Fcheckout%2Fsuccess")
             if phone.buttons["Open"].waitForExistence(timeout: 4) { phone.buttons["Open"].tap() }
             if app.alerts.buttons["OK"].waitForExistence(timeout: 10) {
                 pause(1.5)
@@ -479,8 +479,8 @@ final class Films: XCTestCase {
         while !welcome.exists, !home.exists, Date() < end { pause(0.3) }
         if signedIn, welcome.exists {
             tap(front("Sign in"))
-            type("alex@hyrox.test", in: app.textFields["Email"])
-            type("HyroxDemo123!", in: app.secureTextFields["Password"])
+            type("alex@furyco.test", in: app.textFields["Email"])
+            type("FuryDemo123!", in: app.secureTextFields["Password"])
             // On a simulator that has just started, a tap can get lost.
             for _ in 0..<3 where !home.exists {
                 front("Sign in").tap()

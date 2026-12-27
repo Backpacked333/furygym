@@ -25,9 +25,9 @@ export default async function Home() {
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/85 via-black/45 to-black/10" />
         <div className="absolute inset-x-0 bottom-0 -z-10 h-2/3 bg-gradient-to-t from-bg to-transparent" />
         <div className="mx-auto flex min-h-[78svh] max-w-6xl flex-col justify-end px-6 pb-14 pt-32">
-          <p className="text-xs font-semibold uppercase tracking-widest text-accent-hi">Hyrox</p>
-          <h1 className="mt-3 text-balance text-5xl font-extrabold tracking-tight sm:text-7xl">Train with Hyrox</h1>
-          <p className="mt-4 max-w-xl text-white/80">Coached classes at the gym and structured programs you can follow anywhere. Get the Hyrox app to book classes, see your training and log every session.</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-accent-hi">Fury Co. Athletics</p>
+          <h1 className="mt-3 text-balance text-5xl font-extrabold tracking-tight sm:text-7xl">Train with Fury Co.</h1>
+          <p className="mt-4 max-w-xl text-white/80">Coached classes at the gym and structured programs you can follow anywhere. Get the Fury Co. app to book classes, see your training and log every session.</p>
           <div className="mt-6 flex gap-3">
             <LinkButton href="/join" variant="primary">Create an account</LinkButton>
             <LinkButton href="/login">Sign in</LinkButton>

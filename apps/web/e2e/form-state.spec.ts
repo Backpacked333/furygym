@@ -26,7 +26,7 @@ async function submit(page: Page, button: Locator) {
 test("invalid program settings preserve edits until a corrected save", async ({ page }) => {
   const program = await newProgram();
   try {
-    await signIn(page, "owner@hyrox.test");
+    await signIn(page, "owner@furyco.test");
     await page.goto(`/admin/programs/${program.id}`);
     const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Save settings" }) });
     await form.getByLabel("Name", { exact: true }).fill("Revised program name");
@@ -61,7 +61,7 @@ test("unchanged enrollment saves preserve status and server-adjusted expiry", as
     start_date: addDays(today, 30), status: "paused", source: "comp",
   }).select().single().throwOnError();
   try {
-    await signIn(page, "owner@hyrox.test");
+    await signIn(page, "owner@furyco.test");
     await page.goto(`/admin/programs/${program.id}`);
     const row = page.getByRole("row").filter({ has: page.getByRole("link", { name: "Alex Athlete" }) });
     await row.getByText("Edit", { exact: true }).click();
@@ -102,7 +102,7 @@ test("an unchanged save cannot undo an owner's coach downgrade", async ({ page }
   const user = data.user!;
   try {
     await db().from("gym_members").upsert({ gym_id: gym!.id, user_id: user.id, role: "coach" }).throwOnError();
-    await signIn(page, "owner@hyrox.test");
+    await signIn(page, "owner@furyco.test");
     await page.goto(`/admin/members/${user.id}`);
     const form = page.locator("form").filter({ has: page.getByLabel("Access level") });
     await expect(form.getByLabel("Access level")).toHaveValue("coach");
@@ -125,7 +125,7 @@ test("an unchanged save cannot undo an owner's coach downgrade", async ({ page }
 test("create forms retain invalid input but clear after a successful retry", async ({ page }) => {
   const name = `Form exercise ${randomUUID()}`;
   try {
-    await signIn(page, "coach@hyrox.test");
+    await signIn(page, "coach@furyco.test");
     await page.goto("/admin/exercises");
     const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Add exercise", exact: true }) });
     await form.getByLabel("Name", { exact: true }).fill("   ");

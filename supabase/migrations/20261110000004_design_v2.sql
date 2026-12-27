@@ -14,7 +14,7 @@ alter table public.tracks alter column color set default '#8E8E93';
 -- ---------------------------------------------------------------------------------------------
 alter table public.gyms
   add column milestone_visits int not null default 20 check (milestone_visits between 1 and 1000),
-  -- e.g. "a free Hyrox tee". Null shows the count without promising a reward.
+  -- e.g. "a free Fury Co. tee". Null shows the count without promising a reward.
   add column milestone_reward text;
 
 alter table public.display_state

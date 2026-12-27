@@ -48,7 +48,7 @@ jobs:
       # Signs sessions for this throwaway backend only.
       DEMO_JWT_SECRET: demo-only-secret-that-signs-nothing-real-0123456789
       DEMO_OUT: ${{ github.workspace }}/iphone
-      DEMO_PSQL: psql -h 127.0.0.1 -p 54329 -U runner -d hyrox
+      DEMO_PSQL: psql -h 127.0.0.1 -p 54329 -U runner -d furyco
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -62,17 +62,17 @@ jobs:
           export PATH="$(brew --prefix postgresql@17)/bin:$PATH"
           initdb -D "$RUNNER_TEMP/pg" -U runner -A trust -E UTF8 --locale=C >/dev/null
           pg_ctl -D "$RUNNER_TEMP/pg" -o "-p 54329 -k /tmp" -l "$RUNNER_TEMP/pg.log" -w start
-          createdb -h 127.0.0.1 -p 54329 -U runner hyrox
+          createdb -h 127.0.0.1 -p 54329 -U runner furyco
           $DEMO_PSQL -q -v ON_ERROR_STOP=1 -f demo/iphone/prepare.sql
           $DEMO_PSQL -q -v ON_ERROR_STOP=1 -f gym.sql >/dev/null
           mkdir -p "$DEMO_OUT"
-          export PGRST_DB_URI=postgres://authenticator:demo@127.0.0.1:54329/hyrox PGRST_DB_SCHEMAS=public PGRST_DB_EXTRA_SEARCH_PATH=public,extensions
+          export PGRST_DB_URI=postgres://authenticator:demo@127.0.0.1:54329/furyco PGRST_DB_SCHEMAS=public PGRST_DB_EXTRA_SEARCH_PATH=public,extensions
           export PGRST_DB_ANON_ROLE=anon PGRST_JWT_SECRET="$DEMO_JWT_SECRET" PGRST_DB_MAX_ROWS=1000 PGRST_SERVER_PORT=54330
           nohup postgrest > "$DEMO_OUT/postgrest.log" 2>&1 &
           nohup node demo/iphone/gateway.mjs > "$DEMO_OUT/backend.log" 2>&1 &
           sleep 5
           curl -fsS "http://127.0.0.1:54321/auth/v1/token?grant_type=password" -H 'content-type: application/json' \
-            -d '{"email":"alex@hyrox.test","password":"HyroxDemo123!"}' | jq -e .user.email
+            -d '{"email":"alex@furyco.test","password":"FuryDemo123!"}' | jq -e .user.email
           curl -fsS "http://127.0.0.1:54321/rest/v1/tracks?select=name" | jq -e 'length > 0'
 
       - name: Build
@@ -85,15 +85,15 @@ jobs:
           } > Config/Config.xcconfig
           # In the filmed copy only: without the password hint, iOS does not cover the screen with
           # its offers to invent and to save a password.
-          sed -i '' 's/\.textContentType(mode == \.signUp ? \.newPassword : \.password)/.textContentType(.oneTimeCode)/' Hyrox/Features/Onboarding/WelcomeView.swift
-          grep -q oneTimeCode Hyrox/Features/Onboarding/WelcomeView.swift
+          sed -i '' 's/\.textContentType(mode == \.signUp ? \.newPassword : \.password)/.textContentType(.oneTimeCode)/' FuryCo/Features/Onboarding/WelcomeView.swift
+          grep -q oneTimeCode FuryCo/Features/Onboarding/WelcomeView.swift
           xcodegen generate --spec demo.yml
           DEVICE=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | test("^iPhone [0-9]+ Pro$"))] | last | .udid')
           test -n "$DEVICE" && test "$DEVICE" != "null"
           echo "DEMO_DEVICE=$DEVICE" >> "$GITHUB_ENV"
           xcrun simctl list devices available | grep "$DEVICE"
           # Signed to run locally: without a signature the simulator refuses the keychain, where the session is kept.
-          xcodebuild build-for-testing -project Hyrox.xcodeproj -scheme Films \
+          xcodebuild build-for-testing -project FuryCo.xcodeproj -scheme Films \
             -destination "id=$DEVICE" -derivedDataPath build \
             -skipMacroValidation -skipPackagePluginValidation CODE_SIGN_IDENTITY=- 2>&1 | tee "$DEMO_OUT/build.log" | grep -E "error:|error |\*\* " || true
           grep -q "TEST BUILD SUCCEEDED" "$DEMO_OUT/build.log"
@@ -120,8 +120,8 @@ jobs:
           FILMS: ${{ inputs.films }}
         run: |
           only=()
-          for film in $FILMS; do only+=("-only-testing:HyroxFilms/Films/$film"); done
-          xcodebuild test-without-building -project Hyrox.xcodeproj -scheme Films \
+          for film in $FILMS; do only+=("-only-testing:FuryCoFilms/Films/$film"); done
+          xcodebuild test-without-building -project FuryCo.xcodeproj -scheme Films \
             -destination "id=$DEMO_DEVICE" -derivedDataPath build -parallel-testing-enabled NO ${only[@]+"${only[@]}"} 2>&1 \
             | tee "$DEMO_OUT/film.log" | grep -E "Test Case|error:|\*\* |Executed" || true
           curl -s http://127.0.0.1:54321/film
