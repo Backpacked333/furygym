@@ -149,6 +149,24 @@ const FILMS = {
     if (run.status) throw new Error("could not join the two parts");
   },
 
+  async "community-care"(file) {
+    const context = await signedIn("coach@furyco.test");
+    await film(context, file, DESK, async (d) => {
+      const { page } = d;
+      await d.open("/admin"); await d.roll();
+      await d.go(nav(page, "Community"), /community/);
+      const report = page.getByTestId("community-report").first();
+      await d.point(report); await d.pause(1800);
+      await d.click(report.getByRole("button", { name: "Take down" }), 0);
+      await page.getByText("Nothing has been reported.").waitFor(); await d.pause(1500);
+      await d.type(page.getByLabel("Word or phrase"), "for sale", 70);
+      await d.click(page.getByRole("button", { name: "Add", exact: true }), 0);
+      await page.getByTestId("community-word").first().waitFor(); await d.pause(1500);
+      await d.show(page.getByTestId("community-item").nth(5), 0.3); await d.pause(1800);
+    });
+    await context.close();
+  },
+
   async "front-desk-check-in"(file) {
     const context = await signedIn("coach@furyco.test");
     const waiting = "from public.bookings b join public.class_sessions s on s.id = b.session_id where b.status = 'booked' and s.title = 'Morning Strength' and s.starts_at < now() + interval '1 hour' and s.starts_at > now() - interval '30 minutes'";
