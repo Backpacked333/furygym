@@ -379,14 +379,14 @@ isOneToOne: false
                   ]
                 },"community_posts": {
                   Row: {
-                    "calories": number | null,"caption": string | null,"created_at": string,"gym_id": string,"heart_rate": number | null,"id": string,"log_id": string,"removed_at": string | null,"removed_by": string | null,"user_id": string
+                    "calories": number | null,"caption": string | null,"created_at": string,"effort_from": string | null,"gym_id": string,"heart_rate": number | null,"id": string,"log_id": string,"removed_at": string | null,"removed_by": string | null,"strain": number | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "calories"?: number | null,"caption"?: string | null,"created_at"?: string,"gym_id": string,"heart_rate"?: number | null,"id"?: string,"log_id": string,"removed_at"?: string | null,"removed_by"?: string | null,"user_id": string
+                    "calories"?: number | null,"caption"?: string | null,"created_at"?: string,"effort_from"?: string | null,"gym_id": string,"heart_rate"?: number | null,"id"?: string,"log_id": string,"removed_at"?: string | null,"removed_by"?: string | null,"strain"?: number | null,"user_id": string
                   }
                   Update: {
-                    "calories"?: number | null,"caption"?: string | null,"created_at"?: string,"gym_id"?: string,"heart_rate"?: number | null,"id"?: string,"log_id"?: string,"removed_at"?: string | null,"removed_by"?: string | null,"user_id"?: string
+                    "calories"?: number | null,"caption"?: string | null,"created_at"?: string,"effort_from"?: string | null,"gym_id"?: string,"heart_rate"?: number | null,"id"?: string,"log_id"?: string,"removed_at"?: string | null,"removed_by"?: string | null,"strain"?: number | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -1059,6 +1059,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"whoop_connections": {
+                  Row: {
+                    "created_at": string,"expires_at": string,"renewing_until": string | null,"tokens": string,"user_id": string,"version": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"expires_at": string,"renewing_until"?: string | null,"tokens": string,"user_id": string,"version"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"expires_at"?: string,"renewing_until"?: string | null,"tokens"?: string,"user_id"?: string,"version"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "whoop_connections_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"workout_items": {
                   Row: {
                     "benchmark_name": string | null,"created_at": string,"exercise_id": string | null,"id": string,"metrics": (Database["public"]['Enums']["workout_metric"])[],"notes": string | null,"position": number,"prescription": string | null,"rest_seconds": number | null,"scaling": string | null,"section": string | null,"target_percent_high": number | null,"target_percent_low": number | null,"target_reps": number | null,"target_sets": number | null,"timer_kind": string | null,"timer_rest_seconds": number | null,"timer_rounds": number | null,"timer_seconds": number | null,"title": string,"video_url": string | null,"workout_id": string
@@ -1430,6 +1450,9 @@ isOneToOne: false
 "finish_push":
 { Args: { "p_id": string,"p_result": string }; Returns: undefined
                            },
+"forget_whoop":
+{ Args: { "p_user": string }; Returns: undefined
+                           },
 "freeze_membership":
 { Args: { "p_membership": string,"p_until": string,"p_user": string }; Returns: Json
                            },
@@ -1556,7 +1579,7 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "share_workout":
-{ Args: { "p_calories"?: number,"p_caption"?: string,"p_heart_rate"?: number,"p_log": string }; Returns: string
+{ Args: { "p_calories"?: number,"p_caption"?: string,"p_effort_from"?: string,"p_heart_rate"?: number,"p_log": string,"p_strain"?: number }; Returns: string
                            },
 "shared_post":
 { Args: { "p_log": string }; Returns: string

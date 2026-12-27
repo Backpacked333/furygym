@@ -34,15 +34,19 @@ public struct CommunityPost: Codable, Hashable, Sendable, Identifiable {
     public var performedOn: DayDate
     public var tier: WorkoutTier?
     public var durationSeconds: Int?
-    /// From their watch, only when they chose to add it.
+    /// From their watch or WHOOP, only when they chose to add it.
     public var heartRate: Int?
     public var calories: Int?
+    public var strain: Double?
+    public var effortFrom: HealthEffort.Source?
     public var prs: [LogResult.PR]
     /// The visit count, on the day it reached one the gym celebrates.
     public var milestone: Int?
     public var highFives: Int
     public var highFived: Bool
     public var comments: Int
+
+    public var effort: String? { HealthEffort.summary(heartRate: heartRate, calories: calories, strain: strain, source: effortFrom) }
 
     /// The high-five as it will be once the server has it.
     public func highFived(_ on: Bool) -> CommunityPost {

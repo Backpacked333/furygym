@@ -36,6 +36,7 @@ Included (already built):
 - Optional AI help for coaches: import a workout from text or a photo, and draft replies to athletes. Hidden until an Anthropic account is connected. **Price not agreed yet**: it was not part of the original offer, and Anthropic bills for each request.
 - Community in the app: members who join share finished workouts, high-five, comment and see workout leaderboards, optionally on the gym TV, with reporting, blocking and staff moderation. **Price not agreed yet**: it was not part of the original offer. Staff need to answer reports.
 - Apple Health in the app: heart rate and calories from an Apple Watch next to logged workouts, and live workouts saved to Apple Health. No watch app. **Price not agreed yet**: it was not part of the original offer.
+- Optional WHOOP connection in the app: strain, heart rate and calories next to logged workouts, and today's recovery. Hidden until the gym registers with WHOOP, which allows 10 members at first and approves more by hand. **Price not agreed yet**: it was not part of the original offer. WHOOP charges nothing today but may.
 - Online programs sold on the website and followed in the app.
 - Revenue, membership and attendance reports with CSV export; a change log of staff actions.
 
@@ -136,6 +137,7 @@ Variables to set, with where they come from:
 | `STRIPE_AUTOMATIC_TAX` | Vercel | `true` only if Stripe Tax is set up |
 | `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_BUNDLE_ID`, `APNS_PRIVATE_KEY` | Vercel, server only | Apple Developer. Leave unset until push is wanted. |
 | `PUSH_SECRET` | Vercel, server only, and Supabase Vault as `push_secret` | Any long random text; both must match |
+| `WHOOP_CLIENT_ID`, `WHOOP_CLIENT_SECRET` | Vercel, server only | The gym's app at developer.whoop.com. Leave unset until WHOOP is wanted. |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `WEB_BASE_URL`, `DEVELOPMENT_TEAM`, `APP_BUNDLE_ID` | iOS build settings | Same Supabase project, the production domain, the Apple team |
 | `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` | Build machine only | App Store Connect API key |
 

@@ -90,10 +90,7 @@ final class Health {
 
     /// - Parameter day: the day of the log, on the gym's calendar.
     func session(for log: UUID, user: UUID, day: DayDate, timeZone: TimeZone, classes: [DateInterval]) async -> Session? {
-        guard Self.isAvailable, isOn(for: user) else { return nil }
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = timeZone
-        guard let hours = calendar.dateInterval(of: .day, for: day.noon(in: timeZone)) else { return nil }
+        guard Self.isAvailable, isOn(for: user), let hours = day.hours(in: timeZone) else { return nil }
         let query = HKSampleQueryDescriptor(
             predicates: [.workout(HKQuery.predicateForSamples(withStart: hours.start, end: hours.end, options: .strictStartDate))],
             sortDescriptors: [SortDescriptor(\.startDate)]

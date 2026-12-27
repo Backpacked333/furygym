@@ -1,6 +1,6 @@
 import Foundation
 
-/// A workout in Apple Health, recorded by a watch or by another app.
+/// A recorded workout: in Apple Health from a watch or another app, or from WHOOP.
 public struct HealthWorkout: Hashable, Sendable, Identifiable {
     public let id: UUID
     public var name: String
@@ -62,14 +62,21 @@ public enum HealthMatch: Equatable, Sendable {
     }
 }
 
-/// How hard a session was, from the watch.
+/// How hard a session was, from the watch or WHOOP.
 public struct HealthEffort: Hashable, Sendable {
+    public enum Source: String, Codable, Hashable, Sendable {
+        case apple, whoop
+    }
+
     public var averageHeartRate: Int?
     public var maxHeartRate: Int?
     public var calories: Int?
+    /// WHOOP's own measure, from 0 to 21.
+    public var strain: Double?
+    public var source: Source
 
     /// Nil when there is nothing to show. The limits are the server's.
-    public init?(averageHeartRate: Double?, maxHeartRate: Double?, calories: Double?) {
+    public init?(averageHeartRate: Double?, maxHeartRate: Double?, calories: Double?, strain: Double? = nil, source: Source = .apple) {
         func whole(_ value: Double?, _ range: ClosedRange<Int>) -> Int? {
             guard let value, value.isFinite, abs(value) < 100_000 else { return nil }
             let rounded = Int(value.rounded())
@@ -78,16 +85,20 @@ public struct HealthEffort: Hashable, Sendable {
         self.averageHeartRate = whole(averageHeartRate, 30...250)
         self.maxHeartRate = whole(maxHeartRate, 30...250)
         self.calories = whole(calories, 1...9999)
-        if self.averageHeartRate == nil, self.maxHeartRate == nil, self.calories == nil { return nil }
+        self.strain = strain.flatMap { (0...21).contains($0) ? ($0 * 10).rounded() / 10 : nil }
+        self.source = source
+        if self.averageHeartRate == nil, self.maxHeartRate == nil, self.calories == nil, self.strain == nil { return nil }
     }
 
-    /// "148 bpm average · 412 cal", as others see it on a shared workout.
-    public static func summary(heartRate: Int?, calories: Int?) -> String? {
-        let parts = [heartRate.map { "\($0) bpm average" }, calories.map { "\($0) cal" }].compactMap { $0 }
+    /// "148 bpm average · 412 cal", as others see it on a shared workout. WHOOP's numbers always say so.
+    public static func summary(heartRate: Int?, calories: Int?, strain: Double? = nil, source: Source? = nil) -> String? {
+        let measured = [heartRate.map { "\($0) bpm average" }, calories.map { "\($0) cal" }].compactMap { $0 }
+        let whoop = strain.map { "WHOOP strain " + String(format: "%.1f", $0) } ?? (source == .whoop && !measured.isEmpty ? "WHOOP" : nil)
+        let parts = [whoop].compactMap { $0 } + measured
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
-    public var summary: String? { Self.summary(heartRate: averageHeartRate, calories: calories) }
+    public var summary: String? { Self.summary(heartRate: averageHeartRate, calories: calories, strain: strain, source: source) }
 }
 
 extension LiveSession {

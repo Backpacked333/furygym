@@ -125,6 +125,25 @@ Needs no account or key: it is there once the migrations are applied, and empty 
    two recorded workouts; finish a live workout with and without the watch recording, and check Apple
    Health has it once; refuse access and read the card; share with and without heart rate.
 
+### WHOOP (optional)
+
+Nothing about WHOOP shows in the app until this is done. Start early: only 10 members can connect at first.
+
+1. The gym creates an app at `developer.whoop.com`, with its own WHOOP account, a contact email and the
+   privacy policy address. Redirect URL: `furyco://whoop/connected`. Scopes: `read:workout`,
+   `read:recovery` and `offline`. Read WHOOP's API terms and brand guidelines before agreeing to them.
+2. In Vercel set `WHOOP_CLIENT_ID` and `WHOOP_CLIENT_SECRET`, and redeploy. `/api/health` must show
+   `"whoop":"on"`. Changing the secret later disconnects everyone, who then connect again.
+3. Add to the privacy policy: if an athlete connects WHOOP, the app reads their workouts and recovery and
+   shows them to that athlete only; it stores the connection, and the numbers they add to a workout they
+   share; disconnecting removes both.
+4. On a real iPhone with a WHOOP: connect, say no on WHOOP's page, connect again, log a class, look at
+   the recovery on Today, share with and without the numbers, disconnect in the app, and end the
+   connection in the WHOOP app.
+5. Once 5 members have connected, ask WHOOP for the next tier (100 members) in its developer dashboard.
+   Each request is reviewed by hand.
+6. Get WHOOP's written approval before naming it in the App Store description, ads, posts or a demo.
+
 ## 3. Payments (Stripe)
 
 1. Decide which legal entity owns the Stripe account; payouts go to its bank account.

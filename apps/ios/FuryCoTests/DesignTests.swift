@@ -81,6 +81,26 @@ final class DesignTests: XCTestCase {
         }.background(FC.bg))
     }
 
+    func testTheWhoopCardsRender() async throws {
+        let workouts = try XCTUnwrap(JSONCoding.decoder().decode(WhoopReply.self, from: Data("""
+        {"workouts":[
+          {"id":"\(UUID())","start":"2026-12-27T14:00:00Z","end":"2026-12-27T14:58:00Z","sport":"functional fitness","pending":false,"strain":14.2,"average_heart_rate":148,"max_heart_rate":181,"calories":612},
+          {"id":"\(UUID())","start":"2026-12-27T23:00:00Z","end":"2026-12-27T23:30:00Z","sport":"running","pending":true}]}
+        """.utf8)).workouts)
+        let zone = try XCTUnwrap(TimeZone(identifier: "America/Chicago"))
+        try await picture("15-whoop", ScrollView {
+            VStack(spacing: 14) {
+                RecoveryRow(score: 78)
+                RecoveryRow(score: 52)
+                RecoveryRow(score: 21)
+                HealthSummaryCard(workout: workouts[0].workout, effort: workouts[0].effort, timeZone: zone, brand: "WHOOP") { EmptyView() }
+                HealthSummaryCard(workout: workouts[1].workout, effort: workouts[1].effort, timeZone: zone, brand: "WHOOP", missing: "WHOOP is still working out the numbers. Come back in a few minutes.") { EmptyView() }
+                ChooseWorkoutCard(brand: "WHOOP", workouts: workouts.map(\.workout), timeZone: zone) { _ in }
+            }
+            .padding(16)
+        }.background(FC.bg))
+    }
+
     /// Two athletes can share a phone. One connecting Apple Health must not show it to the other.
     func testAppleHealthIsOffUntilConnectedAndOfferedOnce() throws {
         let name = "health-tests-\(UUID())"

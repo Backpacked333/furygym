@@ -214,11 +214,12 @@ struct Backend: Sendable {
     }
 
     /// Shares one of the athlete's own logs, or changes what they wrote about it.
-    /// `effort` is what they chose to add from their watch; nil shows none.
+    /// `effort` is what they chose to add from their watch or WHOOP; nil shows none.
     func shareWorkout(logID: UUID, caption: String, effort: HealthEffort? = nil) async throws -> UUID {
         try await call("share_workout", [
             "p_log": Self.json(logID), "p_caption": .string(caption),
             "p_heart_rate": effort?.averageHeartRate.map { AnyJSON.integer($0) } ?? .null, "p_calories": effort?.calories.map { AnyJSON.integer($0) } ?? .null,
+            "p_strain": effort?.strain.map { AnyJSON.double($0) } ?? .null, "p_effort_from": effort.map { AnyJSON.string($0.source.rawValue) } ?? .null,
         ])
     }
 
@@ -540,6 +541,8 @@ struct Backend: Sendable {
 
     struct WebError: Error {
         let message: String
+        /// The server's name for the problem, when it gave one.
+        var code: String?
     }
 
     private struct WebReply: Decodable {
@@ -549,6 +552,16 @@ struct Backend: Sendable {
     }
 
     private func post(_ path: String, body: [String: Any]) async throws -> WebReply {
+        let data = try await send(path, body: body)
+        return (try? JSONDecoder().decode(WebReply.self, from: data)) ?? WebReply(url: nil, message: nil, error: nil)
+    }
+
+    /// The athlete's own WHOOP account, through the website, which holds the keys to it.
+    func whoop(_ action: String, _ fields: [String: String] = [:]) async throws -> WhoopReply {
+        try JSONCoding.decoder().decode(WhoopReply.self, from: try await send("api/whoop", body: fields.merging(["action": action]) { $1 }))
+    }
+
+    private func send(_ path: String, body: [String: Any]) async throws -> Data {
         let token = try await client.auth.session.accessToken
         var request = URLRequest(url: webBaseURL.appendingPathComponent(path))
         request.httpMethod = "POST"
@@ -557,11 +570,11 @@ struct Backend: Sendable {
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
 
         let (data, response) = try await URLSession.shared.data(for: request)
-        let reply = (try? JSONDecoder().decode(WebReply.self, from: data)) ?? WebReply(url: nil, message: nil, error: nil)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw WebError(message: reply.message ?? "Something went wrong. Please try again.")
+            let reply = try? JSONDecoder().decode(WebReply.self, from: data)
+            throw WebError(message: reply?.message ?? "Something went wrong. Please try again.", code: reply?.error)
         }
-        return reply
+        return data
     }
 
     enum Purchase {

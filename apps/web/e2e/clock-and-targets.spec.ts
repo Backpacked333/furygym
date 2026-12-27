@@ -60,7 +60,8 @@ test("a coach sets a clock and targets; they survive a reload and a copy, and re
   await page.getByLabel("Title").first().fill(`${title} copy`);
   await expect(panel.getByLabel("Length")).toHaveValue("12:00");
   await page.getByRole("button", { name: "Save workout" }).click();
-  await expect(page).toHaveURL(/\/admin\/programming/);
+  // The list, not the form's own address: only then are the blocks saved as well as the workout.
+  await expect(page).toHaveURL(/\/admin\/programming\?week=/);
   await expect.poll(async () => (await db().from("workouts").select("id").eq("title", `${title} copy`)).data?.length).toBe(1);
   const { data: copy } = await db().from("workouts").select("id").eq("title", `${title} copy`).single();
   expect((await db().from("workout_items").select(COLUMNS).eq("workout_id", copy!.id)).data).toEqual([amrap]);

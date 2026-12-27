@@ -49,6 +49,7 @@ final class AppModel {
     let backend: Backend
     let drafts: FileDraftStore
     let health = Health()
+    let whoop = Whoop()
 
     private(set) var phase: Phase = .loading
     private(set) var gym: Gym?
