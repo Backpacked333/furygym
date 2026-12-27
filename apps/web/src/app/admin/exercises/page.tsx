@@ -45,7 +45,7 @@ export default async function ExercisesPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Coaching" title="Exercise library" description="Movements with cues, instruction video and the fields athletes record by default. Pick them in the workout builder." />
+      <PageHeader title="Exercise library" description="Movements with cues, instruction video and the fields athletes record by default. Pick them in the workout builder." />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_22rem]">
         <Card title={`${exercises?.length ?? 0} exercises`}>
           {exercises?.length ? (
@@ -61,7 +61,7 @@ export default async function ExercisesPage() {
                         {(e.default_metrics as Metric[]).map((m) => <Badge key={m}>{METRIC_LABELS[m]}</Badge>)}
                       </span>
                     </summary>
-                    <ActionForm action={saveExercise} resetOnSuccess={false} className="mt-3 rounded-2xl bg-raised p-3.5">
+                    <ActionForm action={saveExercise} resetOnSuccess={false} className="mt-3 rounded-field bg-raised p-3.5">
                       <ExerciseFields exercise={{ ...e, default_metrics: e.default_metrics as Metric[] }} />
                       <div className="mt-3"><SubmitButton small>Save</SubmitButton></div>
                     </ActionForm>

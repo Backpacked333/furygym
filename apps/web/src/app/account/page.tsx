@@ -1,7 +1,8 @@
-import Link from "next/link";
 import { CheckoutButton } from "@/components/checkout-button";
 import { ActionForm, SubmitButton } from "@/components/forms";
-import { Card, Empty, Field, Input, LinkButton, StatusBadge } from "@/components/ui";
+import { Icon } from "@/components/icons";
+import { Photo } from "@/components/photo";
+import { AppMark, Avatar, Card, Empty, Field, Input, LinkButton, StatusBadge, Wordmark, buttonClass } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { formatDate, formatDateTime, money, todayInZone } from "@/lib/format";
 import { changeStartDate, signWaiver } from "./actions";
@@ -28,26 +29,32 @@ export default async function AccountPage() {
   const enrolledIds = new Set((enrollments ?? []).filter((e) => e.status === "active").map((e) => e.program_id));
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 px-6 py-10">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-accent">{gym.name}</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">{profile?.full_name || user.email}</h1>
-          <p className="text-sm text-muted">{user.email}</p>
-        </div>
-        <div className="flex gap-2">
-          {isStaff ? <LinkButton href="/admin">Staff console</LinkButton> : null}
-          <form action="/auth/signout" method="post"><button className="rounded-lg px-3 py-2 text-sm text-muted hover:text-ink">Sign out</button></form>
-        </div>
-      </header>
+    <main>
+      <div className="relative isolate">
+        <Photo name="welcome" sizes="100vw" priority className="-z-20 object-[50%_30%] opacity-70" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-bg via-bg/70 to-bg/20" />
+        <header className="mx-auto max-w-5xl px-5 pb-8 sm:px-8">
+          <div className="flex h-20 items-center justify-between gap-4">
+            <span className="flex items-center gap-2.5"><AppMark size={34} /><Wordmark size={19} /></span>
+            <div className="flex items-center gap-1">
+              {isStaff ? <LinkButton href="/admin">Staff console</LinkButton> : null}
+              <form action="/auth/signout" method="post"><button className={buttonClass("ghost")}>Sign out</button></form>
+            </div>
+          </div>
+          <div className="mt-16 flex items-end gap-4 sm:mt-24 sm:gap-5">
+            <Avatar name={profile?.full_name || user.email} size={72} />
+            <div className="min-w-0">
+              <h1 className="wide text-balance text-[30px] font-bold leading-[1.08] sm:text-[42px]">{profile?.full_name || user.email}</h1>
+              <p className="mt-1 truncate text-muted">{user.email}</p>
+            </div>
+          </div>
+        </header>
+      </div>
 
-      <p className="rounded-2xl bg-surface px-4 py-3 text-sm text-muted">
-        Training happens in the Fury Co. app: your calendar, workout logging, class booking and progress. This page is for your membership, programs and billing.
-      </p>
-
+      <div className="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)] items-start gap-4 px-5 pb-16 sm:px-8">
       {unsigned.map((waiver) => (
-        <Card key={waiver.id} title={`Please sign: ${waiver.title}`}>
-          <div className="max-h-56 overflow-y-auto whitespace-pre-line rounded-2xl bg-raised p-3.5 text-sm text-muted">{waiver.body}</div>
+        <Card key={waiver.id} title={`Please sign: ${waiver.title}`} className="shadow-[inset_0_0_0_1.5px_var(--color-accent)]">
+          <div className="max-h-56 overflow-y-auto whitespace-pre-line rounded-field bg-raised p-3.5 text-sm text-muted">{waiver.body}</div>
           <ActionForm action={signWaiver} className="mt-4 space-y-3">
             <input type="hidden" name="waiver_id" value={waiver.id} />
             <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="agree" className="mt-1" required /> I have read and agree to the above.</label>
@@ -59,13 +66,13 @@ export default async function AccountPage() {
 
       <Card title="Membership" actions={customer ? <CheckoutButton endpoint="/api/stripe/portal" body={{}} variant="secondary">Manage billing</CheckoutButton> : null}>
         {current.length ? (
-          <ul className="space-y-2 text-sm">
+          <ul className="divide-y divide-line">
             {current.map((m) => (
-              <li key={m.id} className="flex flex-wrap items-center justify-between gap-2">
+              <li key={m.id} className="flex flex-wrap items-center justify-between gap-4 py-3 first:pt-0">
                 <span>
-                  <span className="font-medium">{m.membership_plans?.name}</span>
-                  <span className="block text-xs text-muted">
-                    {m.credits_remaining != null ? `${m.credits_remaining} classes left · ` : ""}
+                  <span className="wide block text-[24px] font-bold leading-tight">{m.membership_plans?.name}</span>
+                  <span className="mt-1 block text-[14px] text-muted">
+                    {m.credits_remaining != null ? <><b className="num text-[17px] text-ink">{m.credits_remaining}</b> classes left, </> : ""}
                     {m.cancel_at_period_end && m.ends_at ? `ends ${formatDateTime(m.ends_at, gym.timezone)}` : m.current_period_end ? `renews ${formatDateTime(m.current_period_end, gym.timezone)}` : m.ends_at ? `valid until ${formatDateTime(m.ends_at, gym.timezone)}` : ""}
                   </span>
                 </span>
@@ -79,12 +86,11 @@ export default async function AccountPage() {
         {unsigned.length ? (
           <p className="mt-4 text-sm text-warn">Sign the agreement above to buy a membership.</p>
         ) : (
-          <div className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2">
+          <div className="mt-4 divide-y divide-line border-t border-line">
             {(plans ?? []).filter((p) => !(hasRecurring && p.kind === "recurring")).map((p) => (
-              <div key={p.id} className="rounded-2xl bg-raised p-3.5">
-                <p className="text-sm font-medium">{p.name}</p>
-                <p className="text-xs text-muted">{p.description}</p>
-                <div className="mt-2"><CheckoutButton body={{ kind: "plan", id: p.id }} variant="secondary">{money(p.price_cents, p.currency)}{p.billing_interval ? ` / ${p.billing_interval}` : ""}</CheckoutButton></div>
+              <div key={p.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4 last:pb-0">
+                <div className="min-w-0 flex-1 basis-60"><p className="font-semibold">{p.name}</p><p className="text-[14px] text-muted">{p.description}</p></div>
+                <div><CheckoutButton body={{ kind: "plan", id: p.id }} variant="secondary">{money(p.price_cents, p.currency)}{p.billing_interval ? ` / ${p.billing_interval}` : ""}</CheckoutButton></div>
               </div>
             ))}
           </div>
@@ -98,7 +104,7 @@ export default async function AccountPage() {
               const ended = e.status === "active" && e.expires_at != null && e.expires_at < today;
               const notStarted = e.status === "active" && e.start_date > today;
               return (
-                <li key={e.id} className="rounded-2xl bg-raised p-3.5">
+                <li key={e.id} className="rounded-field bg-raised p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-medium">{e.programs?.name}</span>
                     <StatusBadge status={ended ? "expired" : e.status} />
@@ -121,15 +127,19 @@ export default async function AccountPage() {
         ) : (
           <Empty>You are not enrolled in a program.</Empty>
         )}
-        <ul className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
+        <ul className="mt-4 divide-y divide-line border-t border-line">
           {(programs ?? []).filter((p) => !enrolledIds.has(p.id)).map((p) => (
-            <li key={p.id} className="flex items-center justify-between gap-3">
-              <span><span className="font-medium">{p.name}</span><span className="block text-xs text-muted">{p.summary}</span></span>
-              <Link href={`/programs/${p.slug}`} className="whitespace-nowrap underline">{money(p.price_cents, p.currency)} →</Link>
+            <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4 last:pb-0">
+              <span className="min-w-0 flex-1 basis-60"><span className="block font-semibold">{p.name}</span><span className="block text-[14px] text-muted">{p.summary}</span></span>
+              <LinkButton href={`/programs/${p.slug}`}>{money(p.price_cents, p.currency)}<Icon name="chevronRight" size={16} /></LinkButton>
             </li>
           ))}
         </ul>
       </Card>
+      <p className="mt-2 max-w-2xl text-pretty text-[14px] text-muted">
+        Training happens in the Fury Co. app: your calendar, workout logging, class booking and progress. This page is for your membership, programs and billing.
+      </p>
+      </div>
     </main>
   );
 }

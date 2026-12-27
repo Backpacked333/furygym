@@ -17,6 +17,9 @@ export async function scanCode(payload: string): Promise<ScanResult> {
   const { data, error } = await supabase.rpc("check_in_with_code", { p_payload: payload });
   if (error) return { result: "error", message: error.message };
   const result = data as unknown as ScanResult;
-  if (result.session_id) revalidatePath(`/admin/schedule/sessions/${result.session_id}`);
+  if (result.session_id) {
+    revalidatePath(`/admin/schedule/sessions/${result.session_id}`);
+    revalidatePath("/admin/checkin");
+  }
   return result;
 }

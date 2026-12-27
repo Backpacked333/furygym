@@ -117,9 +117,18 @@ These are defaults, each a setting rather than hard-coded. Change them if they a
 
 ## Design
 
-Both clients follow the Fury design system supplied on 10 November 2026: true-black canvas, grouped
-dark surfaces, red accent, track colours (Strength red, Engine orange, Selection indigo), pill
-buttons and, on iOS, a floating tab bar with a check-in button.
+Both clients started from the Fury design system supplied on 10 November 2026 and keep its true-black
+canvas, Fury red and track colours (Strength red, Engine orange, Selection indigo). The December 2026
+redesign changed how it is drawn, the same way on the web, the gym TV and the iPhone:
+
+- **Type does the work.** Wide titles, condensed numbers, and the black italic of the wordmark for
+  track names. The web uses Archivo, hosted with the site; the iPhone uses the widths of its own font.
+- **Red means now, or the one thing to press.** A choice that is made is chalk white, not red.
+- **A class is drawn as its places**, one mark each: green is checked in (on the iPhone, your own
+  place), chalk is booked, hollow is open.
+- Lists and columns are divided by hairlines rather than put in a box each, corners are tighter, and
+  buttons are rounded rectangles instead of pills.
+- On a phone the console has its own tab bar: Today, Classes, Scan, Athletes and More.
 
 Where the build differs from the mockups, and why:
 

@@ -3,13 +3,15 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { SearchHit } from "@/app/api/search/route";
-import { Icon } from "@/components/icons";
+import { Icon, type IconName } from "@/components/icons";
 import { cx } from "@/components/ui";
 
-type Hit = Omit<SearchHit, "group"> & { group: string };
+export type Command = { title: string; detail: string; href: string; icon: IconName };
+type Hit = Omit<SearchHit, "group"> & { group: string; icon?: IconName };
+const GROUP_ICONS: Record<string, IconName> = { Athletes: "people", Workouts: "dumbbell", Programs: "run" };
 
-/** The sidebar's search: jump to an athlete, a workout, a program or a page. ⌘K or Ctrl K opens it. */
-export function ConsoleSearch({ pages }: { pages: { label: string; href: string }[] }) {
+/** The console's search: jump to an athlete, a workout, a program or a page, or start a job. ⌘K, Ctrl K or / opens it. */
+export function ConsoleSearch({ commands, pages }: { commands: Command[]; pages: Command[] }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const [typed, setTyped] = useState("");
@@ -27,7 +29,11 @@ export function ConsoleSearch({ pages }: { pages: { label: string; href: string 
 
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey)) return;
+      const typing = (event.target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable]");
+      const slash = event.key === "/" && !typing && !event.metaKey && !event.ctrlKey && !event.altKey;
+      if (!slash && (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey))) return;
+      // A menu or another dialog that is open keeps its keys.
+      if (slash && document.querySelector("dialog[open]")) return;
       event.preventDefault();
       if (!dialog.current?.open) open();
     };
@@ -53,8 +59,8 @@ export function ConsoleSearch({ pages }: { pages: { label: string; href: string 
     };
   }, [q]);
 
-  const places: Hit[] = pages.filter((p) => p.label.toLowerCase().includes(q.toLowerCase())).map((p) => ({ group: "Pages", title: p.label, detail: "", href: p.href }));
-  const hits = [...(q.length >= 2 && found.q === q ? found.hits : []), ...places];
+  const matching = (group: string, list: Command[]): Hit[] => list.filter((c) => c.title.toLowerCase().includes(q.toLowerCase())).map((c) => ({ group, ...c }));
+  const hits = [...(q.length >= 2 && found.q === q ? found.hits : []), ...matching("Start", commands), ...matching("Go to", pages)];
   const go = (hit: Hit | undefined) => {
     if (!hit) return;
     dialog.current?.close();
@@ -73,16 +79,16 @@ export function ConsoleSearch({ pages }: { pages: { label: string; href: string 
 
   return (
     <>
-      <button type="button" onClick={open} aria-label="Search" className="flex h-9 items-center gap-2 rounded-xl bg-fill px-3 text-[15px] text-muted hover:bg-high md:w-full">
+      <button type="button" onClick={open} aria-label="Search" className="flex h-10 items-center gap-2 rounded-control bg-fill px-3 text-[14px] text-muted transition-colors hover:bg-high hover:text-ink md:w-full">
         <Icon name="search" size={18} />
         <span className="hidden flex-1 text-left md:block">Search</span>
-        <kbd className="hidden font-sans text-xs text-faint md:block">⌘K</kbd>
+        <kbd className="hidden rounded-md bg-fill px-1.5 py-0.5 font-sans text-[11px] text-faint md:block">⌘K</kbd>
       </button>
       <dialog
         ref={dialog}
         aria-label="Search the console"
         onClick={(event) => { if (event.target === dialog.current) dialog.current.close(); }}
-        className="mx-auto mt-[12vh] w-[min(36rem,calc(100vw-2rem))] rounded-[26px] bg-surface p-0 text-ink shadow-[0_0_0_1px_var(--color-line),0_24px_64px_rgba(0,0,0,0.7)] backdrop:bg-black/60"
+        className="sheet mx-auto mt-[10vh] w-[min(38rem,calc(100vw-1.5rem))] overflow-hidden rounded-card bg-surface p-0 text-ink shadow-[0_0_0_1px_var(--color-line),0_32px_80px_rgba(0,0,0,0.75)] backdrop:bg-black/65"
       >
         <div className="flex items-center gap-3 border-b border-line px-5">
           <Icon name="search" size={20} className="shrink-0 text-muted" />
@@ -97,27 +103,29 @@ export function ConsoleSearch({ pages }: { pages: { label: string; href: string 
             aria-activedescendant={hits[active] ? `console-search-${active}` : undefined}
             aria-label="Search athletes, workouts, programs and pages"
             placeholder="Athlete, workout, program or page"
-            className="h-14 w-full bg-transparent text-[17px] outline-none placeholder:text-faint"
+            className="h-15 w-full bg-transparent text-[18px] outline-none placeholder:text-faint"
           />
         </div>
-        <ul id="console-search-results" role="listbox" aria-label="Results" className="max-h-[50vh] overflow-y-auto p-2">
+        <ul id="console-search-results" role="listbox" aria-label="Results" className="max-h-[56vh] overflow-y-auto p-2">
           {hits.map((hit, i) => (
-            <li key={hit.href} role="presentation">
-              {hits[i - 1]?.group !== hit.group ? <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-[0.6px] text-muted">{hit.group}</p> : null}
+            <li key={`${hit.group} ${hit.href}`} role="presentation">
+              {hits[i - 1]?.group !== hit.group ? <p className="px-3 pb-1 pt-2.5 text-xs text-faint">{hit.group}</p> : null}
               <div
                 id={`console-search-${i}`}
                 role="option"
                 aria-selected={i === active}
                 onMouseMove={() => setActive(i)}
                 onClick={() => go(hit)}
-                className={cx("flex cursor-pointer items-baseline justify-between gap-3 rounded-xl px-3 py-2", i === active && "bg-fill")}
+                className={cx("flex cursor-pointer items-center gap-3 rounded-control px-3 py-2.5", i === active && "bg-fill")}
               >
-                <span className="min-w-0 truncate font-semibold">{hit.title}</span>
-                <span className="min-w-0 shrink-0 truncate text-[13px] text-muted">{hit.detail}</span>
+                <Icon name={hit.icon ?? GROUP_ICONS[hit.group] ?? "search"} size={19} className={i === active ? "shrink-0 text-accent" : "shrink-0 text-faint"} />
+                <span className="min-w-0 flex-1 truncate font-medium">{hit.title}</span>
+                <span className="min-w-0 max-w-[45%] truncate text-[13px] text-muted">{hit.detail}</span>
               </div>
             </li>
           ))}
         </ul>
+        <div aria-hidden className="hidden gap-5 border-t border-line px-5 py-3 text-xs text-faint sm:flex"><span>↑ ↓ to move</span><span>Enter to open</span><span>Esc to close</span></div>
         <p role="status" className={cx("px-5 pb-4 text-sm text-muted", hits.length > 0 && !waiting && !found.error && "sr-only")}>
           {waiting ? "Searching…" : q.length >= 2 && found.error ? "Search is not available right now. Try again." : hits.length ? `${hits.length} results` : "Nothing found."}
         </p>

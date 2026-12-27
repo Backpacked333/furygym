@@ -33,7 +33,7 @@ struct WorkoutDetailView: View {
                     ZStack(alignment: .bottomLeading) {
                         HeroBackdrop(photo: .matching(detail.workout.title, detail.workout.items.first?.title)).frame(height: 320)
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(detail.workout.title).font(.title.bold())
+                            Text(detail.workout.title).font(FC.title(.largeTitle)).accessibilityAddTraits(.isHeader)
                             Text(DateText.longDay(route.date, in: model.timeZone)).font(.subheadline).foregroundStyle(FC.label2)
                         }
                         .padding(.horizontal, 20)
@@ -46,13 +46,18 @@ struct WorkoutDetailView: View {
                     }
                     if hasScaling { PillSegmented(options: ["Rx", "Scaled"], selection: $tier) }
 
-                    ForEach(Array(detail.workout.items.enumerated()), id: \.element.id) { index, item in
-                        BlockCard(index: index, item: item, scaled: tier == 1, entries: detail.log?.entries.filter { $0.workoutItemId == item.id } ?? []) { url in openURL(url) }
+                    // One sheet, as on the whiteboard, with a rule between the blocks.
+                    VStack(spacing: 1) {
+                        ForEach(Array(detail.workout.items.enumerated()), id: \.element.id) { index, item in
+                            BlockCard(index: index, item: item, scaled: tier == 1, entries: detail.log?.entries.filter { $0.workoutItemId == item.id } ?? []) { url in openURL(url) }
+                        }
                     }
+                    .background(FC.separator)
+                    .clipShape(RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous))
 
                     if let notes = detail.workout.coachNotes, !notes.isEmpty {
                         FCard {
-                            Eyebrow(text: "Coach notes", color: FC.red)
+                            Eyebrow(text: "Coach notes")
                             Text(notes).font(.subheadline)
                         }
                     }
@@ -62,7 +67,7 @@ struct WorkoutDetailView: View {
                     }
                     if detail.workout.isRanked {
                         ListGroup {
-                            Button { showingLeaderboard = true } label: { ListRow(systemImage: "trophy.fill", iconColor: Color(hex: "#A98500"), title: "Leaderboard", isLast: true) }.buttonStyle(.plain)
+                            Button { showingLeaderboard = true } label: { ListRow(systemImage: "trophy.fill", title: "Leaderboard", isLast: true) }.buttonStyle(.plain)
                         }
                     }
                 }
@@ -154,7 +159,7 @@ struct WorkoutDetailView: View {
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(FC.bg3, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(FC.bg3, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
             }
         }
     }
@@ -168,20 +173,13 @@ private struct BlockCard: View {
     let entries: [LogEntry]
     let openVideo: (URL) -> Void
 
-    private static let colors: [Color] = [FC.red, FC.red, FC.orange, FC.indigo, FC.green, FC.yellow]
-
     var body: some View {
-        let color = Self.colors[index % Self.colors.count]
         let video = item.videoUrl.flatMap(URL.init(string:)).flatMap { $0.scheme?.hasPrefix("http") == true ? $0 : nil }
-        FCard {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 12) {
-                Text(String(UnicodeScalar(UInt8(65 + index % 26))))
-                    .font(.headline.weight(.heavy))
-                    .foregroundStyle(color)
-                    .frame(width: 34, height: 34)
-                    .background(color.opacity(0.2), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                Text(BlockLetter.at(index)).font(FC.brand(28)).foregroundStyle(FC.red).frame(width: 34, alignment: .leading)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(item.title).font(.headline)
+                    Text(item.title).font(FC.title(.title3))
                     if let section = item.section, !section.isEmpty { Text(section).font(.footnote).foregroundStyle(FC.label2) }
                 }
                 Spacer(minLength: 8)
@@ -194,9 +192,9 @@ private struct BlockCard: View {
                 }
             }
             if scaled, let scaling = item.scaling, !scaling.isEmpty {
-                Text(scaling).font(.body)
+                Prescription(text: scaling)
             } else if let prescription = item.prescription, !prescription.isEmpty {
-                Text(prescription).font(.body)
+                Prescription(text: prescription)
             }
             if let notes = item.notes, !notes.isEmpty {
                 Label(notes, systemImage: "chevron.right").font(.subheadline).foregroundStyle(FC.label2)
@@ -205,17 +203,61 @@ private struct BlockCard: View {
                 FC.separator.frame(height: 0.5)
                 ForEach(entries) { entry in
                     HStack {
-                        Text(Format.summary(of: entry)).font(.footnote.monospacedDigit())
+                        Text(Format.summary(of: entry)).font(FC.score(.headline))
                         if entry.isPr { Chip(text: "PR", color: FC.yellow, systemImage: "medal.fill") }
                     }
                 }
             } else if !item.recordedMetrics.isEmpty {
                 HStack(spacing: 6) {
                     ForEach(item.recordedMetrics, id: \.self) { metric in
-                        Text(metric.label).font(.caption.weight(.semibold)).padding(.horizontal, 10).frame(height: 24).background(FC.fill, in: Capsule())
+                        Text(metric.label).font(.caption.weight(.semibold)).padding(.horizontal, 10).frame(height: 24).background(FC.fill, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     }
                 }
             }
         }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(FC.bg2)
+    }
+}
+
+/// What to do, set to be read from the floor: the first line like a score, the rest as text.
+struct Prescription: View {
+    let text: String
+
+    var body: some View {
+        let parts = text.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: true).map { $0.trimmingCharacters(in: .whitespaces) }
+        let lead = parts.first ?? ""
+        VStack(alignment: .leading, spacing: 4) {
+            Text(lead).font(FC.score(lead.count > 44 ? .title3 : .title)).fixedSize(horizontal: false, vertical: true)
+            if parts.count > 1 { Text(parts[1]).font(.body).lineSpacing(3) }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A workout in a few lines: each block's letter, its name and the heart of what it asks.
+struct BlockLines: View {
+    let items: [WorkoutItem]
+    var color: Color = FC.red
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(BlockLetter.at(index)).font(FC.brand(15)).foregroundStyle(color).frame(width: 20, alignment: .leading)
+                    Text(item.title).font(.subheadline.weight(.semibold)).lineLimit(1).layoutPriority(1)
+                    Spacer(minLength: 8)
+                    Text(lead(item)).font(FC.score(.subheadline)).foregroundStyle(FC.label2).lineLimit(1)
+                }
+                .padding(.vertical, 9)
+                .overlay(alignment: .top) { if index > 0 { FC.separator.frame(height: 1) } }
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+
+    private func lead(_ item: WorkoutItem) -> String {
+        (item.prescription ?? "").split(separator: "\n").first.map(String.init) ?? ""
     }
 }

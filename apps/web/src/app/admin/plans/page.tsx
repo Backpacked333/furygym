@@ -60,9 +60,9 @@ export default async function PlansPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Business" title="Plans & settings" description="Membership plans, the waiver athletes sign, and gym-wide rules." />
+      <PageHeader title="Plans & settings" description="Membership plans, the waiver athletes sign, and gym-wide rules." />
       {!paymentsOn ? (
-        <p className="mb-4 rounded-2xl bg-warn/15 px-3 py-2 text-sm text-warn">
+        <p className="mb-4 rounded-field bg-warn/15 px-3 py-2 text-sm text-warn">
           Stripe is not connected, so athletes cannot pay yet. You can still add memberships by hand from a member&apos;s page.
         </p>
       ) : null}
@@ -83,7 +83,7 @@ export default async function PlansPage() {
                         {!p.active ? <Badge tone="warn">Off sale</Badge> : null}
                       </span>
                     </summary>
-                    <ActionForm action={savePlan} resetOnSuccess={false} className="mt-3 rounded-2xl bg-raised p-3.5">
+                    <ActionForm action={savePlan} resetOnSuccess={false} className="mt-3 rounded-field bg-raised p-3.5">
                       <PlanFields plan={p} />
                       <div className="mt-3"><SubmitButton small>Save plan</SubmitButton></div>
                     </ActionForm>
@@ -156,7 +156,7 @@ export default async function PlansPage() {
                 on={gym.ai_replies}
               />
             </div>
-            <div className="rounded-2xl bg-raised px-4 py-3 text-[13px] text-muted">
+            <div className="rounded-field bg-raised px-4 py-3 text-[13px] text-muted">
               {aiReady() ? (
                 <>
                   <p className="font-semibold text-ink">AI requests today: {aiToday ?? 0} of {gym.ai_daily_limit}.</p>

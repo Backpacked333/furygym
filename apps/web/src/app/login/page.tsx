@@ -10,9 +10,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const { next, password, confirmation } = await searchParams;
   return (
     <PhotoSplit name="welcome">
-      <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col justify-center px-6 py-12">
-        <p className="text-xs font-semibold uppercase tracking-widest text-accent">Fury Co. Athletics</p>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Sign in</h1>
+      <main className="mx-auto w-full max-w-[400px] px-6 pb-16 pt-6">
+        <h1 className="wide text-[34px] font-bold leading-tight">Sign in</h1>
         {password === "updated" ? <p role="status" className="mt-3 text-sm text-good">Password updated. Sign in with your new password.</p> : null}
         {confirmation === "complete" ? <p role="status" className="mt-3 text-sm text-good">Email confirmed. Sign in on the web or in the Fury Co. app.</p> : null}
         {confirmation === "invalid" ? <p role="alert" className="mt-3 text-sm text-bad">This confirmation link is invalid, expired or already used. Try signing in, or request a new email by signing up again.</p> : null}
@@ -24,7 +23,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <Field label="Password">
             <Input name="password" type="password" autoComplete="current-password" required />
           </Field>
-          <SubmitButton className="w-full">Sign in</SubmitButton>
+          <SubmitButton className="h-12! w-full text-[16px]!">Sign in</SubmitButton>
         </ActionForm>
         <details className="mt-6 text-sm text-muted">
           <summary className="cursor-pointer">Forgot your password?</summary>
@@ -37,7 +36,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           </ActionForm>
         </details>
         <p className="mt-8 text-sm text-muted">
-          New here? <Link href="/join" className="text-ink underline">Create an account</Link>
+          New here? <Link href="/join" className="font-semibold text-ink underline underline-offset-4">Create an account</Link>
         </p>
       </main>
     </PhotoSplit>

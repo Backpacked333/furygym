@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { classTimer, clockOffset, formatResult, REFRESH_MS, ROTATE_MS, type DisplayPayload, type DisplayWorkout } from "@/lib/display";
+import { Photo } from "@/components/photo";
+import { Seats } from "@/components/seats";
 import { dateInZone } from "@/lib/format";
+import { photoFor } from "@/lib/photos";
 
 const REQUEST_TIMEOUT_MS = 10_000;
 const MIN_FIT = 0.5;
-const BLOCK_COLORS = ["#ff4245", "#ff4245", "#ff9230", "#6d7cff", "#30d158", "#ffd600"];
 
 /** A viewport-relative size that shrinks with --fit when the workout is too long for the screen. */
 const fit = (n: number) => `calc(${n.toFixed(2)}vw * var(--fit, 1))`;
@@ -23,27 +25,30 @@ type View = {
   refreshedAt: number;
 };
 
+/**
+ * The workout as a coach would chalk it: columns split by a rule, not boxes, so the words get the room.
+ * The first line of a block is what people look up for between sets, so it is set like a score.
+ */
 function Blocks({ workout }: { workout: DisplayWorkout }) {
   const vw = (n: number) => dense(n, "--dense");
+  const color = workout.track_color ?? "#ff4245";
+  const columns = Math.min(Math.max(workout.items.length, 1), 4);
   return (
-    <div className="grid flex-1" style={{ gap: fit(1.4), gridTemplateColumns: `repeat(${Math.min(Math.max(workout.items.length, 1), 4)}, minmax(0, 1fr))` }}>
+    <div className="grid flex-1" style={{ rowGap: fit(2), gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
       {workout.items.map((item, index) => {
-        const color = BLOCK_COLORS[index % BLOCK_COLORS.length];
+        const [lead, ...rest] = (item.prescription ?? "").split("\n").filter((line, i, all) => line.trim() || (i > 0 && i < all.length - 1));
         return (
-          <section key={item.id} className="bg-[#141416]" style={{ padding: vw(1.8), borderRadius: fit(1.6) }}>
-            <div className="flex items-center" style={{ gap: vw(1.1) }}>
-              <span className="flex shrink-0 items-center justify-center font-extrabold" style={{ width: vw(3.6), height: vw(3.6), borderRadius: vw(0.9), fontSize: vw(2.2), color, background: `color-mix(in srgb, ${color} 22%, transparent)` }}>
-                {String.fromCharCode(65 + index)}
-              </span>
+          <section key={item.id} style={{ padding: index % columns === 0 ? `0 ${vw(1.8)} 0 0` : `0 ${vw(1.8)}`, borderLeft: index % columns === 0 ? "none" : "0.12vw solid rgba(255,232,232,0.16)" }}>
+            <div className="flex items-start" style={{ gap: vw(0.9) }}>
+              <span className="brand leading-none" style={{ fontSize: vw(3), color }}>{String.fromCharCode(65 + index)}</span>
               <div className="min-w-0">
-                <p className="font-bold leading-[1.1]" style={{ fontSize: vw(2.1) }}>{item.title}</p>
-                {item.section ? <p className="text-white/60" style={{ fontSize: vw(1.4) }}>{item.section}</p> : null}
+                <p className="wide font-bold leading-[1.1]" style={{ fontSize: vw(2) }}>{item.title}</p>
+                {item.section ? <p className="text-white/65" style={{ fontSize: vw(1.3), marginTop: vw(0.2) }}>{item.section}</p> : null}
               </div>
             </div>
-            {item.prescription ? (
-              <p className="whitespace-pre-line font-semibold leading-[1.45]" style={{ fontSize: vw(1.85), marginTop: vw(1.4) }}>{item.prescription}</p>
-            ) : null}
-            {item.scaling ? <p className="text-white/55" style={{ fontSize: vw(1.25), marginTop: vw(0.8) }}>Scale: {item.scaling}</p> : null}
+            {lead ? <p className="num text-balance font-bold leading-[1.08]" style={{ fontSize: vw(lead.length > 26 ? 2.5 : 3.3), marginTop: vw(1.3) }}>{lead}</p> : null}
+            {rest.length ? <p className="whitespace-pre-line font-medium leading-[1.42] text-white/90" style={{ fontSize: vw(1.85), marginTop: vw(0.8) }}>{rest.join("\n")}</p> : null}
+            {item.scaling ? <p className="leading-[1.35] text-white/65" style={{ fontSize: vw(1.35), marginTop: vw(0.9) }}>Scale: {item.scaling}</p> : null}
           </section>
         );
       })}
@@ -54,8 +59,8 @@ function Blocks({ workout }: { workout: DisplayWorkout }) {
 function Notice({ title, detail }: { title: string; detail: string }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center text-center" role="status">
-      <p className="text-[3vw] font-bold">{title}</p>
-      <p className="mt-[1vw] text-[1.7vw] text-white/55">{detail}</p>
+      <p className="wide text-[3.4vw] font-bold">{title}</p>
+      <p className="mt-[1vw] text-[1.8vw] text-white/65">{detail}</p>
     </div>
   );
 }
@@ -177,32 +182,39 @@ export function DisplayBoard({ token, preview = false, initial }: { token: strin
   const classEnd = next ? hourMinute.format(new Date(next.ends_at)) : null;
   // Lead with the workout for the class that is about to start.
   const workouts = hidden ? [] : [...data.workouts].sort((a, b) => Number(b.track === next?.track) - Number(a.track === next?.track));
-  const compact = workouts.length > 1;
   const showing = workouts.length ? turn % workouts.length : 0;
   // Off means a blank screen, so the banner goes too.
   const message = hidden || data.mode === "off" ? null : data.message;
   // As many names as there is room for under the class, so none is cut in half.
-  const names = message ? 4 : 6;
+  const names = (timer?.live ? 6 : 7) - (message ? 2 : 0);
 
   return (
-    <main ref={board} data-status={status} className="flex h-screen flex-col overflow-hidden bg-black px-[4.2vw] py-[3.2vw] text-white" style={{ backgroundImage: "radial-gradient(60% 55% at 85% 0%, rgba(233,21,45,0.22), rgba(233,21,45,0) 70%)" }}>
+    <main ref={board} data-status={status} className="relative isolate flex h-screen flex-col overflow-hidden bg-black px-[3.6vw] py-[2.8vw] text-white">
+      {/* The gym, dimmed until it is only atmosphere: the words have to be read from the back of the room. */}
+      {data.mode === "off" || hidden ? null : (
+        <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 -z-10 w-3/5 overflow-hidden">
+          <Photo name={photoFor(workouts[showing]?.title, workouts[showing]?.track, next?.title)} sizes="60vw" className="opacity-35" />
+          <div className="absolute inset-0 bg-gradient-to-r from-black via-black/75 to-black/30" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent" />
+        </div>
+      )}
       <header className="flex shrink-0 items-center justify-between gap-[3vw]">
         <div className="flex items-center gap-[1.4vw]">
-          <span className="brand flex items-center justify-center text-white" style={{ width: "3.8vw", height: "3.8vw", borderRadius: "1vw", fontSize: "2.3vw", lineHeight: 1, background: "linear-gradient(160deg, #ff4b4e 0%, #c8102e 100%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.35)" }}>F</span>
+          <span className="brand flex items-center justify-center bg-accent-fill text-white" style={{ width: "3.8vw", height: "3.8vw", borderRadius: "0.9vw", fontSize: "2.4vw", lineHeight: 1 }}>F</span>
           <span className="brand text-[2.4vw] leading-none">{data.gym.replace(/ athletics$/i, "")}</span>
           <span className="text-[1.2vw] font-bold uppercase leading-none tracking-[0.3vw] text-accent">Athletics</span>
         </div>
         <div className="flex items-center gap-[2.2vw]">
-          <div className="text-right text-[1.5vw] leading-[1.25] text-white/65">
+          <div className="text-right text-[1.6vw] leading-[1.25] text-white/75">
             <p suppressHydrationWarning>{date}</p>
             {next?.coach ? <p>Coach {next.coach}</p> : null}
           </div>
-          <p className="text-[5vw] font-extrabold leading-none tracking-[-0.15vw] tabular-nums" suppressHydrationWarning>{clock}</p>
+          <p className="num text-[6vw] font-bold leading-[0.85]" suppressHydrationWarning>{clock}</p>
         </div>
       </header>
 
       {message ? (
-        <p className="mt-[2vw] shrink-0 rounded-[1.2vw] bg-accent/15 px-[1.6vw] py-[1vw] text-[1.9vw] font-semibold shadow-[inset_0_0_0_1.5px_rgba(255,66,69,0.5)]">{message}</p>
+        <p className="mt-[2vw] shrink-0 rounded-[0.8vw] bg-accent-fill px-[1.6vw] py-[0.8vw] text-[2vw] font-semibold">{message}</p>
       ) : null}
 
       {status === "revoked" ? (
@@ -210,59 +222,59 @@ export function DisplayBoard({ token, preview = false, initial }: { token: strin
       ) : expired ? (
         <Notice title="Display offline" detail="Today’s workout will appear when the connection is back." />
       ) : workouts.length ? (
-        <div className="mt-[2.6vw] flex min-h-0 flex-1 gap-[1.6vw]">
+        <div className="mt-[2.4vw] flex min-h-0 flex-1 gap-[2.4vw]">
           <div className="flex min-w-0 flex-1 flex-col" style={{ gap: fit(2) }}>
             {workouts.map((workout, index) => (
               <article key={workout.id} data-testid="display-workout" data-workout data-active={index === showing} className="flex flex-1 flex-col">
-                <div className="flex flex-wrap items-baseline gap-x-[1.6vw]" style={{ marginBottom: fit(1.4) }}>
-                  <p className="brand leading-[0.95]" style={{ fontSize: dense(6.8, "--dense-title"), color: compact ? (workout.track_color ?? "#fff") : "#fff" }}>{workout.track ?? "Workout"}</p>
-                  <h2 className="font-semibold text-white/65" style={{ fontSize: dense(2.3, "--dense-sub") }}>
+                <div className="flex flex-wrap items-baseline gap-x-[1.6vw]" style={{ marginBottom: fit(1.6) }}>
+                  <p className="brand leading-[0.95]" style={{ fontSize: dense(7.4, "--dense-title"), color: workout.track_color ?? "#fff" }}>{workout.track ?? "Workout"}</p>
+                  <h2 className="wide font-semibold text-white/85" style={{ fontSize: dense(2.3, "--dense-sub") }}>
                     {index === 0 && classTime && workout.track === next?.track ? `${classTime} · ` : ""}{workout.title}
                   </h2>
                   <p data-testid="display-turn" className="ml-auto hidden font-semibold tabular-nums text-white/55 [[data-paged]_&]:block" style={{ fontSize: fit(1.6) }}>{index + 1} of {workouts.length}</p>
                 </div>
                 <Blocks workout={workout} />
                 {workout.results ? (
-                  <section data-testid="display-results" className="flex flex-wrap items-baseline bg-[#141416]" style={{ marginTop: fit(1.4), padding: `${fit(1.1)} ${fit(1.8)}`, borderRadius: fit(1.6), columnGap: dense(2.4, "--dense"), rowGap: fit(0.4) }}>
-                    <h3 className="font-bold uppercase text-white/60" style={{ fontSize: dense(1.3, "--dense") }}>{workout.results.title}{workout.results.tier ? ` · ${workout.results.tier === "rx" ? "Rx" : "Scaled"}` : ""}</h3>
+                  <section data-testid="display-results" className="flex flex-wrap items-baseline border-t-[0.12vw] border-white/15" style={{ marginTop: fit(1.4), paddingTop: fit(1.2), columnGap: dense(2.4, "--dense"), rowGap: fit(0.4) }}>
+                    <h3 className="wide font-bold" style={{ fontSize: dense(1.7, "--dense") }}>{workout.results.title}{workout.results.tier ? ` · ${workout.results.tier === "rx" ? "Rx" : "Scaled"}` : ""}</h3>
                     {workout.results.rows.map((row, i) => (
-                      <p key={`${row.name}-${i}`} className="font-semibold" style={{ fontSize: dense(1.7, "--dense") }}>
-                        <span className={row.rank === 1 ? "text-[#ffd600]" : "text-white/55"}>{row.rank}</span> {row.name} <span className="tabular-nums text-white/70">{formatResult(workout.results!.score, row.value)}</span>
+                      <p key={`${row.name}-${i}`} className="font-semibold" style={{ fontSize: dense(1.9, "--dense") }}>
+                        <span className={`num font-bold ${row.rank === 1 ? "text-[#ffd23d]" : "text-white/65"}`}>{row.rank}</span> {row.name} <span className="num font-bold text-white/85">{formatResult(workout.results!.score, row.value)}</span>
                       </p>
                     ))}
                   </section>
                 ) : null}
-                {workout.coach_notes ? <p className="italic text-white/60" style={{ marginTop: fit(1), fontSize: fit(1.3) }}>Coach: {workout.coach_notes}</p> : null}
+                {workout.coach_notes ? <p className="text-white/80" style={{ marginTop: fit(1.2), fontSize: fit(1.6) }}>Coach: {workout.coach_notes}</p> : null}
               </article>
             ))}
           </div>
 
           {next ? (
-            <aside className="flex min-h-0 w-[22vw] shrink-0 flex-col gap-[1.2vw]" data-testid="display-class">
-              <section className="rounded-[1.6vw] bg-[#141416] p-[1.7vw]">
-                <p className="text-[1.3vw] font-bold uppercase tracking-[0.08vw] text-white/60">{timer?.label ?? "Next class"}</p>
-                <p className="mt-[0.3vw] font-extrabold leading-none tracking-[-0.12vw] text-accent tabular-nums" style={{ fontSize: timer?.live ? "2.6vw" : "5.4vw" }} suppressHydrationWarning>{timer?.value ?? classTime}</p>
-                <p className="mt-[0.6vw] text-[1.3vw] text-white/60" suppressHydrationWarning>{next.title} · {timer?.live ? `until ${classEnd}` : classTime}</p>
-              </section>
+            <aside className="flex min-h-0 w-[23vw] shrink-0 flex-col rounded-[1.2vw] bg-[#161415]/90 p-[1.8vw]" data-testid="display-class">
+              <p className="flex items-center gap-[0.7vw] text-[1.5vw] font-semibold text-white/75">{timer?.live ? <span className="live-dot" style={{ width: "0.8vw", height: "0.8vw" }} /> : null}{timer?.live ? "On the floor" : (timer?.label ?? "Next class")}</p>
+              <p className={`num mt-[0.6vw] font-bold leading-[0.85] ${timer?.live ? "text-[3.2vw]" : "text-[7vw] text-accent"}`} suppressHydrationWarning>{timer?.value ?? classTime}</p>
+              <p className="wide mt-[1vw] text-[1.7vw] font-bold leading-[1.15]">{next.title}</p>
+              <p className="mt-[0.2vw] text-[1.4vw] text-white/70" suppressHydrationWarning>{timer?.live ? `until ${classEnd}` : classTime}</p>
+              {timer?.live && time !== null ? (
+                <div aria-hidden className="mt-[1vw] h-[0.45vw] overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-accent transition-[width] duration-1000 ease-linear" style={{ width: `${Math.min(100, ((time - Date.parse(next.starts_at)) / Math.max(1, Date.parse(next.ends_at) - Date.parse(next.starts_at))) * 100)}%` }} /></div>
+              ) : null}
               {/* Attendance kept in another system never reaches this screen, so an empty roster shows nothing rather than "0 / 0". */}
               {next.booked > 0 || next.checked_in > 0 ? (
-                <section className="min-h-0 flex-1 overflow-hidden rounded-[1.6vw] bg-[#141416] p-[1.7vw]">
-                  <div className="flex items-baseline justify-between">
-                    <p className="text-[1.3vw] font-bold uppercase tracking-[0.08vw] text-white/60">Checked in</p>
-                    <p className="text-[1.5vw] font-bold tabular-nums">{next.checked_in} / {next.booked}</p>
-                  </div>
-                  <ul className="mt-[0.8vw] space-y-[0.5vw] text-[1.7vw] font-semibold">
-                    {next.checked_in_names.slice(0, names).map((name, i) => <li key={`${name}-${i}`}>{name}</li>)}
-                    {next.checked_in_names.length > names ? <li className="text-white/50">+{next.checked_in_names.length - names} more</li> : null}
+                <div className="mt-[1.8vw] min-h-0 flex-1 overflow-hidden">
+                  <div className="h-[1.9vw]"><Seats capacity={next.capacity} booked={Math.max(next.booked, next.checked_in)} here={next.checked_in} className="h-full!" /></div>
+                  <p className="mt-[0.9vw] text-[1.4vw] text-white/75">Checked in <span className="num text-[1.7vw] font-bold text-white">{next.checked_in} / {next.booked}</span></p>
+                  <ul className="mt-[0.9vw] space-y-[0.45vw] text-[1.75vw] font-semibold leading-[1.2]">
+                    {next.checked_in_names.slice(0, names).map((name, i) => <li key={`${name}-${i}`} className="truncate">{name}</li>)}
+                    {next.checked_in_names.length > names ? <li className="text-white/60">+{next.checked_in_names.length - names} more</li> : null}
                   </ul>
-                </section>
+                </div>
               ) : null}
             </aside>
           ) : null}
         </div>
       ) : (
-        <div className="flex flex-1 items-center justify-center">
-          <p className="text-[2.4vw] text-white/40">{data.mode === "off" || data.message ? "" : "No workout published for today yet."}</p>
+        <div className="flex flex-1 items-center justify-center text-center">
+          <p className="wide text-[3vw] font-bold text-white/75">{data.mode === "off" || data.message ? "" : "No workout published for today yet."}</p>
         </div>
       )}
 

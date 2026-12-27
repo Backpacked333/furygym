@@ -223,7 +223,7 @@ struct HealthSummaryCard<Change: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(FC.bg3, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(FC.bg3, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }

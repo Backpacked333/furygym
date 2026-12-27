@@ -309,7 +309,7 @@ private struct CommunityPostView: View {
                     .lineLimit(1...4)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 13)
-                    .background(FC.bg2, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .background(FC.bg2, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
                 Button { Task { await send() } } label: {
                     Image(systemName: "arrow.up").font(.headline.weight(.bold)).foregroundStyle(.white)
                         .frame(width: 48, height: 48).background(FC.redFill.opacity(canSend ? 1 : 0.4), in: Circle())
@@ -375,7 +375,7 @@ private struct CommunityByline: View {
     var body: some View {
         HStack(spacing: 6) {
             Text(name).font(.subheadline.weight(.semibold))
-            if isStaff { Text("Coach").font(.caption2.weight(.bold)).foregroundStyle(FC.redHi).padding(.horizontal, 7).frame(height: 18).background(FC.red.opacity(0.18), in: Capsule()) }
+            if isStaff { Text("Coach").font(.caption2.weight(.bold)).foregroundStyle(FC.redHi).padding(.horizontal, 7).frame(height: 18).background(FC.red.opacity(0.18), in: RoundedRectangle(cornerRadius: 8, style: .continuous)) }
             Text(at.formatted(.relative(presentation: .named))).font(.footnote).foregroundStyle(FC.label2).lineLimit(1)
         }
     }
@@ -390,7 +390,7 @@ private struct CommentCount: View {
             .foregroundStyle(FC.label2)
             .padding(.horizontal, 14)
             .frame(minHeight: 44)
-            .background(FC.fill, in: Capsule())
+            .background(FC.fill, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .accessibilityLabel("\(count) comments")
     }
 }
@@ -442,7 +442,7 @@ struct CommunityPostCard<Comments: View, PostMenu: View>: View {
                         .contentTransition(.numericText())
                         .padding(.horizontal, 14)
                         .frame(minHeight: 44)
-                        .background(post.highFived ? FC.red.opacity(0.18) : FC.fill, in: Capsule())
+                        .background(post.highFived ? FC.red.opacity(0.18) : FC.fill, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .disabled(highFive == nil)
@@ -585,7 +585,7 @@ struct ShareWorkoutCard: View {
                         Button("Stop sharing") { Task { await stop() } }.buttonStyle(.fc(.gray, size: .medium, fullWidth: false)).disabled(busy)
                     } else if me.joined {
                         TextField("Say something about it (optional)", text: $caption, axis: .vertical)
-                            .lineLimit(1...4).padding(14).background(FC.bg3, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .lineLimit(1...4).padding(14).background(FC.bg3, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
                         if let summary = effort?.summary {
                             Toggle(isOn: $addsEffort) {
                                 VStack(alignment: .leading, spacing: 2) {

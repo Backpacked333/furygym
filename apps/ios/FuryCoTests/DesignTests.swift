@@ -25,6 +25,55 @@ final class DesignTests: XCTestCase {
         for photo in StockPhoto.allCases { XCTAssertNotNil(UIImage(named: "Photos/\(photo.rawValue)"), photo.rawValue) }
     }
 
+    /// The pieces the main screens are built from, with made-up classes and workouts.
+    func testTheMainPiecesRender() async throws {
+        let url = try XCTUnwrap(URL(string: "https://design-tests.invalid"))
+        let model = AppModel(config: AppConfig(supabaseURL: url, supabaseAnonKey: "fixture", webBaseURL: url))
+        // On the hour, so the picture is the same shape every time.
+        let hour = Date(timeIntervalSince1970: ((Date().timeIntervalSince1970 / 3600).rounded(.down) + 2) * 3600)
+        func session(_ title: String, _ color: String, after hours: Double, booked: Int, status: BookingStatus? = nil) -> ClassSession {
+            let start = hour.addingTimeInterval(hours * 3600)
+            return ClassSession(id: UUID(), title: title, startsAt: start, endsAt: start.addingTimeInterval(3600), capacity: 12, trackName: title, trackColor: color,
+                                coachName: "Casey Morgan", bookedCount: booked, myBookingStatus: status, myWaitlistPosition: status == .waitlisted ? 2 : nil)
+        }
+        let items = [
+            WorkoutItem(id: UUID(), position: 1, title: "Back Squat", prescription: "5 x 5 @ 75-80%"),
+            WorkoutItem(id: UUID(), position: 2, title: "Pull-up", prescription: "4 sets, max strict reps"),
+            WorkoutItem(id: UUID(), position: 3, title: "8-Minute AMRAP", prescription: "10 kettlebell swings\n10 box jumps\n10 push-ups"),
+        ]
+        try await picture("16-next-class", NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    ScreenHeader(eyebrow: "Sunday, December 27", title: "Today")
+                    NextClassCard(session: session("Morning Strength", "#FF4245", after: 0, booked: 8, status: .booked))
+                    FCard { BlockLines(items: items) }
+                    NextClassCard(session: session("Noon Engine", "#FF9230", after: 3, booked: 12, status: .waitlisted))
+                }
+                .padding(16)
+            }
+            .background(FC.bg)
+            .withTabBar()
+        }.environment(model))
+        try await picture("17-classes", ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                ScreenHeader(eyebrow: "Fury Co. Athletics", title: "Classes")
+                PillSegmented(options: ["Week", "Month", "List"], selection: .constant(0))
+                ListGroup {
+                    ClassRow(session: session("Morning Strength", "#FF4245", after: 0, booked: 8, status: .booked), isLast: false)
+                    ClassRow(session: session("Noon Engine", "#FF9230", after: 3, booked: 12), isLast: false)
+                    ClassRow(session: session("Selection Work", "#6D7CFF", after: 5, booked: 3), isLast: true)
+                }
+                FCard { Prescription(text: items[2].prescription ?? "") }
+                StatStrip(items: [.init(label: "Session", value: "52", unit: "min"), .init(label: "Volume", value: "12,450", unit: "lb"), .init(label: "RPE", value: "8.5", unit: "average")])
+                FCard { MiniBars(values: [2, 3, 3, 0, 4, 3, 5, 4, 4, 5, 3, 4]) }
+                Button("Reserve spot") {}.buttonStyle(.fcFilled)
+                Button("Cancel booking") {}.buttonStyle(.fc(.gray))
+            }
+            .padding(16)
+        }.background(FC.bg).environment(model))
+        try await picture("18-welcome", WelcomeView().environment(model))
+    }
+
     func testTheHubRenders() async throws {
         let rows = """
         [{"id":"\(UUID())","kind":"announcement","title":"New Year schedule","body":"One 8:00 AM team workout. No evening classes."},

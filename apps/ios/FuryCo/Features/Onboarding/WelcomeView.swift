@@ -27,8 +27,11 @@ struct WelcomeView: View {
                     Text("Engine.")
                     Text("Selection.").foregroundStyle(FC.red)
                 }
-                .font(.system(size: 44, weight: .heavy))
-                .tracking(-1.2)
+                .font(FC.brand(48))
+                .textCase(.uppercase)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .accessibilityElement(children: .combine)
                 Text("Memberships, classes and coach-built programming from Fury Co. Athletics — in one place.")
                     .font(.body)
                     .foregroundStyle(FC.label2)
@@ -80,7 +83,7 @@ struct AuthSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(mode == .signIn ? "Welcome back" : intent == .programs ? "Train online" : "Join Fury Co.")
-                .font(.title2.bold())
+                .font(FC.title(.title2))
                 .padding(.top, 8)
             if mode == .signUp {
                 FCField(placeholder: "Full name", text: $fullName, systemImage: "person").textContentType(.name)

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton, ActionForm, SubmitButton } from "@/components/forms";
-import { Badge, Card, Empty, Field, Input, LinkButton, PageHeader, Select, Stat, StatusBadge, Table, Td } from "@/components/ui";
+import { Icon } from "@/components/icons";
+import { Avatar, Badge, Card, Empty, Field, Input, LinkButton, Select, Stat, Stats, StatusBadge, Table, Td } from "@/components/ui";
 import { aiReady } from "@/lib/ai/client";
 import { requireStaff } from "@/lib/auth";
 import { addDays, formatDate, formatDateTime, dateInZone, groupEntries, money, titleCase, todayInZone } from "@/lib/format";
@@ -53,22 +54,28 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
 
   return (
     <>
-      <PageHeader
-        eyebrow="Athletes"
-        title={profile.full_name || profile.email || "Member"}
-        description={[profile.email, profile.phone].filter(Boolean).join(" · ")}
-        actions={
-          <>
-            {profile.email ? <LinkButton href={`mailto:${profile.email}`}>Email</LinkButton> : null}
-            {isAdmin ? <LinkButton href="#payments">View billing</LinkButton> : null}
-            <LinkButton href="/admin/members">All members</LinkButton>
-            <Badge tone={member.role === "athlete" ? "neutral" : "accent"}>{titleCase(member.role)}</Badge>
-          </>
-        }
-      />
+      <header className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-4">
+        <Avatar name={profile.full_name || profile.email} size={76} />
+        <div className="min-w-0 flex-1 basis-64">
+          <Link href="/admin/members" className="-ml-1 inline-flex items-center gap-1 text-[13px] text-muted hover:text-ink"><Icon name="chevronLeft" size={14} />All athletes</Link>
+          <h1 className="wide mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[28px] font-bold leading-[1.1] sm:text-[36px]">
+            {profile.full_name || profile.email || "Member"}
+          </h1>
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-muted">
+            {member.role !== "athlete" ? <Badge tone="accent">{titleCase(member.role)}</Badge> : null}
+            {profile.email ? <span>{profile.email}</span> : null}
+            {profile.phone ? <a href={`tel:${profile.phone}`} className="hover:text-ink hover:underline">{profile.phone}</a> : null}
+            {!waiver ? <Badge tone="warn">No waiver</Badge> : null}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {profile.email ? <LinkButton href={`mailto:${profile.email}`}><Icon name="mail" size={18} />Email</LinkButton> : null}
+          {isAdmin ? <LinkButton href="#payments"><Icon name="card" size={18} />Billing</LinkButton> : null}
+        </div>
+      </header>
 
-      <div className="mb-4 grid grid-cols-2 gap-4 *:last:col-span-2 sm:grid-cols-3 sm:*:last:col-span-1">
-        <Stat label="Adherence · 12 wk" value={<span data-testid="adherence">{share != null ? `${share}%` : "—"}</span>} tone="accent" hint={adherence?.scheduled ? `${adherence.completed} of ${adherence.scheduled} sessions` : "Nothing scheduled yet"} />
+      <Stats className="mb-4 grid-cols-2 lg:grid-cols-4">
+        <Stat label="Adherence · 12 wk" value={<span data-testid="adherence">{share != null ? `${share}%` : "—"}</span>} hint={adherence?.scheduled ? `${adherence.completed} of ${adherence.scheduled} sessions` : "Nothing scheduled yet"} />
         <Stat
           label={best ? `${best.exercise_name}${best.reps ? ` ${best.reps}RM` : ""}` : "Personal records"}
           value={best ? `${inUnit(best.load_kg!, unit)} ${unit}` : "—"}
@@ -76,10 +83,15 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
         />
         <Stat
           label="Plan"
-          value={<span className="text-[26px] leading-8">{memberships?.find((m) => ["active", "past_due", "frozen"].includes(m.status))?.membership_plans?.name ?? "None"}</span>}
+          value={<span className="text-[22px] leading-7">{memberships?.find((m) => ["active", "past_due", "frozen"].includes(m.status))?.membership_plans?.name ?? "None"}</span>}
           hint={enrollments?.filter((e) => e.status === "active").map((e) => `+ ${e.programs?.name}`).join(" ") || undefined}
         />
-      </div>
+        <Stat
+          label="Last visit"
+          value={visit ? formatDate(dateInZone(new Date(visit.starts_at), gym.timezone), { month: "short", day: "numeric" }) : "None yet"}
+          hint={visit?.title}
+        />
+      </Stats>
 
       {/* Two columns of their own, so a tall card does not leave a gap beside it. */}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[repeat(2,minmax(0,1fr))]">
@@ -90,13 +102,13 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
                 {logs.map((log) => (
                   <li key={log.id} className="py-4 text-sm">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                      <span className="text-[15px] font-semibold">{log.workouts?.title}</span>
+                      <span className="text-[16px] font-semibold">{log.workouts?.title}</span>
                       <span className="text-xs text-muted">{formatDate(log.performed_on)}{log.tier ? ` · ${log.tier === "rx" ? "Rx" : "Scaled"}` : ""}{log.duration_seconds ? ` · ${Math.max(1, Math.round(log.duration_seconds / 60))} min` : ""}{log.rpe != null ? ` · RPE ${log.rpe}` : ""}</span>
                     </div>
                     {log.workout_log_entries.length ? (
                       <table className="mt-2 w-full text-left text-[13px]">
                         <thead>
-                          <tr className="border-b border-line text-[11px] uppercase tracking-[0.4px] text-muted">
+                          <tr className="border-b border-line text-[11px] text-muted">
                             <th className="w-[34%] pb-1.5 pr-3 font-semibold">Block</th><th className="pb-1.5 pr-3 font-semibold">Result</th><th className="pb-1.5 text-right font-semibold">Vs last</th>
                           </tr>
                         </thead>
@@ -107,7 +119,7 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
                             return (
                               <tr key={group.id} className="align-top">
                                 <td className="py-1.5 pr-3 text-muted">{group.title}</td>
-                                <td className="py-1.5 pr-3 tabular-nums">
+                                <td className="num py-1.5 pr-3 text-[15px] font-semibold">
                                   {group.lines.map((line, i) => (
                                     <span key={i} className="block">{line.sets > 1 ? <span className="text-muted">{line.sets} × </span> : null}{line.text}{line.pr ? <span className="ml-1.5 font-semibold text-gold">PR</span> : null}</span>
                                   ))}
@@ -119,9 +131,9 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
                         </tbody>
                       </table>
                     ) : null}
-                    {log.notes ? <p className="mt-2 rounded-2xl bg-raised px-3.5 py-2 text-[13px] text-white/85">“{log.notes}”</p> : null}
+                    {log.notes ? <p className="mt-2 rounded-field bg-raised px-3.5 py-2 text-[13px] text-ink/85">“{log.notes}”</p> : null}
                     {log.coach_feedback.map((f) => (
-                      <p key={f.id} className="mt-2 whitespace-pre-line rounded-2xl bg-accent/10 px-3.5 py-2 text-[13px]">Coach: {f.body}</p>
+                      <p key={f.id} className="mt-2 whitespace-pre-line rounded-field bg-accent/10 px-3.5 py-2.5 text-[14px]">Coach: {f.body}</p>
                     ))}
                     <FeedbackForm logId={log.id} userId={id} canDraft={canDraft} />
                   </li>
@@ -136,7 +148,7 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
           {memberships?.length ? (
             <ul className="space-y-3">
               {memberships.map((m) => (
-                <li key={m.id} className="rounded-2xl bg-raised p-3.5 text-sm">
+                <li key={m.id} className="rounded-field bg-raised p-3.5 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-medium">{m.membership_plans?.name}</span>
                     <span className="flex items-center gap-2"><Badge>{m.source}</Badge><StatusBadge status={m.status} /></span>

@@ -9,7 +9,7 @@ export function ReturnToApp({ href }: { href: string }) {
     return () => clearTimeout(timer);
   }, [href]);
   return (
-    <a href={href} className="mt-6 inline-flex btn-filled rounded-full px-5 py-2.5 text-[15px] font-semibold text-white">
+    <a href={href} className="mt-6 inline-flex rounded-control bg-accent-fill px-5 py-2.5 text-[15px] font-semibold text-white hover:bg-[#f2283c]">
       Return to the Fury Co. app
     </a>
   );

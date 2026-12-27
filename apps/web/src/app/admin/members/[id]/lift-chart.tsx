@@ -40,9 +40,9 @@ export function LiftChart({ lifts, unit, today }: { lifts: Lift[]; unit: string;
   const short = (date: string) => formatDate(date, { month: "short", day: "numeric" });
 
   return (
-    <section className="rounded-[26px] bg-surface p-5" data-testid="lift-chart">
+    <section className="rounded-card bg-surface p-5" data-testid="lift-chart">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex min-w-0 items-center gap-1.5 text-[17px] font-semibold tracking-[-0.3px]">
+        <h2 className="flex min-w-0 items-center gap-1.5 text-[17px] font-semibold ">
           {lifts.length > 1 ? (
             <select aria-label="Lift" value={lift.id} onChange={(e) => { setId(e.target.value); setPicked(null); }} className="-ml-1 max-w-48 cursor-pointer truncate rounded-lg bg-transparent px-1 py-0.5 hover:bg-fill">
               {lifts.map((l) => <option key={l.id} value={l.id} className="bg-surface">{l.name}</option>)}
@@ -50,16 +50,16 @@ export function LiftChart({ lifts, unit, today }: { lifts: Lift[]; unit: string;
           ) : lift.name}
           <span className="whitespace-nowrap">· est. 1RM</span>
         </h2>
-        <div role="group" aria-label="Period" className="inline-flex h-8 rounded-full bg-fill p-0.5">
+        <div role="group" aria-label="Period" className="inline-flex h-9 rounded-control bg-fill p-[3px]">
           {RANGES.map(([label, length]) => (
-            <button key={label} type="button" aria-pressed={days === length} onClick={() => { setDays(length); setPicked(null); }} className={cx("rounded-full px-3.5 text-[13px] font-semibold", days === length ? "bg-white/20 text-white" : "text-white/90")}>{label}</button>
+            <button key={label} type="button" aria-pressed={days === length} onClick={() => { setDays(length); setPicked(null); }} className={cx("rounded-[8px] px-3 text-[13px] font-semibold transition-colors", days === length ? "bg-ink text-bg" : "text-muted hover:text-ink")}>{label}</button>
           ))}
         </div>
       </div>
       {focus ? (
         <>
-          <p className="text-[13px] text-muted"><span className="text-[22px] font-bold tabular-nums text-ink">{focus.max} {unit}</span> · {formatDate(focus.date, { month: "short", day: "numeric", year: "numeric" })}</p>
-          <svg viewBox={`0 0 ${W} ${H}`} className="mt-1 w-full touch-pan-y" role="img" aria-label={`${lift.name}, estimated one-rep max: ${points[0].max} ${unit} on ${short(points[0].date)}, ${points.at(-1)!.max} ${unit} on ${short(points.at(-1)!.date)}`} onPointerMove={follow} onPointerDown={follow} onPointerLeave={() => setPicked(null)}>
+          <p className="text-[13px] text-muted"><span className="num mr-1 text-[36px] font-bold leading-none text-ink">{focus.max} {unit}</span> · {formatDate(focus.date, { month: "short", day: "numeric", year: "numeric" })}</p>
+          <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 w-full touch-pan-y" role="img" aria-label={`${lift.name}, estimated one-rep max: ${points[0].max} ${unit} on ${short(points[0].date)}, ${points.at(-1)!.max} ${unit} on ${short(points.at(-1)!.date)}`} onPointerMove={follow} onPointerDown={follow} onPointerLeave={() => setPicked(null)}>
             {scale.map((value) => {
               const y = H - BOTTOM - ((value - scale[0]) / (scale.at(-1)! - scale[0])) * (H - TOP - BOTTOM);
               return (

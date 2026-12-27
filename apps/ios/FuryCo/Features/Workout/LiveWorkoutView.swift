@@ -63,9 +63,9 @@ struct LiveWorkoutView: View {
             header
             HStack(spacing: 5) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                    Capsule()
+                    RoundedRectangle(cornerRadius: 2, style: .continuous)
                         .fill(index == controller.blockIndex ? FC.red : controller.draft.isBlockDone(item) ? FC.green : FC.fill)
-                        .frame(height: 5)
+                        .frame(height: 6)
                 }
             }
             .padding(.horizontal, 16)
@@ -192,7 +192,7 @@ private struct RestBar: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 0) {
                 Eyebrow(text: "Rest", color: FC.green)
-                Text(Format.duration(left.rounded(.up))).font(FC.metric(30))
+                Text(Format.duration(left.rounded(.up))).font(FC.metric(46)).contentTransition(.numericText(countsDown: true))
             }
             Spacer()
             Button("+15 s") { controller.extendRest() }.buttonStyle(.fc(.gray, size: .medium, fullWidth: false)).accessibilityLabel("Add 15 seconds of rest")
@@ -206,7 +206,7 @@ private struct RestBar: View {
             }
         }
         .background(FC.bg2)
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
     }
 }
 
@@ -255,12 +255,11 @@ private struct LiveBlockPage: View {
     private var title: some View {
         HStack(alignment: .top, spacing: 12) {
             Text(BlockLetter.at(index))
-                .font(.title2.weight(.heavy))
+                .font(FC.brand(36))
                 .foregroundStyle(FC.red)
-                .frame(width: 44, height: 44)
-                .background(FC.red.opacity(0.2), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .frame(minWidth: 40, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
-                Text(item.title).font(.title2.bold())
+                Text(item.title).font(FC.title(.title2))
                 if let section = item.section, !section.isEmpty { Text(section).font(.subheadline).foregroundStyle(FC.label2) }
             }
             Spacer(minLength: 8)
@@ -276,7 +275,7 @@ private struct LiveBlockPage: View {
 
     @ViewBuilder private var instructions: some View {
         let scaling = item.scaledInstructions(for: controller.draft.tier)
-        if let text = scaling ?? item.prescription, !text.isEmpty { Text(text).font(.body) }
+        if let text = scaling ?? item.prescription, !text.isEmpty { Prescription(text: text) }
         if scaling != nil, let prescription = item.prescription, !prescription.isEmpty {
             Text("Rx: \(prescription)").font(.footnote).foregroundStyle(FC.label2)
         }
@@ -287,19 +286,19 @@ private struct LiveBlockPage: View {
         let low = item.targetPercentLow ?? 0, high = max(item.targetPercentHigh ?? low, low)
         let percent = low == high ? "\(Format.number(low))%" : "\(Format.number(low))–\(Format.number(high))%"
         FCard(spacing: 6) {
-            Eyebrow(text: "Working weight", color: FC.orange)
+            Eyebrow(text: "Working weight")
             if item.scaledInstructions(for: controller.draft.tier) != nil {
-                Text("Your choice").font(FC.metric(24))
+                Text("Your choice").font(FC.metric(34))
                 Text("\(percent) of max is for Rx. Pick a weight that fits the scaling above.").font(.footnote).foregroundStyle(FC.label2)
             } else if let target = controller.targets[item.id] {
-                Text(target.label).font(FC.metric(30))
+                Text(target.label).font(FC.metric(52))
                 let best = Format.load(TrainingMath.displayLoad(kilograms: target.maxKg, unit: target.unit).rounded(), unit: target.unit.rawValue)
                 Text("\(percent) of your estimated \(best) max").font(.footnote).foregroundStyle(FC.label2)
                 if let plates = PlateLoad(load: target.low, unit: target.unit), !plates.perSide.isEmpty {
                     Label("Barbell: \(plates.label) each side for \(Format.number(target.low))", systemImage: "dumbbell.fill").font(.footnote)
                 }
             } else {
-                Text("\(percent) of max").font(FC.metric(24))
+                Text("\(percent) of max").font(FC.metric(34))
                 Text("You haven’t logged this lift yet, so pick a weight by feel. Next time we’ll work it out.").font(.footnote).foregroundStyle(FC.label2)
             }
         }
@@ -308,6 +307,7 @@ private struct LiveBlockPage: View {
     private func setsCard(_ metrics: [Metric]) -> some View {
         let sets = controller.draft.items[item.id] ?? []
         let unit = controller.draft.loadUnit
+        let current = sets.indices.first { !controller.draft.isSetDone(item, $0) }
         return FCard {
             HStack {
                 Text("Sets").font(.headline)
@@ -316,7 +316,7 @@ private struct LiveBlockPage: View {
             }
             ForEach(sets.indices, id: \.self) { index in
                 LiveSetRow(number: index + 1, metrics: metrics, unit: unit, entry: entry(at: index), suggestion: controller.suggestion(item, index),
-                           done: controller.draft.isSetDone(item, index)) { controller.toggleSet(item, index) }
+                           done: controller.draft.isSetDone(item, index), current: index == current) { controller.toggleSet(item, index) }
             }
             HStack {
                 Button { controller.addSet(item) } label: { Label("Add set", systemImage: "plus") }
@@ -338,21 +338,23 @@ private struct LiveSetRow: View {
     @Binding var entry: SetDraft
     let suggestion: SetDraft
     let done: Bool
+    /// The set to do now: the only tick in red.
+    let current: Bool
     let toggle: () -> Void
 
     private var ready: Bool { !entry.load.isEmpty || !entry.reps.isEmpty || !suggestion.load.isEmpty || !suggestion.reps.isEmpty }
 
     var body: some View {
         HStack(spacing: 8) {
-            Text("\(number)").font(.headline.monospacedDigit()).foregroundStyle(FC.label2).frame(width: 24)
+            Text("\(number)").font(FC.metric(24)).foregroundStyle(current ? .white : FC.label2).frame(width: 24)
             if metrics.contains(.load) { box($entry.load, hint: suggestion.load, unit: unit.rawValue, keyboard: .decimalPad, label: "Set \(number) load") }
             if metrics.contains(.reps) { box($entry.reps, hint: suggestion.reps, unit: "reps", keyboard: .numberPad, label: "Set \(number) reps") }
             Button(action: toggle) {
                 Image(systemName: "checkmark")
                     .font(.system(size: 18, weight: .bold))
                     .foregroundStyle(done ? .black : .white)
-                    .frame(width: 52, height: 48)
-                    .background(done ? FC.green : FC.bg4, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .frame(width: 58, height: 56)
+                    .background(done ? FC.green : current && ready ? FC.redFill : FC.bg4, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
             }
             .buttonStyle(.plain)
             .disabled(!done && !ready)
@@ -366,14 +368,14 @@ private struct LiveSetRow: View {
             TextField("", text: text, prompt: Text(hint.isEmpty ? "—" : hint).foregroundStyle(.white.opacity(0.55)))
                 .keyboardType(keyboard)
                 .multilineTextAlignment(.center)
-                .font(.title3.weight(.bold).monospacedDigit())
+                .font(FC.metric(28))
                 .accessibilityLabel(label)
                 .accessibilityValue(text.wrappedValue.isEmpty ? (hint.isEmpty ? "Empty" : "Suggested \(hint)") : text.wrappedValue)
             Text(unit).font(.caption).foregroundStyle(FC.label2)
         }
         .padding(.horizontal, 10)
-        .frame(maxWidth: .infinity, minHeight: 48)
-        .background(done ? FC.green.opacity(0.14) : FC.bg3, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .frame(maxWidth: .infinity, minHeight: 56)
+        .background(done ? FC.green.opacity(0.14) : FC.bg3, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
     }
 }
 
@@ -398,7 +400,7 @@ private struct ClockCard: View {
                 let reading = run.map { clock.reading(at: $0.elapsed(at: Date())) }
                 VStack(spacing: 4) {
                     Eyebrow(text: run == nil ? clock.name : "\(clock.name) · Done", color: run == nil ? FC.red : FC.green)
-                    Text(reading.map { Format.duration($0.elapsed.rounded(.down)) } ?? clock.detail ?? "Count up").font(FC.metric(40)).minimumScaleFactor(0.5).lineLimit(1)
+                    Text(reading.map { Format.duration($0.elapsed.rounded(.down)) } ?? clock.detail ?? "Count up").font(FC.metric(60)).minimumScaleFactor(0.5).lineLimit(1)
                     if clock.kind == .forTime, reading?.phase == .finished { Text("Time cap reached").font(.footnote).foregroundStyle(FC.label2) }
                 }
                 Button { controller.startClock(item) } label: { Label(run == nil ? "Start clock" : "Run it again", systemImage: run == nil ? "play.fill" : "arrow.clockwise") }
@@ -422,11 +424,11 @@ private struct ClockFace: View {
         let color = reading.phase == .ready ? FC.yellow : reading.phase == .rest ? FC.green : FC.red
         // For Time counts up; everything else counts down what is left.
         let countsUp = clock.kind == .forTime && reading.phase != .ready
-        Ring(progress: progress(reading), size: 236, lineWidth: 14, color: color) {
+        Ring(progress: progress(reading), size: 252, lineWidth: 12, color: color) {
             VStack(spacing: 4) {
                 Eyebrow(text: caption(reading), color: color)
                 Text(countsUp ? Format.duration(reading.elapsed.rounded(.down)) : Format.duration(Double(reading.secondsLeft ?? 0)))
-                    .font(FC.metric(58)).lineLimit(1).minimumScaleFactor(0.6)
+                    .font(FC.metric(86)).lineLimit(1).minimumScaleFactor(0.6)
                 if clock.rounds > 1 { Text("Round \(reading.round) of \(clock.rounds)").font(.headline) }
                 else if countsUp, let left = reading.secondsLeft { Text("\(Format.duration(Double(left))) to the cap").font(.footnote).foregroundStyle(FC.label2) }
             }

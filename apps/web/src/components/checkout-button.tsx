@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { buttonClass, type ButtonVariant } from "@/components/ui";
+import { buttonClass, inputClass, type ButtonVariant } from "@/components/ui";
 
 /** Starts Stripe Checkout (or the billing portal) and sends the browser there. */
 export function CheckoutButton({ endpoint = "/api/stripe/checkout", body, children, variant = "primary" }: { endpoint?: string; body: Record<string, unknown>; children: React.ReactNode; variant?: ButtonVariant }) {
@@ -37,13 +37,13 @@ export function CheckoutButton({ endpoint = "/api/stripe/checkout", body, childr
 export function ProgramPurchase({ programId, today, maxDate, priceLabel }: { programId: string; today: string; maxDate: string; priceLabel: string }) {
   const [start, setStart] = useState(today);
   return (
-    <div className="space-y-3">
+    <div className="space-y-5">
       <label className="block">
-        <span className="mb-1 block text-xs font-medium text-muted">Your start date</span>
-        <input type="date" value={start} min={today} max={maxDate} onChange={(e) => setStart(e.target.value)} className="rounded-2xl bg-raised px-4 py-2.5 text-[15px] outline-none focus:shadow-[0_0_0_2px_var(--color-accent)]" />
-        <span className="mt-1 block text-xs text-muted">Day 1 of your calendar. You can change it any time before the program begins.</span>
+        <span className="mb-1.5 block text-[15px] font-semibold">Your start date</span>
+        <input type="date" value={start} min={today} max={maxDate} onChange={(e) => setStart(e.target.value)} className={inputClass} />
+        <span className="mt-2 block text-[13px] text-muted">Day 1 of your calendar. You can change it any time before the program begins.</span>
       </label>
-      <CheckoutButton body={{ kind: "program", id: programId, start_date: start }}>Enrol — {priceLabel}</CheckoutButton>
+      <CheckoutButton body={{ kind: "program", id: programId, start_date: start }}>Enrol for {priceLabel}</CheckoutButton>
     </div>
   );
 }

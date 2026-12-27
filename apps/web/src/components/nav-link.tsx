@@ -5,20 +5,27 @@ import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons";
 import { cx } from "@/components/ui";
 
-/** A sidebar entry that highlights itself when its section is open. */
-export function NavLink({ href, label, icon, exact }: { href: string; label: string; icon: IconName; exact?: boolean }) {
+export type NavItem = { href: string; label: string; icon: IconName; exact?: boolean };
+
+export function useActive({ href, exact }: Pick<NavItem, "href" | "exact">) {
   const pathname = usePathname();
-  const active = exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+  return exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** A sidebar entry that highlights itself when its section is open. */
+export function NavLink({ href, label, icon, exact, onClick }: NavItem & { onClick?: () => void }) {
+  const active = useActive({ href, exact });
   return (
     <Link
       href={href}
+      onClick={onClick}
       aria-current={active ? "page" : undefined}
       className={cx(
-        "flex h-9 items-center gap-3 whitespace-nowrap rounded-xl px-3 text-[15px]",
-        active ? "bg-fill font-semibold text-white" : "text-white/85 hover:bg-fill-soft",
+        "relative flex h-9 items-center gap-3 whitespace-nowrap rounded-control px-2.5 text-[14px] transition-colors max-md:h-12 max-md:text-[16px]",
+        active ? "bg-fill font-semibold text-ink" : "text-ink/75 hover:bg-fill-soft hover:text-ink",
       )}
     >
-      <Icon name={icon} size={20} className={active ? "text-accent" : "text-white/70"} />
+      <Icon name={icon} size={19} className={active ? "text-accent" : "text-faint"} />
       {label}
     </Link>
   );

@@ -23,8 +23,8 @@ export function LegalLinks({ className = "" }: { className?: string }) {
 export function LegalPage({ gymName, title, updatedAt, children }: { gymName: string; title: string; updatedAt?: string | null; children: ReactNode }) {
   return (
     <main className="mx-auto max-w-2xl px-6 py-16">
-      <p className="text-xs font-semibold uppercase tracking-widest text-accent"><Link href="/">{gymName}</Link></p>
-      <h1 className="mt-3 text-3xl font-semibold tracking-tight">{title}</h1>
+      <p className="text-xs font-semibold text-accent"><Link href="/">{gymName}</Link></p>
+      <h1 className="wide mt-3 text-[34px] font-bold leading-tight">{title}</h1>
       {updatedAt ? <p className="mt-2 text-[13px] text-muted">Last updated {new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" }).format(new Date(updatedAt))}</p> : null}
       <div className="mt-8 whitespace-pre-wrap text-[15px] leading-7">{children}</div>
       <LegalLinks className="mt-14 border-t border-line pt-6" />

@@ -69,11 +69,9 @@ export function formatTime(iso: string, timeZone: string): string {
   return new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 }
 
-export function formatDateTime(iso: string | null | undefined, timeZone: string): string {
+export function formatDateTime(iso: string | null | undefined, timeZone: string, options: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }): string {
   if (!iso) return "—";
-  return new Intl.DateTimeFormat("en-US", {
-    timeZone, month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit",
-  }).format(new Date(iso));
+  return new Intl.DateTimeFormat("en-US", { timeZone, ...options }).format(new Date(iso));
 }
 
 /** "HH:MM" wall-clock time in the gym's timezone, for <input type="time">. */

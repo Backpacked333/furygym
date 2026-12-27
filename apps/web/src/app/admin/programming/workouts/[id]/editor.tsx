@@ -16,7 +16,6 @@ type Item = WorkoutItemInput & { key: string };
 
 let keySeed = 0;
 const newKey = () => `item-${keySeed++}`;
-const LETTER_COLORS = ["#ff4245", "#ff4245", "#ff9230", "#6d7cff", "#30d158", "#ffd600"];
 const METRIC_HINTS: Partial<Record<Metric, string>> = { load: "per set", sets: "count", rpe: "1–10", splits: "per interval", benchmark: "tracked over time" };
 
 /** What athletes record, as pills that switch on and off. */
@@ -29,7 +28,7 @@ function MetricPill({ metric, on, onChange }: { metric: Metric; on: boolean; onC
       aria-checked={on}
       aria-label={metric === "benchmark" ? "Feeds a benchmark" : METRIC_LABELS[metric]}
       onClick={onChange}
-      className={cx("flex min-h-11 items-center gap-2 rounded-2xl px-3 py-1.5 text-left transition-colors", on ? "bg-accent/20 shadow-[inset_0_0_0_1px_var(--color-accent)]" : "bg-fill hover:bg-high", metric === "benchmark" && "col-span-2")}
+      className={cx("flex min-h-11 items-center gap-2 rounded-field px-3 py-1.5 text-left transition-colors", on ? "bg-accent/20 shadow-[inset_0_0_0_1px_var(--color-accent)]" : "bg-fill hover:bg-high", metric === "benchmark" && "col-span-2")}
     >
       <span className={cx("flex size-5 shrink-0 items-center justify-center rounded-full", on ? "bg-accent-fill text-white" : "shadow-[inset_0_0_0_1.5px_var(--color-faint)]")}>{on ? <Icon name="check" size={13} /> : null}</span>
       <span className="min-w-0 text-sm font-semibold leading-tight">
@@ -70,7 +69,7 @@ function NumberBox({ label, value, onChange, duration, required, placeholder, su
   return (
     <label className="block min-w-0">
       <span className="mb-1 block text-xs text-muted">{label}</span>
-      <span className="flex items-center gap-1.5 rounded-2xl bg-raised px-3 focus-within:shadow-[0_0_0_2px_var(--color-accent)]">
+      <span className="flex items-center gap-1.5 rounded-field bg-raised px-3 focus-within:shadow-[inset_0_0_0_2px_var(--color-accent-hi)]">
         <input
           value={typed}
           inputMode={duration ? "text" : "decimal"}
@@ -111,7 +110,7 @@ function ClockAndTargets({ item, onChange }: { item: Item; onChange: (patch: Par
             onClick={() => {
               if (k !== kind) onChange({ timer_kind: k, timer_seconds: k === "emom" ? 60 : null, timer_rounds: null, timer_rest_seconds: null });
             }}
-            className={cx("h-8 rounded-full px-3 text-xs font-semibold", kind === k ? "bg-accent-fill text-white" : "bg-fill text-white/85")}
+            className={cx("h-9 rounded-control px-3 text-[13px] font-semibold", kind === k ? "bg-ink text-bg" : "bg-fill text-muted hover:text-ink")}
           >
             {k ? TIMER_LABELS[k] : "No clock"}
           </button>
@@ -142,7 +141,7 @@ function ClockAndTargets({ item, onChange }: { item: Item; onChange: (patch: Par
         <NumberBox label="To % (optional)" value={item.target_percent_high} onChange={(v) => onChange({ target_percent_high: v })} placeholder="80" suffix="%" />
       </div>
       {item.target_percent_low != null && !item.exercise_id ? <p className="mt-2 text-xs text-warn">Pick an exercise from the library so the app knows whose max to use.</p> : null}
-      {summary.length ? <p className="mt-3 text-[13px] text-white/85">{summary.join(" · ")}</p> : null}
+      {summary.length ? <p className="mt-3 text-[13px] text-ink/85">{summary.join(" · ")}</p> : null}
     </div>
   );
 }
@@ -266,7 +265,7 @@ export function WorkoutEditor({ initial, tracks, exercises, programLabel, defaul
     selected ? (
       <>
         <section data-inspector className={frame}>
-          <h2 className="text-[17px] font-semibold">Logging{wide ? ` · Block ${String.fromCharCode(65 + selectedIndex)}` : ""}</h2>
+          <h2 className="text-[16px] font-semibold">Logging{wide ? ` · Block ${String.fromCharCode(65 + selectedIndex)}` : ""}</h2>
           <p className="mb-3 text-[13px] text-muted">What athletes record for {selected.title || "this block"}.</p>
           <div className="grid grid-cols-2 gap-2">
             {[...METRICS.filter((m) => m !== "benchmark"), "benchmark" as const].map((metric) => (
@@ -280,7 +279,7 @@ export function WorkoutEditor({ initial, tracks, exercises, programLabel, defaul
           ) : null}
         </section>
         <section data-inspector className={frame}>
-          <h2 className="mb-1 text-[17px] font-semibold">Clock and targets{wide ? ` · Block ${String.fromCharCode(65 + selectedIndex)}` : ""}</h2>
+          <h2 className="mb-1 text-[16px] font-semibold">Clock and targets{wide ? ` · Block ${String.fromCharCode(65 + selectedIndex)}` : ""}</h2>
           <ClockAndTargets key={selected.key} item={selected} onChange={(patch) => setItem(selected.key, patch)} />
         </section>
       </>
@@ -318,25 +317,25 @@ export function WorkoutEditor({ initial, tracks, exercises, programLabel, defaul
       <input type="hidden" name="payload" value={payload} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[250px_minmax(0,1fr)_320px]">
         {/* Exercise library */}
-        <aside className="order-2 rounded-[26px] bg-surface p-4 xl:sticky xl:top-6 xl:order-none xl:max-h-[calc(100vh-7.5rem)] xl:self-start xl:overflow-y-auto">
+        <aside className="order-2 rounded-card bg-surface p-4 xl:sticky xl:top-6 xl:order-none xl:max-h-[calc(100vh-7.5rem)] xl:self-start xl:overflow-y-auto">
           {/* Folded away under the blocks on a small screen, so the workout comes first. */}
-          <button type="button" aria-expanded={libraryOpen} onClick={() => setLibraryOpen(!libraryOpen)} className="flex w-full items-center justify-between px-1 text-left text-[17px] font-semibold xl:hidden">
+          <button type="button" aria-expanded={libraryOpen} onClick={() => setLibraryOpen(!libraryOpen)} className="flex w-full items-center justify-between px-1 text-left text-[16px] font-semibold xl:hidden">
             <span>Exercise library <span className="text-[13px] font-normal text-muted">{exercises.length} movements</span></span>
             <Icon name="chevronDown" size={18} className={cx("text-muted transition-transform", libraryOpen && "rotate-180")} />
           </button>
-          <h2 className="hidden px-1 text-[17px] font-semibold xl:block">Exercise library</h2>
+          <h2 className="hidden px-1 text-[16px] font-semibold xl:block">Exercise library</h2>
           <div className={cx("xl:block", !libraryOpen && "hidden")}>
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Search ${exercises.length} movements…`} aria-label="Search exercises" className="mt-3 w-full rounded-2xl bg-raised px-4 py-2.5 text-[15px] outline-none placeholder:text-faint focus:shadow-[0_0_0_2px_var(--color-accent)]" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Search ${exercises.length} movements…`} aria-label="Search exercises" className="mt-3 w-full rounded-field bg-raised px-4 py-2.5 text-[15px] outline-none placeholder:text-faint focus:shadow-[inset_0_0_0_2px_var(--color-accent-hi)]" />
           <div className="mt-3 flex flex-wrap gap-1.5">
             {categories.map((c) => (
-              <button key={c} type="button" onClick={() => setCategory(c)} className={cx("h-7 rounded-full px-3 text-xs font-semibold", category === c ? "bg-white/20 text-white" : "bg-fill text-white/85")}>{c}</button>
+              <button key={c} type="button" onClick={() => setCategory(c)} className={cx("h-8 rounded-control px-3 text-[13px] font-medium transition-colors", category === c ? "bg-ink text-bg" : "bg-fill text-muted hover:text-ink")}>{c}</button>
             ))}
           </div>
           <ul className="mt-3 space-y-1">
             {library.map((e) => (
               <li key={e.id}>
-                <button type="button" onClick={() => addItem(e)} className="flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left hover:bg-fill-soft" title="Add as a block">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-raised text-white/80"><Icon name="plus" size={16} /></span>
+                <button type="button" onClick={() => addItem(e)} className="flex w-full items-center gap-3 rounded-field px-2 py-2 text-left hover:bg-fill-soft" title="Add as a block">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-raised text-ink/85"><Icon name="plus" size={16} /></span>
                   <span className="min-w-0"><span className="block truncate text-[15px] font-semibold leading-tight">{e.name}</span><span className="text-xs text-muted">{e.category ?? "Movement"}{e.video_url ? " · video" : ""}</span></span>
                 </button>
               </li>
@@ -348,7 +347,7 @@ export function WorkoutEditor({ initial, tracks, exercises, programLabel, defaul
 
         {/* Workout and blocks */}
         <div className="order-1 min-w-0 space-y-4 xl:order-none">
-          <section className="rounded-[26px] bg-surface p-5">
+          <section className="rounded-card bg-surface p-5">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Field label="Title" className="md:col-span-2">
                 <Input value={workout.title} onChange={(e) => set("title", e.target.value)} placeholder="Deadlift Complex" required />
@@ -379,19 +378,18 @@ export function WorkoutEditor({ initial, tracks, exercises, programLabel, defaul
 
           {items.map((item, index) => {
             const isSelected = selected?.key === item.key;
-            const color = LETTER_COLORS[index % LETTER_COLORS.length];
             return (
               <section
                 key={item.key}
                 data-testid="workout-item"
                 data-block={item.key}
-                className={cx("scroll-mb-28 scroll-mt-4 rounded-[26px] bg-surface p-4 [overflow-anchor:none] sm:p-5", isSelected && "shadow-[inset_0_0_0_1.5px_var(--color-accent)]")}
+                className={cx("scroll-mb-28 scroll-mt-4 rounded-card bg-surface p-4 [overflow-anchor:none] sm:p-5", isSelected && "shadow-[inset_0_0_0_1.5px_var(--color-accent)]")}
               >
                 <div className="flex items-start gap-2">
                   <button type="button" aria-expanded={isSelected} onClick={() => open(item.key)} className="flex min-w-0 flex-1 items-start gap-3 rounded-xl text-left">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl text-lg font-extrabold" style={{ color, background: `color-mix(in srgb, ${color} 20%, transparent)` }}>{String.fromCharCode(65 + index)}</span>
+                    <span className={cx("brand flex size-10 shrink-0 items-center justify-center rounded-control text-xl", isSelected ? "bg-accent-fill text-white" : "bg-fill text-ink/85")}>{String.fromCharCode(65 + index)}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[17px] font-semibold leading-tight">{item.title || "New block"}</span>
+                      <span className="block truncate text-[16px] font-semibold leading-tight">{item.title || "New block"}</span>
                       {!isSelected && item.prescription ? <span className="mt-0.5 line-clamp-2 text-[13px] text-muted">{item.prescription.split("\n").filter((line) => line.trim()).join(" · ")}</span> : null}
                       <span className="flex flex-wrap gap-1 pt-1.5">
                         {unchecked.has(item.key) ? <Badge tone="warn">Check this</Badge> : null}
@@ -401,12 +399,12 @@ export function WorkoutEditor({ initial, tracks, exercises, programLabel, defaul
                     </span>
                   </button>
                   <span className="flex shrink-0">
-                    <Button type="button" small variant="ghost" className="px-2" onClick={() => move(index, -1)} disabled={index === 0} aria-label="Move up">↑</Button>
-                    <Button type="button" small variant="ghost" className="px-2" onClick={() => move(index, 1)} disabled={index === items.length - 1} aria-label="Move down">↓</Button>
+                    <Button type="button" small variant="ghost" className="px-2" onClick={() => move(index, -1)} disabled={index === 0} aria-label="Move up"><Icon name="up" size={16} /></Button>
+                    <Button type="button" small variant="ghost" className="px-2" onClick={() => move(index, 1)} disabled={index === items.length - 1} aria-label="Move down"><Icon name="down" size={16} /></Button>
                   </span>
                 </div>
                 {isSelected && unchecked.has(item.key) ? (
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-warn/10 py-2 pl-4 pr-2 text-[13px]">
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-field bg-warn/10 py-2 pl-4 pr-2 text-[13px]">
                     <span>Compare this with the original.</span>
                     <Button type="button" small onClick={() => approve(item.key)}>Looks right</Button>
                   </div>
@@ -446,7 +444,7 @@ export function WorkoutEditor({ initial, tracks, exercises, programLabel, defaul
             );
           })}
 
-          <button type="button" onClick={() => addItem()} className="flex h-12 w-full items-center justify-center gap-2 rounded-[26px] font-semibold text-accent shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-surface">
+          <button type="button" onClick={() => addItem()} className="flex h-12 w-full items-center justify-center gap-2 rounded-card font-semibold text-accent shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-surface">
             <Icon name="plus" size={18} />Add block
           </button>
         </div>
@@ -454,14 +452,14 @@ export function WorkoutEditor({ initial, tracks, exercises, programLabel, defaul
         {/* Inspector: logging for the selected block, then publishing */}
         <aside className="order-3 space-y-4 xl:order-none">
           {!selected ? (
-            <section className="hidden rounded-[26px] bg-surface p-5 xl:block">
-              <h2 className="mb-1 text-[17px] font-semibold">Logging</h2>
+            <section className="hidden rounded-card bg-surface p-5 xl:block">
+              <h2 className="mb-1 text-[16px] font-semibold">Logging</h2>
               <p className="text-sm text-muted">Add a block, then choose what athletes record.</p>
             </section>
-          ) : wide ? inspector("rounded-[26px] bg-surface p-5") : null}
+          ) : wide ? inspector("rounded-card bg-surface p-5") : null}
 
-          <section className="rounded-[26px] bg-surface p-5">
-            <h2 className="mb-3 text-[17px] font-semibold">Publishing</h2>
+          <section className="rounded-card bg-surface p-5">
+            <h2 className="mb-3 text-[16px] font-semibold">Publishing</h2>
             {workout.is_template ? (
               <p className="text-sm text-muted">Templates are never shown to athletes. Use one to start a dated workout.</p>
             ) : (

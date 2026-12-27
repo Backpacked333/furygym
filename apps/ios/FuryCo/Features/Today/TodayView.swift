@@ -1,10 +1,12 @@
 import FuryCore
 import SwiftUI
 
-/// Home: the next booking with its check-in, today's published workout, and online program progress.
+/// Home: the week so far, the next booking with its check-in, today's published workout, and what the gym is up to.
 struct TodayView: View {
     private struct Snapshot {
         var entries: [CalendarEntry]
+        /// Monday to Sunday, for the strip at the top.
+        var week: [CalendarEntry]
         var nextClass: ClassSession?
         var cancelled: [ClassSession]
         var enrollments: [Enrollment]
@@ -32,24 +34,30 @@ struct TodayView: View {
                             Text(model.initials)
                                 .font(.subheadline.weight(.bold))
                                 .frame(width: 44, height: 44)
-                                .background(FC.bg4, in: Circle())
+                                .background(FC.bg3, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Profile")
                     }
                     ScreenHeader(eyebrow: DateText.longDay(model.today, in: model.timeZone), title: "Today")
+                    weekStrip(snapshot.week)
 
                     if let unfinished = snapshot.unfinished { resumeCard(unfinished) }
                     attention
                     RecoveryCard()
                     ForEach(snapshot.cancelled) { cancelledNotice($0) }
-                    if let next = snapshot.nextClass { bookingCard(next) }
+                    if let next = snapshot.nextClass { NextClassCard(session: next) }
                     workoutSection(snapshot.entries, workouts: snapshot.workouts)
-                    ForEach(snapshot.enrollments.filter { $0.status == .active }) { enrollment in
-                        programRow(enrollment, calendar: snapshot.programCalendar)
+                    // One list with hairlines between: these lead elsewhere, so they stay quieter than today's training.
+                    VStack(spacing: 1) {
+                        ForEach(snapshot.enrollments.filter { $0.status == .active }) { enrollment in
+                            programRow(enrollment, calendar: snapshot.programCalendar)
+                        }
+                        if let me = snapshot.community { communityCard(me, latest: snapshot.latest) }
+                        if let post = snapshot.hub.first(where: { $0.kind == .announcement }) ?? snapshot.hub.first { hubCard(post) }
                     }
-                    if let me = snapshot.community { communityCard(me, latest: snapshot.latest) }
-                    if let post = snapshot.hub.first(where: { $0.kind == .announcement }) ?? snapshot.hub.first { hubCard(post) }
+                    .background(FC.separator)
+                    .clipShape(RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous))
                     if !model.entitlements.hasFacilityAccess && snapshot.enrollments.isEmpty { getStarted }
                 }
                 .padding(.horizontal, 16)
@@ -66,7 +74,7 @@ struct TodayView: View {
 
     private func load() async throws -> Snapshot {
         let today = model.today
-        async let entries = model.backend.calendar(from: today, to: today)
+        async let week = model.backend.calendar(from: today.startOfWeek, to: today.startOfWeek.adding(days: 6))
         async let classes = model.backend.classes(from: Date().addingTimeInterval(-1800), to: Date().addingTimeInterval(7 * 86_400))
         async let enrollments = model.backend.enrollments()
         async let programCalendar = model.backend.calendar(from: today.adding(days: -180), to: today.adding(days: 180))
@@ -75,11 +83,12 @@ struct TodayView: View {
         let upcoming = try await classes
         let booked = upcoming.first { $0.myBookingStatus == .booked || $0.myBookingStatus == .waitlisted }
         let cancelled = upcoming.filter { $0.cancelledOnAthlete(now: Date()) }
-        let todays = try await entries
+        let thisWeek = try await week
+        let todays = thisWeek.filter { $0.calendarDate == today }
         var workouts: [UUID: Workout] = [:]
         for entry in todays where entry.source == .facility { workouts[entry.workoutId] = try? await model.backend.workout(id: entry.workoutId) }
         return Snapshot(
-            entries: todays, nextClass: booked, cancelled: cancelled, enrollments: try await enrollments,
+            entries: todays, week: thisWeek, nextClass: booked, cancelled: cancelled, enrollments: try await enrollments,
             programCalendar: (try? await programCalendar)?.filter { $0.source == .program } ?? [],
             unfinished: model.drafts.all().first { $0.live != nil && $0.ownerID == model.backend.currentUserID },
             workouts: workouts, hub: (try? await hub) ?? [],
@@ -99,17 +108,16 @@ struct TodayView: View {
         let finished = draft.live?.finishedAt != nil
         return NavigationLink(value: WorkoutRoute(workoutID: draft.workoutId, enrollmentID: draft.enrollmentId, title: title, date: draft.performedOn, resume: true)) {
             HStack(spacing: 14) {
-                Image(systemName: finished ? "checkmark" : "play.fill").font(.title3).frame(width: 48, height: 48).background(FC.redFill, in: Circle())
+                Image(systemName: finished ? "checkmark" : "play.fill").font(.title3).foregroundStyle(FC.redFill).frame(width: 48, height: 48).background(.white, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(finished ? "Save your workout" : "Resume workout").font(.headline)
-                    Text(title).font(.footnote).foregroundStyle(FC.label2).lineLimit(1)
+                    Text(title).font(.subheadline).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
                 }
                 Spacer()
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(FC.label3)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
             }
             .padding(16)
-            .background(FC.red.opacity(0.16), in: RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous).stroke(FC.red.opacity(0.4), lineWidth: 0.5))
+            .background(FC.redFill, in: RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("resume-workout")
@@ -155,37 +163,29 @@ struct TodayView: View {
         }
         .padding(16)
         .background(FC.orange.opacity(0.14), in: RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous).stroke(FC.orange.opacity(0.35), lineWidth: 0.5))
     }
 
-    private func bookingCard(_ session: ClassSession) -> some View {
-        let waitlisted = session.myBookingStatus == .waitlisted
-        let minutes = Int(session.startsAt.timeIntervalSinceNow / 60)
-        let countdown = minutes <= 0 ? "now" : minutes < 60 ? "in \(minutes) min" : minutes < 24 * 60 ? "in \(minutes / 60) hr \(minutes % 60) min" : DateText.relativeDay(DayDate(session.startsAt, in: model.timeZone), today: model.today, in: model.timeZone)
-        return FCard {
-            HStack {
-                if waitlisted {
-                    Chip(text: session.myWaitlistPosition.map { "Waitlist #\($0)" } ?? "Waitlist", color: FC.orange)
-                } else {
-                    Chip(text: "Booked", color: FC.green, systemImage: "checkmark.circle.fill")
+    /// Seven days at a glance: a mark for every session in its track's colour, a tick once it is logged.
+    private func weekStrip(_ entries: [CalendarEntry]) -> some View {
+        let open = entries.filter { !$0.locked }
+        let logged = open.filter(\.isCompleted).count
+        let byDay = Dictionary(grouping: open, by: \.calendarDate)
+        let first = model.today.startOfWeek
+        return Button { model.tab = .train } label: {
+            HStack(spacing: 0) {
+                ForEach(0..<7, id: \.self) { offset in
+                    let day = first.adding(days: offset)
+                    WeekDay(day: day, isToday: day == model.today, isPast: day < model.today, entries: byDay[day] ?? [])
                 }
-                Spacer()
-                Text(countdown).font(.footnote).foregroundStyle(FC.label2)
             }
-            VStack(alignment: .leading, spacing: 2) {
-                Text("\(session.title) · \(DateText.time(session.startsAt, in: model.timeZone))").font(.title2.bold())
-                Text([session.coachName.map { "Coach \($0)" }, "\(session.bookedCount)/\(session.capacity)"].compactMap { $0 }.joined(separator: " · "))
-                    .font(.subheadline).foregroundStyle(FC.label2)
-            }
-            HStack(spacing: 10) {
-                if !waitlisted {
-                    Button { model.tab = .checkIn } label: { Label("Check in", systemImage: "qrcode") }
-                        .buttonStyle(.fc(.filled, size: .medium, fullWidth: false))
-                }
-                NavigationLink(value: session) { Text("Details").frame(maxWidth: .infinity) }
-                    .buttonStyle(.fc(.gray, size: .medium))
-            }
+            .padding(.vertical, 12)
+            .padding(.horizontal, 6)
+            .background(FC.bg2, in: RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous))
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel("This week, \(logged) of \(open.count) sessions logged")
+        .accessibilityHint("Opens your training calendar")
     }
 
     @ViewBuilder private func workoutSection(_ entries: [CalendarEntry], workouts: [UUID: Workout]) -> some View {
@@ -193,26 +193,29 @@ struct TodayView: View {
         ForEach(gym) { entry in
             NavigationLink(value: entry.route) {
                 VStack(alignment: .leading, spacing: 0) {
-                    ZStack(alignment: .topLeading) {
-                        HeroBackdrop(photo: .matching(entry.title, entry.trackName), tint: Color(hex: entry.trackColor)).frame(height: 160)
-                        TrackChip(name: entry.trackName, hex: entry.trackColor).padding(14)
-                    }
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack {
-                            Text(entry.title).font(.headline)
-                            Spacer()
-                            if entry.isCompleted { Image(systemName: "checkmark.circle.fill").foregroundStyle(FC.green).accessibilityLabel("Logged") }
+                    ZStack(alignment: .bottomLeading) {
+                        HeroBackdrop(photo: .matching(entry.title, entry.trackName), tint: Color(hex: entry.trackColor)).frame(height: 210)
+                        VStack(alignment: .leading, spacing: 6) {
+                            TrackChip(name: entry.trackName, hex: entry.trackColor)
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(entry.title).font(FC.title(.title)).multilineTextAlignment(.leading)
+                                Spacer()
+                                if entry.isCompleted { Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(FC.green).accessibilityLabel("Logged") }
+                            }
                         }
+                        .padding(18)
+                    }
+                    VStack(alignment: .leading, spacing: 14) {
                         if let workout = workouts[entry.workoutId], !workout.items.isEmpty {
-                            Text(workout.items.map(\.title).joined(separator: " · ")).font(.footnote).foregroundStyle(FC.label2).lineLimit(2).multilineTextAlignment(.leading)
+                            BlockLines(items: Array(workout.items.prefix(5)), color: Color(hex: entry.trackColor))
                         }
                         Text(entry.isCompleted ? "View your log" : "Open workout")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(FC.redHi)
-                            .frame(maxWidth: .infinity, minHeight: 34)
-                            .background(FC.red.opacity(0.16), in: Capsule())
+                            .font(.headline)
+                            .foregroundStyle(entry.isCompleted ? .white : .black)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .background(entry.isCompleted ? FC.fill : FC.chalk, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
-                    .padding(16)
+                    .padding([.horizontal, .bottom], 18)
                 }
                 .background(FC.bg2)
                 .clipShape(RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous))
@@ -251,11 +254,11 @@ struct TodayView: View {
         }
         return NavigationLink(value: AccountRoute.program(enrollment.id)) {
             HStack(spacing: 14) {
-                Ring(progress: mine.isEmpty ? 0 : Double(done) / Double(mine.count), size: 56, lineWidth: 6, color: FC.indigo) {
-                    Text(ringLabel).font(.footnote.weight(.bold))
+                Ring(progress: mine.isEmpty ? 0 : Double(done) / Double(mine.count), size: 56, lineWidth: 5, color: Color(hex: mine.first?.trackColor)) {
+                    Text(ringLabel).font(FC.score(.headline))
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Eyebrow(text: "Online program", color: FC.indigo)
+                    Eyebrow(text: "Online program")
                     Text(enrollment.programs?.name ?? "Program").font(.headline)
                     Text(detail).font(.footnote).foregroundStyle(FC.label2).lineLimit(1)
                 }
@@ -263,7 +266,7 @@ struct TodayView: View {
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(FC.label3)
             }
             .padding(16)
-            .background(FC.bg2, in: RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous))
+            .background(FC.bg2)
         }
         .buttonStyle(.plain)
     }
@@ -274,10 +277,10 @@ struct TodayView: View {
         let counts = latest.map { "\($0.highFives) high-five\($0.highFives == 1 ? "" : "s") · \($0.comments) comment\($0.comments == 1 ? "" : "s")" }
         return NavigationLink(value: AccountRoute.community) {
             HStack(spacing: 14) {
-                Image(systemName: "hands.clap.fill").font(.title3).foregroundStyle(FC.redHi)
-                    .frame(width: 56, height: 56).background(FC.red.opacity(0.16), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                Image(systemName: "hands.clap.fill").font(.title3).foregroundStyle(.white)
+                    .frame(width: 56, height: 56).background(FC.bg3, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
-                    Eyebrow(text: "Community", color: FC.redHi)
+                    Eyebrow(text: "Community")
                     Text(title ?? (me.joined ? "Share your next workout" : "Train together")).font(.headline).lineLimit(1)
                     Text(counts ?? (me.joined ? "Nobody has shared one yet" : "See what the gym is up to, and share your own")).font(.footnote).foregroundStyle(FC.label2).lineLimit(1)
                 }
@@ -285,7 +288,7 @@ struct TodayView: View {
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(FC.label3)
             }
             .padding(16)
-            .background(FC.bg2, in: RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous))
+            .background(FC.bg2)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("community")
@@ -295,9 +298,9 @@ struct TodayView: View {
     private func hubCard(_ post: HubPost) -> some View {
         NavigationLink(value: AccountRoute.hub) {
             HStack(spacing: 14) {
-                Photo(.welcome).frame(width: 56, height: 56).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                Photo(.welcome).frame(width: 56, height: 56).clipShape(RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
-                    Eyebrow(text: "Fury Hub", color: FC.redHi)
+                    Eyebrow(text: "Fury Hub")
                     Text(post.title).font(.headline).lineLimit(1)
                     Text(post.body ?? "News, videos and offers").font(.footnote).foregroundStyle(FC.label2).lineLimit(1)
                 }
@@ -305,7 +308,7 @@ struct TodayView: View {
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(FC.label3)
             }
             .padding(16)
-            .background(FC.bg2, in: RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous))
+            .background(FC.bg2)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("fury-hub")
@@ -321,5 +324,82 @@ struct TodayView: View {
                 Button("Online programs") { model.flow = .programs }.buttonStyle(.fc(.gray, size: .medium, fullWidth: false))
             }
         }
+    }
+}
+
+/// One day of the week strip.
+private struct WeekDay: View {
+    @Environment(AppModel.self) private var model
+    let day: DayDate
+    let isToday: Bool
+    let isPast: Bool
+    let entries: [CalendarEntry]
+
+    var body: some View {
+        let done = !entries.isEmpty && entries.allSatisfy(\.isCompleted)
+        VStack(spacing: 6) {
+            Text(DateText.weekdayInitial(day, in: model.timeZone)).font(.caption.weight(.semibold)).foregroundStyle(isToday ? FC.redHi : FC.label2)
+            Text("\(day.day)").font(FC.metric(22)).foregroundStyle(isToday || !isPast ? .white : FC.label2)
+            HStack(spacing: 2) {
+                if done {
+                    Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(FC.green)
+                } else {
+                    ForEach(entries.prefix(3)) { entry in
+                        Slant().fill(Color(hex: entry.trackColor).opacity(isPast ? 0.4 : 1)).frame(width: 7, height: 11)
+                    }
+                }
+            }
+            .frame(height: 12)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 6)
+        .background(isToday ? FC.fill : .clear, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
+    }
+}
+
+/// The class the athlete is booked into, counting down, with their own place in it.
+struct NextClassCard: View {
+    @Environment(AppModel.self) private var model
+    let session: ClassSession
+
+    private var waitlisted: Bool { session.myBookingStatus == .waitlisted }
+
+    var body: some View {
+        FCard(padding: 18, spacing: 14) {
+            HStack {
+                if waitlisted {
+                    Chip(text: session.myWaitlistPosition.map { "Waitlist #\($0)" } ?? "Waitlist", color: FC.orange)
+                } else {
+                    Chip(text: "Booked", color: FC.green, systemImage: "checkmark")
+                }
+                Spacer()
+                TimelineView(.periodic(from: .now, by: 20)) { context in
+                    Text(countdown(at: context.date)).font(.subheadline.weight(.semibold)).monospacedDigit()
+                }
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                ClockText(date: session.startsAt, timeZone: model.timeZone, size: 68)
+                HStack(spacing: 8) {
+                    Slant().fill(Color(hex: session.trackColor)).frame(width: 9, height: 15)
+                    Text(session.title).font(FC.title(.title3)).lineLimit(2)
+                }
+                if let coach = session.coachName { Text("Coach \(coach)").font(.subheadline).foregroundStyle(FC.label2) }
+            }
+            SeatRow(booked: session.bookedCount, capacity: session.capacity, mine: !waitlisted, height: 14)
+            HStack(spacing: 10) {
+                if !waitlisted {
+                    Button { model.tab = .checkIn } label: { Label("Check in", systemImage: "qrcode") }.buttonStyle(.fcFilled)
+                }
+                NavigationLink(value: session) { Text("Details").frame(maxWidth: .infinity) }.buttonStyle(.fc(.gray))
+            }
+        }
+    }
+
+    private func countdown(at now: Date) -> String {
+        let minutes = Int((session.startsAt.timeIntervalSince(now) / 60).rounded(.up))
+        if minutes <= 0 { return "Now" }
+        if minutes < 60 { return "In \(minutes) min" }
+        if minutes < 24 * 60 { return "In \(minutes / 60) hr \(minutes % 60) min" }
+        return DateText.relativeDay(DayDate(session.startsAt, in: model.timeZone), today: model.today, in: model.timeZone)
     }
 }
