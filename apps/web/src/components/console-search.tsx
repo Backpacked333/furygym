@@ -73,7 +73,7 @@ export function ConsoleSearch({ pages }: { pages: { label: string; href: string 
 
   return (
     <>
-      <button type="button" onClick={open} aria-label="Search" className="flex h-9 items-center gap-2 rounded-xl bg-fill px-3 text-[15px] text-muted hover:bg-high md:w-full">
+      <button type="button" onClick={open} aria-label="Search" className="flex h-9 items-center gap-2 rounded-control bg-fill px-3 text-[15px] text-muted transition-colors hover:bg-high md:w-full">
         <Icon name="search" size={18} />
         <span className="hidden flex-1 text-left md:block">Search</span>
         <kbd className="hidden font-sans text-xs text-faint md:block">⌘K</kbd>
@@ -82,7 +82,7 @@ export function ConsoleSearch({ pages }: { pages: { label: string; href: string 
         ref={dialog}
         aria-label="Search the console"
         onClick={(event) => { if (event.target === dialog.current) dialog.current.close(); }}
-        className="mx-auto mt-[12vh] w-[min(36rem,calc(100vw-2rem))] rounded-[26px] bg-surface p-0 text-ink shadow-[0_0_0_1px_var(--color-line),0_24px_64px_rgba(0,0,0,0.7)] backdrop:bg-black/60"
+        className="mx-auto mt-[12vh] w-[min(36rem,calc(100vw-2rem))] rounded-card bg-surface p-0 text-ink shadow-[0_0_0_1px_var(--color-line),0_24px_64px_rgba(0,0,0,0.7)] backdrop:bg-black/60"
       >
         <div className="flex items-center gap-3 border-b border-line px-5">
           <Icon name="search" size={20} className="shrink-0 text-muted" />
@@ -103,7 +103,7 @@ export function ConsoleSearch({ pages }: { pages: { label: string; href: string 
         <ul id="console-search-results" role="listbox" aria-label="Results" className="max-h-[50vh] overflow-y-auto p-2">
           {hits.map((hit, i) => (
             <li key={hit.href} role="presentation">
-              {hits[i - 1]?.group !== hit.group ? <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-[0.6px] text-muted">{hit.group}</p> : null}
+              {hits[i - 1]?.group !== hit.group ? <p className="px-3 pb-1 pt-2 text-[13px] text-muted">{hit.group}</p> : null}
               <div
                 id={`console-search-${i}`}
                 role="option"

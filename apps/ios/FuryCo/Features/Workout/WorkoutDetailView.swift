@@ -33,7 +33,7 @@ struct WorkoutDetailView: View {
                     ZStack(alignment: .bottomLeading) {
                         HeroBackdrop(photo: .matching(detail.workout.title, detail.workout.items.first?.title)).frame(height: 320)
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(detail.workout.title).font(.title.bold())
+                            Text(detail.workout.title.uppercased()).font(FC.display(52)).lineLimit(2).minimumScaleFactor(0.6).accessibilityLabel(detail.workout.title)
                             Text(DateText.longDay(route.date, in: model.timeZone)).font(.subheadline).foregroundStyle(FC.label2)
                         }
                         .padding(.horizontal, 20)
@@ -52,7 +52,7 @@ struct WorkoutDetailView: View {
 
                     if let notes = detail.workout.coachNotes, !notes.isEmpty {
                         FCard {
-                            Eyebrow(text: "Coach notes", color: FC.red)
+                            Eyebrow(text: "Coach notes")
                             Text(notes).font(.subheadline)
                         }
                     }
@@ -154,7 +154,7 @@ struct WorkoutDetailView: View {
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(FC.bg3, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(FC.bg3, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
             }
         }
     }
@@ -168,18 +168,11 @@ private struct BlockCard: View {
     let entries: [LogEntry]
     let openVideo: (URL) -> Void
 
-    private static let colors: [Color] = [FC.red, FC.red, FC.orange, FC.indigo, FC.green, FC.yellow]
-
     var body: some View {
-        let color = Self.colors[index % Self.colors.count]
         let video = item.videoUrl.flatMap(URL.init(string:)).flatMap { $0.scheme?.hasPrefix("http") == true ? $0 : nil }
         FCard {
             HStack(alignment: .top, spacing: 12) {
-                Text(String(UnicodeScalar(UInt8(65 + index % 26))))
-                    .font(.headline.weight(.heavy))
-                    .foregroundStyle(color)
-                    .frame(width: 34, height: 34)
-                    .background(color.opacity(0.2), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                Text(BlockLetter.at(index)).font(FC.display(36)).foregroundStyle(FC.label3).frame(width: 28, alignment: .leading)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.title).font(.headline)
                     if let section = item.section, !section.isEmpty { Text(section).font(.footnote).foregroundStyle(FC.label2) }
@@ -194,9 +187,9 @@ private struct BlockCard: View {
                 }
             }
             if scaled, let scaling = item.scaling, !scaling.isEmpty {
-                Text(scaling).font(.body)
+                Text(scaling).font(.body.weight(.medium))
             } else if let prescription = item.prescription, !prescription.isEmpty {
-                Text(prescription).font(.body)
+                Text(prescription).font(.body.weight(.medium))
             }
             if let notes = item.notes, !notes.isEmpty {
                 Label(notes, systemImage: "chevron.right").font(.subheadline).foregroundStyle(FC.label2)
@@ -212,7 +205,7 @@ private struct BlockCard: View {
             } else if !item.recordedMetrics.isEmpty {
                 HStack(spacing: 6) {
                     ForEach(item.recordedMetrics, id: \.self) { metric in
-                        Text(metric.label).font(.caption.weight(.semibold)).padding(.horizontal, 10).frame(height: 24).background(FC.fill, in: Capsule())
+                        Text(metric.label).font(.caption.weight(.semibold)).padding(.horizontal, 10).frame(height: 24).background(FC.fill, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                     }
                 }
             }

@@ -24,7 +24,7 @@ struct ProgramsView: View {
                                 HeroBackdrop(photo: .matching(featured.name, featured.summary)).frame(height: 320)
                                 VStack(alignment: .leading, spacing: 8) {
                                     Chip(text: owned.contains(featured.id) ? "Enrolled" : "Featured", color: FC.indigo, solid: true)
-                                    Text(featured.name).font(.title.bold()).multilineTextAlignment(.leading)
+                                    Text(featured.name).font(FC.display(36)).multilineTextAlignment(.leading)
                                     Text("\(featured.durationWeeks) weeks · \(featured.daysPerWeek) days/wk").font(.subheadline).foregroundStyle(FC.label2)
                                     HStack(spacing: 8) {
                                         Text("View program").foregroundStyle(.black).padding(.horizontal, 14).frame(height: 34).background(.white, in: Capsule())
@@ -48,7 +48,7 @@ struct ProgramsView: View {
                     ForEach(snapshot.programs) { program in
                         NavigationLink(value: program) {
                             HStack(spacing: 14) {
-                                Photo(.matching(program.name, program.summary)).frame(width: 84, height: 84).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                                Photo(.matching(program.name, program.summary)).frame(width: 84, height: 84).clipShape(RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(program.name).font(.headline).multilineTextAlignment(.leading)
                                     Text("\(program.durationWeeks) weeks · \(program.daysPerWeek) days/wk").font(.footnote).foregroundStyle(FC.label2)
@@ -61,7 +61,7 @@ struct ProgramsView: View {
                                 }
                             }
                             .padding(12)
-                            .background(FC.bg2, in: RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous))
+                            .plane()
                         }
                         .buttonStyle(.plain)
                     }
@@ -109,7 +109,7 @@ struct ProgramDetailView: View {
                     HeroBackdrop(photo: .matching(program.name, program.summary)).frame(height: 340)
                     VStack(alignment: .leading, spacing: 8) {
                         Chip(text: "Online program", color: FC.indigo, dot: true)
-                        Text(program.name).font(.title.bold())
+                        Text(program.name).font(FC.display(36))
                         if let summary = program.summary { Text(summary).font(.subheadline).foregroundStyle(FC.label2) }
                     }
                     .padding(.horizontal, 20)
@@ -160,7 +160,7 @@ struct ProgramDetailView: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(FC.bg2, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .plane(16)
     }
 
     @ViewBuilder private var footer: some View {
@@ -231,9 +231,9 @@ struct StartDateView: View {
 
     private var confirmSheet: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Confirm purchase").font(.title2.bold()).padding(.top, 8)
+            Text("Confirm purchase").font(FC.display(28)).padding(.top, 8)
             HStack(spacing: 12) {
-                Photo(.matching(program.name, program.summary)).frame(width: 52, height: 52).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                Photo(.matching(program.name, program.summary)).frame(width: 52, height: 52).clipShape(RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(program.name)").font(.headline)
                     Text("Starts \(DateText.day(start, in: model.timeZone)) · access to \(DateText.shortDay(accessEnds, in: model.timeZone))").font(.footnote).foregroundStyle(FC.label2)
@@ -299,7 +299,7 @@ struct ProgramPlanView: View {
                         }
                         VStack(alignment: .leading, spacing: 2) {
                             Eyebrow(text: "You’re enrolled", color: FC.indigo)
-                            Text(enrollment.programs?.name ?? "Program").font(.title2.bold())
+                            Text(enrollment.programs?.name ?? "Program").font(FC.display(28))
                             Text(describe(phase, enrollment)).font(.subheadline).foregroundStyle(FC.label2)
                         }
                     }
@@ -377,7 +377,7 @@ private struct StartDateSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Change start date").font(.title2.bold()).padding(.top, 8)
+            Text("Change start date").font(FC.display(28)).padding(.top, 8)
             DatePicker("Start date", selection: $date, in: Date()...Date().addingTimeInterval(90 * 86_400), displayedComponents: .date)
                 .datePickerStyle(.graphical)
                 .tint(FC.redFill)

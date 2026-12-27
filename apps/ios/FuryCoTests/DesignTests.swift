@@ -25,6 +25,34 @@ final class DesignTests: XCTestCase {
         for photo in StockPhoto.allCases { XCTAssertNotNil(UIImage(named: "Photos/\(photo.rawValue)"), photo.rawValue) }
     }
 
+    /// A font that is missing falls back to the system one without a word, so ask for them by name.
+    func testTheDisplayFontsAreInTheApp() {
+        for name in ["FuryDisplay-HeavyItalic", "FuryDisplay-Bold"] { XCTAssertNotNil(UIFont(name: name, size: 20), name) }
+    }
+
+    func testTheSharedPiecesRender() async throws {
+        try await picture("16-shared-pieces", ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack { AppMark(size: 40); Wordmark(size: 17) }
+                ScreenHeader(eyebrow: "Sunday, December 27", title: "Today")
+                PillSegmented(options: ["Week", "Month", "List"], selection: .constant(0))
+                FCard {
+                    HStack { TrackChip(name: "Strength", hex: "#FF4245"); Chip(text: "Booked", color: FC.green, systemImage: "checkmark"); Chip(text: "Waitlist #2", color: FC.orange) }
+                    Text("210–225 lb").font(FC.metric(40))
+                    CapacityBar(booked: 9, capacity: 14)
+                    CapacityBar(booked: 12, capacity: 12)
+                    Ticks(filled: 13, total: 20, color: FC.yellow, height: 20, wide: true)
+                    MiniBars(values: [3, 4, 2, 5, 0, 4, 6, 5, 4, 3, 7, 4])
+                }
+                Button("Start workout") {}.buttonStyle(.fcFilled)
+                Button("Details") {}.buttonStyle(.fc(.gray))
+                HStack { Button("Freeze") {}.buttonStyle(.fc(.gray, size: .medium)); Button("Leave") {}.buttonStyle(.fc(.destructive, size: .medium)) }
+                ListGroup { ListRow(systemImage: "receipt.fill", title: "Purchase history"); ListRow(title: "Agreements", value: "Signed", isLast: true) }
+            }
+            .padding(16)
+        }.background(FC.bg))
+    }
+
     func testTheHubRenders() async throws {
         let rows = """
         [{"id":"\(UUID())","kind":"announcement","title":"New Year schedule","body":"One 8:00 AM team workout. No evening classes."},

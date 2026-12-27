@@ -132,7 +132,7 @@ struct RecoveryRow: View {
             Spacer(minLength: 0)
         }
         .padding(16)
-        .background(FC.bg2, in: RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous))
+        .plane()
         .accessibilityElement(children: .combine)
     }
 }

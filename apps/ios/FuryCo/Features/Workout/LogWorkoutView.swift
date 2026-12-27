@@ -180,7 +180,7 @@ struct LogWorkoutView: View {
                 TextField("How did it feel? Notes for your coach", text: first.comments, axis: .vertical)
                     .lineLimit(2...4)
                     .padding(12)
-                    .background(FC.bg3, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(FC.bg3, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
             }
         }
     }
@@ -216,7 +216,7 @@ struct LogWorkoutView: View {
             TextField("Notes for you and your coach", text: Binding(get: { draft?.notes ?? "" }, set: { draft?.notes = $0 }), axis: .vertical)
                 .lineLimit(2...6)
                 .padding(12)
-                .background(FC.bg3, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(FC.bg3, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
         }
     }
 
@@ -354,7 +354,7 @@ private struct LogCell: View {
         }
         .padding(.horizontal, 10)
         .frame(maxWidth: .infinity, minHeight: 44)
-        .background(FC.bg3, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(FC.bg3, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
     }
 }
 
@@ -374,7 +374,7 @@ private struct LabeledCell: View {
             }
             .padding(.horizontal, 14)
             .frame(height: 48)
-            .background(FC.bg3, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(FC.bg3, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
         }
         .frame(maxWidth: .infinity)
     }
@@ -488,7 +488,7 @@ struct WorkoutCompleteView: View {
                     headline(pr)
                     Text(pr.title).font(.body).foregroundStyle(FC.label2)
                 } else {
-                    Text(result.title).font(.title.bold()).multilineTextAlignment(.center)
+                    Text(result.title).font(FC.display(36)).multilineTextAlignment(.center)
                 }
 
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 10)], spacing: 10) {
@@ -547,7 +547,7 @@ struct WorkoutCompleteView: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(FC.bg2, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .plane(16)
     }
 }
 

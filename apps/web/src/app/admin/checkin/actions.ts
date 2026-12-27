@@ -18,5 +18,7 @@ export async function scanCode(payload: string): Promise<ScanResult> {
   if (error) return { result: "error", message: error.message };
   const result = data as unknown as ScanResult;
   if (result.session_id) revalidatePath(`/admin/schedule/sessions/${result.session_id}`);
+  // The class progress beside the scanner.
+  if (result.result === "checked_in") revalidatePath("/admin/checkin");
   return result;
 }

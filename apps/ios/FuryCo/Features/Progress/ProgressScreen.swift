@@ -55,10 +55,8 @@ struct ProgressScreen: View {
         let adherence = Adherence.through(model.today, entries: snapshot.calendar.filter { !$0.locked })
         let weeks = WeeklyActivity.counts(loggedDays: snapshot.logs.map(\.performedOn), weeks: 12, today: model.today)
         return FCard(spacing: 16) {
-            HStack(spacing: 16) {
-                Ring(progress: adherence.rate, size: 76, lineWidth: 8) {
-                    Text("\(adherence.percent)%").font(.headline.monospacedDigit())
-                }
+            HStack(alignment: .center, spacing: 16) {
+                Text("\(adherence.percent)%").font(FC.metric(60))
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Adherence").font(.headline)
                     Text(adherence.scheduled == 0 ? "Nothing scheduled yet" : "\(adherence.completed) of \(adherence.scheduled) sessions logged")
@@ -66,7 +64,7 @@ struct ProgressScreen: View {
                 }
             }
             MiniBars(values: weeks)
-            Text("Sessions logged per week").font(.caption2.weight(.semibold)).foregroundStyle(FC.label2)
+            Text("Sessions logged per week").font(.footnote).foregroundStyle(FC.label2)
         }
         .accessibilityElement(children: .combine)
     }
@@ -80,9 +78,9 @@ struct ProgressScreen: View {
                     NavigationLink(value: LiftRoute(exerciseID: trend.exerciseId, name: trend.name)) {
                         HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(trend.title).font(.body)
+                                Text(trend.title).font(.headline)
                                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                    Text(Format.number(TrainingMath.displayLoad(kilograms: trend.bestKg, unit: model.loadUnit))).font(FC.metric(22))
+                                    Text(Format.number(TrainingMath.displayLoad(kilograms: trend.bestKg, unit: model.loadUnit))).font(FC.metric(26))
                                     Text(model.loadUnit.rawValue).font(.footnote).foregroundStyle(FC.label2)
                                     if let delta = trend.deltaKg, delta > 0 {
                                         Text("+\(Format.number(TrainingMath.displayLoad(kilograms: delta, unit: model.loadUnit)))").font(.footnote.weight(.semibold)).foregroundStyle(FC.green)
@@ -115,9 +113,9 @@ struct ProgressScreen: View {
                     let times = attempts.compactMap(\.timeSeconds)
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(name).font(.body)
+                            Text(name).font(.headline)
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                Text(times.min().map(Format.duration) ?? attempts.compactMap(\.reps).max().map { "\($0) reps" } ?? "—").font(FC.metric(22))
+                                Text(times.min().map(Format.duration) ?? attempts.compactMap(\.reps).max().map { "\($0) reps" } ?? "—").font(FC.metric(26))
                                 if times.count > 1, let first = times.first, let best = times.min(), best < first {
                                     Text("−\(Format.duration(first - best))").font(.footnote.weight(.semibold)).foregroundStyle(FC.green)
                                 }
@@ -145,7 +143,7 @@ struct ProgressScreen: View {
                     NavigationLink(value: log) {
                         HStack(spacing: 10) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(log.title).font(.body)
+                                Text(log.title).font(.headline)
                                 Text(DateText.day(log.performedOn, in: model.timeZone) + (log.rpe.map { " · RPE \(Format.number($0))" } ?? "")).font(.footnote).foregroundStyle(FC.label2)
                             }
                             Spacer(minLength: 8)
@@ -196,7 +194,7 @@ struct LiftHistoryView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Estimated 1RM").font(.footnote).foregroundStyle(FC.label2)
                                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                    Text(series.last.map { Format.number(display($0.estimatedMaxKg)) } ?? "—").font(FC.metric(34))
+                                    Text(series.last.map { Format.number(display($0.estimatedMaxKg)) } ?? "—").font(FC.metric(48))
                                     Text(unit.rawValue).foregroundStyle(FC.label2)
                                 }
                                 if let first = series.first, let last = series.last, series.count > 1 {

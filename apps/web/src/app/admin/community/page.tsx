@@ -55,7 +55,7 @@ export default async function CommunityPage() {
                   return (
                     <li key={key} className="space-y-2 py-3" data-testid="community-report">
                       <p>{person(first.author_id, first.author?.full_name)} <span className="text-muted">{first.comment_id ? "commented" : first.post_id ? `shared ${first.post?.workout_logs?.workouts?.title ?? "a workout"}` : "has deleted this since"}</span></p>
-                      {first.quoted ? <blockquote className="whitespace-pre-line break-words rounded-2xl bg-raised px-3.5 py-2.5 text-[15px]">{first.quoted}</blockquote> : null}
+                      {first.quoted ? <blockquote className="whitespace-pre-line break-words rounded-field bg-raised px-3.5 py-2.5 text-[15px]">{first.quoted}</blockquote> : null}
                       <p className="text-[13px] text-muted">
                         {[...new Set(group.map((r) => REASONS[r.reason] ?? r.reason))].join(" · ")} · reported by {group.length} · {formatDateTime(first.created_at, gym.timezone)}
                         {group.length >= 3 ? " · hidden from everyone until you decide" : ""}

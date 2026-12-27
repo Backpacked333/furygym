@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CheckoutButton } from "@/components/checkout-button";
 import { ActionForm, SubmitButton } from "@/components/forms";
-import { Card, Empty, Field, Input, LinkButton, StatusBadge } from "@/components/ui";
+import { AppMark, Card, Empty, Field, Input, LinkButton, StatusBadge, Wordmark, buttonClass } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { formatDate, formatDateTime, money, todayInZone } from "@/lib/format";
 import { changeStartDate, signWaiver } from "./actions";
@@ -29,25 +29,24 @@ export default async function AccountPage() {
 
   return (
     <main className="mx-auto max-w-3xl space-y-6 px-6 py-10">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-accent">{gym.name}</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">{profile?.full_name || user.email}</h1>
-          <p className="text-sm text-muted">{user.email}</p>
+      <nav aria-label="Account" className="flex items-center justify-between gap-4">
+        <Link href="/account" aria-label={gym.name} className="inline-flex items-center gap-2.5"><AppMark size={34} /><Wordmark size={16} /></Link>
+        <div className="flex items-center gap-1">
+          {isStaff ? <LinkButton href="/admin" small>Staff console</LinkButton> : null}
+          <form action="/auth/signout" method="post"><button className={buttonClass("ghost", true)}>Sign out</button></form>
         </div>
-        <div className="flex gap-2">
-          {isStaff ? <LinkButton href="/admin">Staff console</LinkButton> : null}
-          <form action="/auth/signout" method="post"><button className="rounded-lg px-3 py-2 text-sm text-muted hover:text-ink">Sign out</button></form>
-        </div>
+      </nav>
+      <header className="pt-4">
+        <h1 className="display text-balance text-[clamp(40px,8vw,60px)] uppercase leading-[0.92]">{profile?.full_name || user.email}</h1>
+        <p className="mt-3 text-muted">{user.email}</p>
+        <p className="mt-3 max-w-xl text-[15px] text-muted">
+          Training happens in the Fury Co. app: your calendar, workout logging, class booking and progress. This page is for your membership, programs and billing.
+        </p>
       </header>
-
-      <p className="rounded-2xl bg-surface px-4 py-3 text-sm text-muted">
-        Training happens in the Fury Co. app: your calendar, workout logging, class booking and progress. This page is for your membership, programs and billing.
-      </p>
 
       {unsigned.map((waiver) => (
         <Card key={waiver.id} title={`Please sign: ${waiver.title}`}>
-          <div className="max-h-56 overflow-y-auto whitespace-pre-line rounded-2xl bg-raised p-3.5 text-sm text-muted">{waiver.body}</div>
+          <div className="max-h-56 overflow-y-auto whitespace-pre-line rounded-field bg-raised p-3.5 text-sm text-muted">{waiver.body}</div>
           <ActionForm action={signWaiver} className="mt-4 space-y-3">
             <input type="hidden" name="waiver_id" value={waiver.id} />
             <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="agree" className="mt-1" required /> I have read and agree to the above.</label>
@@ -63,8 +62,8 @@ export default async function AccountPage() {
             {current.map((m) => (
               <li key={m.id} className="flex flex-wrap items-center justify-between gap-2">
                 <span>
-                  <span className="font-medium">{m.membership_plans?.name}</span>
-                  <span className="block text-xs text-muted">
+                  <span className="text-[17px] font-semibold">{m.membership_plans?.name}</span>
+                  <span className="block text-[13px] text-muted">
                     {m.credits_remaining != null ? `${m.credits_remaining} classes left · ` : ""}
                     {m.cancel_at_period_end && m.ends_at ? `ends ${formatDateTime(m.ends_at, gym.timezone)}` : m.current_period_end ? `renews ${formatDateTime(m.current_period_end, gym.timezone)}` : m.ends_at ? `valid until ${formatDateTime(m.ends_at, gym.timezone)}` : ""}
                   </span>
@@ -81,10 +80,10 @@ export default async function AccountPage() {
         ) : (
           <div className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2">
             {(plans ?? []).filter((p) => !(hasRecurring && p.kind === "recurring")).map((p) => (
-              <div key={p.id} className="rounded-2xl bg-raised p-3.5">
-                <p className="text-sm font-medium">{p.name}</p>
-                <p className="text-xs text-muted">{p.description}</p>
-                <div className="mt-2"><CheckoutButton body={{ kind: "plan", id: p.id }} variant="secondary">{money(p.price_cents, p.currency)}{p.billing_interval ? ` / ${p.billing_interval}` : ""}</CheckoutButton></div>
+              <div key={p.id} className="flex flex-col rounded-field bg-raised p-4">
+                <p className="font-semibold">{p.name}</p>
+                <p className="mt-0.5 text-[13px] text-muted">{p.description}</p>
+                <div className="mt-auto pt-3"><CheckoutButton body={{ kind: "plan", id: p.id }} variant="secondary">{money(p.price_cents, p.currency)}{p.billing_interval ? ` / ${p.billing_interval}` : ""}</CheckoutButton></div>
               </div>
             ))}
           </div>
@@ -98,12 +97,12 @@ export default async function AccountPage() {
               const ended = e.status === "active" && e.expires_at != null && e.expires_at < today;
               const notStarted = e.status === "active" && e.start_date > today;
               return (
-                <li key={e.id} className="rounded-2xl bg-raised p-3.5">
+                <li key={e.id} className="rounded-field bg-raised p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-medium">{e.programs?.name}</span>
+                    <span className="text-[15px] font-semibold">{e.programs?.name}</span>
                     <StatusBadge status={ended ? "expired" : e.status} />
                   </div>
-                  <p className="text-xs text-muted">
+                  <p className="text-[13px] text-muted">
                     {notStarted ? "Starts" : "Started"} {formatDate(e.start_date, { month: "long", day: "numeric" })}
                     {e.expires_at ? ` · access until ${formatDate(e.expires_at, { month: "long", day: "numeric" })}` : ""}
                   </p>
@@ -124,8 +123,8 @@ export default async function AccountPage() {
         <ul className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
           {(programs ?? []).filter((p) => !enrolledIds.has(p.id)).map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-3">
-              <span><span className="font-medium">{p.name}</span><span className="block text-xs text-muted">{p.summary}</span></span>
-              <Link href={`/programs/${p.slug}`} className="whitespace-nowrap underline">{money(p.price_cents, p.currency)} →</Link>
+              <span><span className="text-[15px] font-semibold">{p.name}</span><span className="block text-[13px] text-muted">{p.summary}</span></span>
+              <Link href={`/programs/${p.slug}`} className="figure shrink-0 text-[19px] hover:underline">{money(p.price_cents, p.currency)}</Link>
             </li>
           ))}
         </ul>

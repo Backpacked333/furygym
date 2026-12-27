@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ActionForm, SubmitButton } from "@/components/forms";
-import { Field, Input } from "@/components/ui";
+import { AppMark, Field, Input, Wordmark } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { sendPasswordReset } from "../login/actions";
 import { updatePassword } from "./actions";
@@ -14,8 +14,8 @@ export default async function ResetPasswordPage({ searchParams }: PageProps<"/re
   const canUpdate = user && !error && request !== "1";
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col justify-center px-6 py-12">
-      <p className="text-xs font-semibold uppercase tracking-widest text-accent">Fury Co. Athletics</p>
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight">{canUpdate ? "Choose a new password" : "Reset your password"}</h1>
+      <Link href="/" aria-label="Fury Co. Athletics" className="mb-8 inline-flex items-center gap-2.5"><AppMark size={34} /><Wordmark size={16} /></Link>
+      <h1 className="display text-balance text-[40px] uppercase">{canUpdate ? "Choose a new password" : "Reset your password"}</h1>
       {canUpdate ? (
         <>
           <p className="mt-3 text-sm text-muted">Updating the password for {user.email}. Then sign in again on the web or in the Fury Co. app.</p>

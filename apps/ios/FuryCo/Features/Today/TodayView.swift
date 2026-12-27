@@ -162,30 +162,42 @@ struct TodayView: View {
         let waitlisted = session.myBookingStatus == .waitlisted
         let minutes = Int(session.startsAt.timeIntervalSinceNow / 60)
         let countdown = minutes <= 0 ? "now" : minutes < 60 ? "in \(minutes) min" : minutes < 24 * 60 ? "in \(minutes / 60) hr \(minutes % 60) min" : DateText.relativeDay(DayDate(session.startsAt, in: model.timeZone), today: model.today, in: model.timeZone)
-        return FCard {
-            HStack {
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 8) {
+                Circle().fill(waitlisted ? FC.orange : FC.green).frame(width: 8, height: 8)
+                Text(minutes <= 0 ? "Starting now" : minutes < 24 * 60 ? "Starts \(countdown)" : countdown).font(.subheadline.weight(.semibold))
+                Spacer()
                 if waitlisted {
                     Chip(text: session.myWaitlistPosition.map { "Waitlist #\($0)" } ?? "Waitlist", color: FC.orange)
                 } else {
-                    Chip(text: "Booked", color: FC.green, systemImage: "checkmark.circle.fill")
+                    Chip(text: "Booked", color: FC.green, systemImage: "checkmark")
                 }
-                Spacer()
-                Text(countdown).font(.footnote).foregroundStyle(FC.label2)
             }
-            VStack(alignment: .leading, spacing: 2) {
-                Text("\(session.title) · \(DateText.time(session.startsAt, in: model.timeZone))").font(.title2.bold())
-                Text([session.coachName.map { "Coach \($0)" }, "\(session.bookedCount)/\(session.capacity)"].compactMap { $0 }.joined(separator: " · "))
-                    .font(.subheadline).foregroundStyle(FC.label2)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(session.title.uppercased()).font(FC.display(42)).lineLimit(2).minimumScaleFactor(0.7).accessibilityLabel(session.title)
+                HStack(spacing: 8) {
+                    Text(DateText.time(session.startsAt, in: model.timeZone)).font(FC.metric(20))
+                    if let coach = session.coachName { Text("Coach \(coach)").font(.subheadline).foregroundStyle(FC.label2).lineLimit(1) }
+                }
             }
+            .padding(.top, 44)
+            CapacityBar(booked: session.bookedCount, capacity: session.capacity)
             HStack(spacing: 10) {
                 if !waitlisted {
                     Button { model.tab = .checkIn } label: { Label("Check in", systemImage: "qrcode") }
-                        .buttonStyle(.fc(.filled, size: .medium, fullWidth: false))
+                        .buttonStyle(.fcFilled)
                 }
-                NavigationLink(value: session) { Text("Details").frame(maxWidth: .infinity) }
-                    .buttonStyle(.fc(.gray, size: .medium))
+                NavigationLink(value: session) { Text("Details") }
+                    .buttonStyle(.fc(.gray, fullWidth: waitlisted))
             }
         }
+        .padding(18)
+        .background {
+            Photo(.matching(session.title, session.trackName))
+                .overlay(LinearGradient(stops: [.init(color: .black.opacity(0.45), location: 0), .init(color: .black.opacity(0.35), location: 0.3), .init(color: .black.opacity(0.88), location: 0.8)], startPoint: .top, endPoint: .bottom))
+        }
+        .clipShape(RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous).strokeBorder(FC.separator, lineWidth: 1).allowsHitTesting(false))
     }
 
     @ViewBuilder private func workoutSection(_ entries: [CalendarEntry], workouts: [UUID: Workout]) -> some View {
@@ -193,29 +205,35 @@ struct TodayView: View {
         ForEach(gym) { entry in
             NavigationLink(value: entry.route) {
                 VStack(alignment: .leading, spacing: 0) {
-                    ZStack(alignment: .topLeading) {
-                        HeroBackdrop(photo: .matching(entry.title, entry.trackName), tint: Color(hex: entry.trackColor)).frame(height: 160)
-                        TrackChip(name: entry.trackName, hex: entry.trackColor).padding(14)
-                    }
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack {
-                            Text(entry.title).font(.headline)
+                    ZStack(alignment: .bottomLeading) {
+                        HeroBackdrop(photo: .matching(entry.title, entry.trackName), tint: .clear, base: FC.bg2).frame(height: 170)
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                TrackChip(name: entry.trackName, hex: entry.trackColor)
+                                Spacer()
+                                if entry.isCompleted { Chip(text: "Logged", color: FC.green, systemImage: "checkmark") }
+                            }
                             Spacer()
-                            if entry.isCompleted { Image(systemName: "checkmark.circle.fill").foregroundStyle(FC.green).accessibilityLabel("Logged") }
+                            Text(entry.title.uppercased()).font(FC.display(34)).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.leading).accessibilityLabel(entry.title)
                         }
-                        if let workout = workouts[entry.workoutId], !workout.items.isEmpty {
-                            Text(workout.items.map(\.title).joined(separator: " · ")).font(.footnote).foregroundStyle(FC.label2).lineLimit(2).multilineTextAlignment(.leading)
+                        .padding(16)
+                    }
+                    .frame(height: 170)
+                    VStack(alignment: .leading, spacing: 14) {
+                        if let workout = workouts[entry.workoutId], !workout.items.isEmpty { blocks(workout.items) }
+                        HStack {
+                            Text(entry.isCompleted ? "View your log" : "Open workout")
+                            Image(systemName: "arrow.right").accessibilityHidden(true)
                         }
-                        Text(entry.isCompleted ? "View your log" : "Open workout")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(FC.redHi)
-                            .frame(maxWidth: .infinity, minHeight: 34)
-                            .background(FC.red.opacity(0.16), in: Capsule())
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(FC.fill, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
                     }
                     .padding(16)
+                    .padding(.top, -4)
                 }
-                .background(FC.bg2)
                 .clipShape(RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous))
+                .plane()
             }
             .buttonStyle(.plain)
         }
@@ -225,6 +243,21 @@ struct TodayView: View {
                 Text("Check Train for the rest of the week.").font(.footnote).foregroundStyle(FC.label2)
             }
         }
+    }
+
+    /// What the workout holds, one lettered line for each block.
+    private func blocks(_ items: [WorkoutItem]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(Array(items.prefix(4).enumerated()), id: \.element.id) { index, item in
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(BlockLetter.at(index)).font(FC.display(18)).foregroundStyle(FC.label3).frame(width: 16, alignment: .leading)
+                    Text(item.title).font(.subheadline.weight(.semibold)).lineLimit(1).layoutPriority(1)
+                    if let first = item.prescription?.split(separator: "\n").first { Text(first).font(.subheadline).foregroundStyle(FC.label2).lineLimit(1) }
+                }
+            }
+            if items.count > 4 { Text("+\(items.count - 4) more").font(.footnote).foregroundStyle(FC.label2) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func programRow(_ enrollment: Enrollment, calendar: [CalendarEntry]) -> some View {
@@ -263,7 +296,7 @@ struct TodayView: View {
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(FC.label3)
             }
             .padding(16)
-            .background(FC.bg2, in: RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous))
+            .plane()
         }
         .buttonStyle(.plain)
     }
@@ -275,9 +308,9 @@ struct TodayView: View {
         return NavigationLink(value: AccountRoute.community) {
             HStack(spacing: 14) {
                 Image(systemName: "hands.clap.fill").font(.title3).foregroundStyle(FC.redHi)
-                    .frame(width: 56, height: 56).background(FC.red.opacity(0.16), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .frame(width: 56, height: 56).background(FC.red.opacity(0.16), in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
-                    Eyebrow(text: "Community", color: FC.redHi)
+                    Eyebrow(text: "Community")
                     Text(title ?? (me.joined ? "Share your next workout" : "Train together")).font(.headline).lineLimit(1)
                     Text(counts ?? (me.joined ? "Nobody has shared one yet" : "See what the gym is up to, and share your own")).font(.footnote).foregroundStyle(FC.label2).lineLimit(1)
                 }
@@ -285,7 +318,7 @@ struct TodayView: View {
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(FC.label3)
             }
             .padding(16)
-            .background(FC.bg2, in: RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous))
+            .plane()
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("community")
@@ -295,9 +328,9 @@ struct TodayView: View {
     private func hubCard(_ post: HubPost) -> some View {
         NavigationLink(value: AccountRoute.hub) {
             HStack(spacing: 14) {
-                Photo(.welcome).frame(width: 56, height: 56).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                Photo(.welcome).frame(width: 56, height: 56).clipShape(RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
-                    Eyebrow(text: "Fury Hub", color: FC.redHi)
+                    Eyebrow(text: "Fury Hub")
                     Text(post.title).font(.headline).lineLimit(1)
                     Text(post.body ?? "News, videos and offers").font(.footnote).foregroundStyle(FC.label2).lineLimit(1)
                 }
@@ -305,7 +338,7 @@ struct TodayView: View {
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(FC.label3)
             }
             .padding(16)
-            .background(FC.bg2, in: RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous))
+            .plane()
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("fury-hub")

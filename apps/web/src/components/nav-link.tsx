@@ -6,7 +6,7 @@ import { Icon, type IconName } from "@/components/icons";
 import { cx } from "@/components/ui";
 
 /** A sidebar entry that highlights itself when its section is open. */
-export function NavLink({ href, label, icon, exact }: { href: string; label: string; icon: IconName; exact?: boolean }) {
+export function NavLink({ href, label, icon, exact, className }: { href: string; label: string; icon: IconName; exact?: boolean; className?: string }) {
   const pathname = usePathname();
   const active = exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
   return (
@@ -14,11 +14,12 @@ export function NavLink({ href, label, icon, exact }: { href: string; label: str
       href={href}
       aria-current={active ? "page" : undefined}
       className={cx(
-        "flex h-9 items-center gap-3 whitespace-nowrap rounded-xl px-3 text-[15px]",
-        active ? "bg-fill font-semibold text-white" : "text-white/85 hover:bg-fill-soft",
+        "flex items-center gap-3 whitespace-nowrap rounded-control px-3 text-[15px] transition-colors",
+        active ? "bg-fill font-semibold text-white" : "text-muted hover:bg-fill-soft hover:text-ink",
+        className ?? "h-9",
       )}
     >
-      <Icon name={icon} size={20} className={active ? "text-accent" : "text-white/70"} />
+      <Icon name={icon} size={20} className={active ? "text-accent" : undefined} />
       {label}
     </Link>
   );

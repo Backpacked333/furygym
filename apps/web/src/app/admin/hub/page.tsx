@@ -64,7 +64,7 @@ export default async function HubPage() {
                           {post.ends_on && !over ? <span className="text-xs text-muted">until {formatDate(post.ends_on, { month: "short", day: "numeric" })}</span> : null}
                         </span>
                       </summary>
-                      <ActionForm action={saveHubPost} resetOnSuccess={false} className="mt-3 rounded-2xl bg-raised/50 p-3.5">
+                      <ActionForm action={saveHubPost} resetOnSuccess={false} className="mt-3 rounded-field bg-raised/50 p-3.5">
                         <PostFields post={post} />
                         <div className="mt-3"><SubmitButton small>Save</SubmitButton></div>
                       </ActionForm>

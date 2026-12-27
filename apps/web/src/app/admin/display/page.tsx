@@ -37,8 +37,8 @@ export default async function DisplayControlPage() {
       <PageHeader eyebrow="Facility" title="Displays" description="What the gym screens show. Open the display link in a browser on each TV and leave it running." />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[380px_1fr]">
         <div className="space-y-4">
-          <div className="flex items-center gap-4 rounded-[26px] bg-surface p-4 shadow-[inset_0_0_0_1.5px_var(--color-accent)]">
-            <span className="flex size-11 items-center justify-center rounded-2xl bg-raised"><Icon name="display" size={22} /></span>
+          <div className="flex items-center gap-4 plane rounded-card p-4 shadow-[inset_0_0_0_1.5px_var(--color-accent)]">
+            <span className="flex size-11 items-center justify-center rounded-field bg-raised"><Icon name="display" size={22} /></span>
             <div className="min-w-0 flex-1">
               <p className="font-semibold">Gym display</p>
               <p className="truncate text-[13px] text-muted">
@@ -64,7 +64,7 @@ export default async function DisplayControlPage() {
           <Card title="Display link">
             {path ? (
               <>
-                <p className="break-all rounded-2xl bg-raised px-3.5 py-2.5 font-mono text-xs" data-testid="display-url">{env.siteUrl}{path}</p>
+                <p className="break-all rounded-field bg-raised px-3.5 py-2.5 font-mono text-xs" data-testid="display-url">{env.siteUrl}{path}</p>
                 <p className="mt-2 text-[13px] text-muted">Anyone with this link can see the display, so share it only with gym devices. It needs no login.</p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <LinkButton href={`${path}?preview`} target="_blank" variant="tinted"><Icon name="external" size={18} />Open full preview</LinkButton>
@@ -80,17 +80,18 @@ export default async function DisplayControlPage() {
         </div>
 
         <Card title="Gym display">
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1fr]">
-            <div className="rounded-2xl bg-black p-4 shadow-[inset_0_0_0_1px_var(--color-line)]">
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_1fr]">
+            <div className="rounded-field bg-black p-4 shadow-[inset_0_0_0_1px_var(--color-line)]">
               <div className="flex items-center justify-between text-[11px]"><span className="brand">Fury Co.</span><span className="font-semibold">{preview?.next_class ? formatDateTime(preview.next_class.starts_at, gym.timezone).split(", ").pop() : ""}</span></div>
-              {preview?.message && state?.mode !== "off" ? <p className="mt-2 rounded-lg bg-accent/15 px-2 py-1 text-xs font-semibold">{preview.message}</p> : null}
+              {preview?.message && state?.mode !== "off" ? <p className="mt-2 rounded-md bg-ink px-2 py-1 text-xs font-semibold text-black">{preview.message}</p> : null}
               {showing ? (
                 <>
-                  <p className="brand mt-2 text-xl">{showing.track ?? "Workout"} <span className="text-xs font-semibold not-italic text-muted normal-case">· {showing.title}</span></p>
+                  <p className="mt-3 text-[13px] font-semibold text-muted">{showing.track ?? "Workout"}</p>
+                  <p className="display text-2xl uppercase">{showing.title}</p>
                   <div className="mt-3 grid grid-cols-3 gap-2">
                     {showing.items.slice(0, 3).map((item, i) => (
-                      <div key={item.id} className="rounded-xl bg-surface p-2.5">
-                        <p className="text-sm font-extrabold text-accent">{String.fromCharCode(65 + i)}</p>
+                      <div key={item.id} className="plane rounded-control p-2.5">
+                        <p className="display text-lg" style={{ color: showing.track_color ?? undefined }}>{String.fromCharCode(65 + i)}</p>
                         <p className="text-xs font-semibold leading-tight">{item.title}</p>
                         <p className="mt-0.5 line-clamp-2 text-[11px] text-muted">{item.prescription}</p>
                       </div>
@@ -106,9 +107,9 @@ export default async function DisplayControlPage() {
             <ActionForm action={saveDisplay} resetOnSuccess={false}>
               <fieldset>
                 <legend className="mb-2 text-[13px] font-semibold text-muted">Mode</legend>
-                <div className="grid grid-cols-3 gap-1 rounded-full bg-fill p-0.5 text-center text-[13px] font-semibold">
+                <div className="grid grid-cols-3 gap-1 rounded-control bg-fill p-1 text-center text-[13px] font-semibold">
                   {[["auto", "Today’s workout"], ["manual", "Pinned"], ["off", "Off"]].map(([value, label]) => (
-                    <label key={value} className="cursor-pointer rounded-full px-2 py-1.5 has-[:checked]:bg-white/20">
+                    <label key={value} className="flex cursor-pointer items-center justify-center rounded-[7px] px-2 py-1.5 text-muted has-[:checked]:bg-ink has-[:checked]:text-bg">
                       <input type="radio" name="mode" value={value} defaultChecked={state?.mode === value} className="sr-only" />
                       {label}
                     </label>

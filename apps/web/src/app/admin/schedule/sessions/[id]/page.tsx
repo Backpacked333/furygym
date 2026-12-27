@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton, ActionForm, SubmitButton } from "@/components/forms";
-import { Avatar, Badge, Card, Empty, Field, Input, LinkButton, PageHeader, Select, Stat, Table, Td, TrackBar } from "@/components/ui";
+import { Avatar, Badge, Card, Empty, Field, Input, LinkButton, PageHeader, SeatTicks, Select, Table, Td, TrackBar, TrackDot } from "@/components/ui";
+import { Icon } from "@/components/icons";
 import { FindRow } from "@/components/find-row";
 import { requireStaff } from "@/lib/auth";
 import { addDays, dateInZone, formatDate, formatTime, zonedToUtc } from "@/lib/format";
@@ -57,40 +58,31 @@ export default async function SessionPage({ params }: PageProps<"/admin/schedule
       <PageHeader
         eyebrow={<>Classes · {formatDate(day, { weekday: "short", month: "short", day: "numeric" })}</>}
         title={`${session.title} · ${formatTime(session.starts_at!, gym.timezone)}`}
+        description={<span className="inline-flex items-center gap-2"><TrackDot color={session.track_color} />{[session.track_name, session.coach_name ? `Coach ${session.coach_name}` : "No coach assigned"].filter(Boolean).join(" · ")}</span>}
         actions={
           <>
             {session.status === "cancelled" ? <Badge tone="bad">Cancelled</Badge> : null}
-            <LinkButton href="/admin/checkin">Scan check-ins</LinkButton>
             <LinkButton href="/admin/schedule">Schedule</LinkButton>
+            <LinkButton href="/admin/checkin" variant="primary"><Icon name="qr" size={18} />Scan check-ins</LinkButton>
           </>
         }
       />
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[300px_1fr]">
-        <Card title={formatDate(day, { weekday: "short", month: "short", day: "numeric" })}>
-          <ul className="space-y-1">
-            {(siblings ?? []).map((s) => (
-              <li key={s.id}>
-                <Link href={`/admin/schedule/sessions/${s.id}`} className={`flex items-stretch gap-3 rounded-2xl px-3 py-2.5 ${s.id === id ? "bg-fill" : "hover:bg-fill-soft"}`}>
-                  <TrackBar color={s.track_color} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold leading-tight">{formatTime(s.starts_at!, gym.timezone).replace(/ [AP]M/, "")} · {s.title}</span>
-                    <span className="text-[13px] text-muted">{s.coach_name ?? "No coach"}</span>
-                  </span>
-                  <span className={`self-center text-[13px] font-semibold tabular-nums ${(s.booked_count ?? 0) >= (s.capacity ?? 0) ? "text-warn" : "text-muted"}`}>{s.booked_count}/{s.capacity}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
-
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <Stat label="Booked" value={`${session.booked_count} / ${session.capacity}`} />
-            <Stat label="Checked in" value={session.checked_in_count ?? 0} tone="good" hint={minutes > 0 ? `Class starts in ${minutes >= 90 ? `${Math.round(minutes / 60)} hr` : `${minutes} min`}` : minutes > -90 ? "In progress" : "Finished"} />
-            <Stat label="Waitlist" value={waitlist.length} />
-            <Stat label="Coach" value={<span className="text-[26px] leading-8">{session.coach_name ?? "—"}</span>} />
-          </div>
+          <section aria-label="Attendance" className="plane rounded-card p-5 md:p-6">
+            <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+              <p className="flex items-baseline gap-3">
+                <span className="figure text-[64px] leading-[0.8] text-good">{session.checked_in_count ?? 0}</span>
+                <span className="text-[17px]"><span className="font-semibold">checked in</span><span className="block text-sm text-muted">of {session.booked_count} booked, {session.capacity} places</span></span>
+              </p>
+              <p className="text-[15px] sm:text-right">
+                <span className="font-semibold">{minutes > 0 ? `Starts in ${minutes >= 90 ? `${Math.round(minutes / 60)} hr` : `${minutes} min`}` : minutes > -90 ? "In progress" : "Finished"}</span>
+                <span className={`block text-sm ${waitlist.length ? "text-warn" : "text-muted"}`}>{waitlist.length ? `${waitlist.length} on the waitlist` : "No waitlist"}</span>
+              </p>
+            </div>
+            <SeatTicks booked={session.booked_count ?? 0} capacity={session.capacity ?? 0} checkedIn={session.checked_in_count ?? 0} className="mt-5 w-full [--tick-gap:5px] [--tick-height:26px] *:flex-1" />
+          </section>
 
           {toTell.length ? (
             <Card title={`Tell ${toTell.length} ${toTell.length === 1 ? "athlete" : "athletes"} this class is cancelled`} actions={emails.length ? <LinkButton small variant="primary" href={mailto}>Email all</LinkButton> : null}>
@@ -108,23 +100,23 @@ export default async function SessionPage({ params }: PageProps<"/admin/schedule
 
           <Card title="Roster" actions={roster.length > 1 ? <FindRow rows="tr[data-name]" label="Find athlete" /> : null}>
             {roster.length || lateCancels.length ? (
-              <Table head={["Athlete", "Membership", "Notes", <span key="s" className="block text-right">Status</span>]}>
+              <Table head={["Athlete", "Membership", "Notes", <span key="s" className="block text-right">Status</span>]} className="max-md:block max-md:[&_tbody]:block max-md:[&_thead]:hidden">
                 {roster.map((b) => (
-                  <tr key={b.id} data-testid="roster-row" data-name={b.profiles?.full_name || b.profiles?.email}>
+                  <tr key={b.id} className="max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:py-3 max-md:*:p-0" data-testid="roster-row" data-name={b.profiles?.full_name || b.profiles?.email}>
                     <Td>
                       <Link href={`/admin/members/${b.user_id}`} className="flex items-center gap-3 hover:opacity-80">
-                        <Avatar name={b.profiles?.full_name} size={30} />
+                        <span className="flex max-sm:hidden"><Avatar name={b.profiles?.full_name} size={30} /></span>
                         <span className="font-semibold">{b.profiles?.full_name || b.profiles?.email}</span>
                       </Link>
                     </Td>
-                    <Td className="text-muted">{membershipOf(b.user_id)}{b.credit_used ? <span className="ml-2 text-xs">class credit</span> : null}</Td>
-                    <Td>{!attended.has(b.user_id) && b.status !== "attended" ? <Badge tone="indigo">First class</Badge> : null}</Td>
-                    <Td>
-                      <span className="flex flex-wrap items-center justify-end gap-1.5">
+                    <Td className="text-muted max-md:col-start-1 max-md:text-[13px]">{membershipOf(b.user_id)}{b.credit_used ? <span className="ml-2 text-xs">class credit</span> : null}</Td>
+                    <Td className="max-md:col-start-1 max-md:mt-1">{!attended.has(b.user_id) && b.status !== "attended" ? <Badge tone="indigo">First class</Badge> : null}</Td>
+                    <Td className="max-md:col-start-2 max-md:row-span-3 max-md:row-start-1">
+                      <span className="flex flex-wrap items-center justify-end gap-1.5 max-md:w-[172px]">
                         {b.status === "attended" ? <Badge tone="good"><span className="sr-only">attended</span>Checked in</Badge> : null}
                         {b.status === "no_show" ? <Badge tone="bad">no show</Badge> : null}
                         {b.status === "booked" ? <span className="sr-only">booked</span> : null}
-                        {b.status !== "attended" ? <ActionButton action={setAttendance} fields={{ booking_id: b.id, session_id: id, status: "attended" }} variant="tinted">Check in</ActionButton> : null}
+                        {b.status !== "attended" ? <ActionButton action={setAttendance} fields={{ booking_id: b.id, session_id: id, status: "attended" }} variant="secondary">Check in</ActionButton> : null}
                         {b.status === "booked" ? <ActionButton action={setAttendance} fields={{ booking_id: b.id, session_id: id, status: "no_show" }} variant="ghost">No-show</ActionButton> : null}
                         {b.status !== "booked" ? <ActionButton action={setAttendance} fields={{ booking_id: b.id, session_id: id, status: "booked" }} variant="ghost">Undo</ActionButton> : null}
                         <ActionButton action={staffCancelBooking} fields={{ booking_id: b.id, session_id: id }} variant="ghost" confirm="Remove this athlete from the class? Any class credit is returned.">Remove</ActionButton>
@@ -133,10 +125,10 @@ export default async function SessionPage({ params }: PageProps<"/admin/schedule
                   </tr>
                 ))}
                 {lateCancels.map((b) => (
-                  <tr key={b.id} className="opacity-70" data-name={b.profiles?.full_name || b.profiles?.email}>
-                    <Td><span className="flex items-center gap-3"><Avatar name={b.profiles?.full_name} size={30} /><span className="font-semibold">{b.profiles?.full_name || b.profiles?.email}</span></span></Td>
-                    <Td className="text-muted">{membershipOf(b.user_id)}</Td>
-                    <Td />
+                  <tr key={b.id} className="opacity-70 max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:py-3 max-md:*:p-0" data-name={b.profiles?.full_name || b.profiles?.email}>
+                    <Td><span className="flex items-center gap-3"><span className="flex max-sm:hidden"><Avatar name={b.profiles?.full_name} size={30} /></span><span className="font-semibold">{b.profiles?.full_name || b.profiles?.email}</span></span></Td>
+                    <Td className="text-muted max-md:col-start-1 max-md:text-[13px]">{membershipOf(b.user_id)}</Td>
+                    <Td className="max-md:hidden" />
                     <Td className="text-right"><Badge tone="warn">Late cancel</Badge></Td>
                   </tr>
                 ))}
@@ -174,7 +166,7 @@ export default async function SessionPage({ params }: PageProps<"/admin/schedule
                     ))}
                   </Select>
                 </Field>
-                <SubmitButton variant="primary">Add to class</SubmitButton>
+                <SubmitButton variant="secondary">Add to class</SubmitButton>
               </ActionForm>
             </Card>
           </div>
@@ -202,6 +194,23 @@ export default async function SessionPage({ params }: PageProps<"/admin/schedule
             </Card>
           ) : null}
         </div>
+
+        <Card title={formatDate(day, { weekday: "short", month: "short", day: "numeric" })}>
+          <ul className="space-y-1">
+            {(siblings ?? []).map((s) => (
+              <li key={s.id}>
+                <Link href={`/admin/schedule/sessions/${s.id}`} className={`flex items-stretch gap-3 rounded-field px-3 py-2.5 ${s.id === id ? "bg-fill" : "hover:bg-fill-soft"}`}>
+                  <TrackBar color={s.track_color} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold leading-tight">{formatTime(s.starts_at!, gym.timezone).replace(/ [AP]M/, "")} · {s.title}</span>
+                    <span className="text-[13px] text-muted">{s.coach_name ?? "No coach"}</span>
+                  </span>
+                  <span className={`self-center text-[13px] font-semibold tabular-nums ${(s.booked_count ?? 0) >= (s.capacity ?? 0) ? "text-warn" : "text-muted"}`}>{s.booked_count}/{s.capacity}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
       </div>
     </>
   );

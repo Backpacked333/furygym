@@ -61,7 +61,7 @@ export function FeedbackForm({ logId, userId, canDraft }: { logId: string; userI
       <input type="hidden" name="log_id" value={logId} />
       <input type="hidden" name="user_id" value={userId} />
       {/* One line until it is needed, so a page of sessions stays short. */}
-      <div className="flex flex-wrap items-end gap-1 rounded-2xl bg-raised p-1.5 focus-within:shadow-[0_0_0_2px_var(--color-accent)]">
+      <div className="flex flex-wrap items-end gap-1 rounded-field bg-raised p-1.5 focus-within:shadow-[0_0_0_2px_var(--color-accent)]">
         <textarea
           ref={box}
           name="body"
@@ -81,7 +81,7 @@ export function FeedbackForm({ logId, userId, canDraft }: { logId: string; userI
           <SubmitButton small variant="secondary">Send</SubmitButton>
         </span>
       </div>
-      {error ? <p role="alert" className="mt-2 rounded-2xl bg-bad/15 px-3 py-2 text-xs text-bad">{error}</p> : null}
+      {error ? <p role="alert" className="mt-2 rounded-field bg-bad/15 px-3 py-2 text-xs text-bad">{error}</p> : null}
     </ActionForm>
   );
 }

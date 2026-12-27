@@ -309,7 +309,7 @@ private struct CommunityPostView: View {
                     .lineLimit(1...4)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 13)
-                    .background(FC.bg2, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .plane(16)
                 Button { Task { await send() } } label: {
                     Image(systemName: "arrow.up").font(.headline.weight(.bold)).foregroundStyle(.white)
                         .frame(width: 48, height: 48).background(FC.redFill.opacity(canSend ? 1 : 0.4), in: Circle())
@@ -410,7 +410,7 @@ struct CommunityPostCard<Comments: View, PostMenu: View>: View {
                 CommunityAvatar(name: post.name)
                 VStack(alignment: .leading, spacing: 3) {
                     CommunityByline(name: post.name, isStaff: post.isStaff, at: post.createdAt)
-                    Text(post.workoutTitle).font(.title3.bold())
+                    Text(post.workoutTitle).font(FC.display(24))
                 }
                 Spacer(minLength: 0)
                 menu
@@ -585,7 +585,7 @@ struct ShareWorkoutCard: View {
                         Button("Stop sharing") { Task { await stop() } }.buttonStyle(.fc(.gray, size: .medium, fullWidth: false)).disabled(busy)
                     } else if me.joined {
                         TextField("Say something about it (optional)", text: $caption, axis: .vertical)
-                            .lineLimit(1...4).padding(14).background(FC.bg3, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .lineLimit(1...4).padding(14).background(FC.bg3, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
                         if let summary = effort?.summary {
                             Toggle(isOn: $addsEffort) {
                                 VStack(alignment: .leading, spacing: 2) {

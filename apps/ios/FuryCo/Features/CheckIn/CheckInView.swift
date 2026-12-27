@@ -25,7 +25,7 @@ struct CheckInView: View {
                     VStack(spacing: 14) {
                         Group {
                             if checkedIn {
-                                Image(systemName: "checkmark").font(.system(size: 110, weight: .bold)).foregroundStyle(FC.green)
+                                Image(systemName: "checkmark").font(.system(size: 110, weight: .bold)).foregroundStyle(.black)
                                     .transition(reduceMotion ? .opacity : .scale(scale: 0.5).combined(with: .opacity))
                             } else if let secret, let userID = model.backend.currentUserID,
                                let image = Self.qrImage(CheckInCode.payload(userID: userID, code: Self.code(secret: secret, at: context.date))) {
@@ -37,10 +37,10 @@ struct CheckInView: View {
                             }
                         }
                         .frame(width: 276, height: 276)
-                        .background(.white, in: RoundedRectangle(cornerRadius: 36, style: .continuous))
+                        .background(checkedIn ? FC.green : .white, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
                         .accessibilityLabel(checkedIn ? "Checked in" : "Your check-in code")
 
-                        Text(model.profile?.fullName ?? "").font(.headline)
+                        Text(model.profile?.fullName ?? "").font(FC.display(30))
                         Text(checkedIn ? "You’re checked in. Have a good session." : "Hold to the front-desk scanner · new code in \(CheckInCode.secondsRemaining(at: context.date))s")
                             .font(.footnote).foregroundStyle(FC.label2).monospacedDigit()
                     }
@@ -64,14 +64,9 @@ struct CheckInView: View {
             HStack {
                 Label("\(milestone.target)-class milestone", systemImage: "medal.fill").font(.headline).foregroundStyle(.white)
                 Spacer()
-                Text("\(milestone.visits) / \(milestone.target)").font(.subheadline.weight(.semibold)).monospacedDigit()
+                Text("\(milestone.visits) / \(milestone.target)").font(FC.metric(20))
             }
-            GeometryReader { proxy in
-                Capsule().fill(FC.fill).overlay(alignment: .leading) {
-                    Capsule().fill(FC.yellow).frame(width: proxy.size.width * CGFloat(Double(milestone.visits) / Double(milestone.target)))
-                }
-            }
-            .frame(height: 6)
+            Ticks(filled: milestone.visits, total: milestone.target, color: FC.yellow, height: 20, wide: true)
             Text(model.gym?.milestoneReward.map { "\(milestone.remaining) more \(milestone.remaining == 1 ? "visit" : "visits") unlocks \($0)" }
                 ?? "\(milestone.remaining) more \(milestone.remaining == 1 ? "visit" : "visits") to go")
                 .font(.footnote).foregroundStyle(FC.label2)

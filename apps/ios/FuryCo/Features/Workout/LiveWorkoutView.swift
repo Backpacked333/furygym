@@ -255,12 +255,11 @@ private struct LiveBlockPage: View {
     private var title: some View {
         HStack(alignment: .top, spacing: 12) {
             Text(BlockLetter.at(index))
-                .font(.title2.weight(.heavy))
-                .foregroundStyle(FC.red)
-                .frame(width: 44, height: 44)
-                .background(FC.red.opacity(0.2), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .font(FC.display(44))
+                .foregroundStyle(FC.label3)
+                .frame(minWidth: 32, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
-                Text(item.title).font(.title2.bold())
+                Text(item.title).font(FC.display(30))
                 if let section = item.section, !section.isEmpty { Text(section).font(.subheadline).foregroundStyle(FC.label2) }
             }
             Spacer(minLength: 8)
@@ -352,7 +351,7 @@ private struct LiveSetRow: View {
                     .font(.system(size: 18, weight: .bold))
                     .foregroundStyle(done ? .black : .white)
                     .frame(width: 52, height: 48)
-                    .background(done ? FC.green : FC.bg4, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(done ? FC.green : FC.bg4, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
             }
             .buttonStyle(.plain)
             .disabled(!done && !ready)
@@ -366,14 +365,14 @@ private struct LiveSetRow: View {
             TextField("", text: text, prompt: Text(hint.isEmpty ? "—" : hint).foregroundStyle(.white.opacity(0.55)))
                 .keyboardType(keyboard)
                 .multilineTextAlignment(.center)
-                .font(.title3.weight(.bold).monospacedDigit())
+                .font(FC.metric(24))
                 .accessibilityLabel(label)
                 .accessibilityValue(text.wrappedValue.isEmpty ? (hint.isEmpty ? "Empty" : "Suggested \(hint)") : text.wrappedValue)
             Text(unit).font(.caption).foregroundStyle(FC.label2)
         }
         .padding(.horizontal, 10)
         .frame(maxWidth: .infinity, minHeight: 48)
-        .background(done ? FC.green.opacity(0.14) : FC.bg3, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(done ? FC.green.opacity(0.14) : FC.bg3, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
     }
 }
 
@@ -408,7 +407,7 @@ private struct ClockCard: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity)
-        .background(FC.bg2, in: RoundedRectangle(cornerRadius: FC.cardRadius, style: .continuous))
+        .plane()
     }
 }
 

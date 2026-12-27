@@ -96,12 +96,13 @@ struct ClassesView: View {
                     let active = date == day
                     Button { selectedDay = date } label: {
                         VStack(spacing: 4) {
-                            Text(DateText.weekdayInitial(date, in: model.timeZone)).font(.caption2.weight(.semibold)).foregroundStyle(active ? .white : FC.label2)
-                            Text("\(date.day)").font(.title3.weight(.semibold))
-                            Circle().fill(booked.contains(date) ? (active ? Color.white : FC.green) : .clear).frame(width: 4, height: 4)
+                            Text(DateText.weekdayInitial(date, in: model.timeZone)).font(.caption.weight(.semibold)).foregroundStyle(active ? .black.opacity(0.6) : FC.label2)
+                            Text("\(date.day)").font(FC.metric(24)).foregroundStyle(active ? .black : .white)
+                            Circle().fill(booked.contains(date) ? (active ? Color.black : FC.green) : .clear).frame(width: 5, height: 5)
                         }
-                        .frame(width: 46, height: 66)
-                        .background(active ? FC.redFill : FC.bg2, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .frame(width: 48, height: 72)
+                        .background(active ? Color.white : FC.bg2, in: RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: FC.fieldRadius, style: .continuous).strokeBorder(FC.separator, lineWidth: active ? 0 : 1))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(DateText.longDay(date, in: model.timeZone) + (booked.contains(date) ? ", booked" : ""))
@@ -141,7 +142,7 @@ private struct ClassRow: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(DateText.time(session.startsAt, in: model.timeZone))
-                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                    .font(FC.metric(19))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                 Text("\(session.durationMinutes) min").font(.footnote).foregroundStyle(FC.label2)
@@ -149,7 +150,7 @@ private struct ClassRow: View {
             .frame(width: 72, alignment: .leading)
             Capsule().fill(Color(hex: session.trackColor)).frame(width: 3, height: 44)
             VStack(alignment: .leading, spacing: 4) {
-                Text(session.title).font(.body.weight(.medium)).lineLimit(2)
+                Text(session.title).font(.headline).lineLimit(2)
                 if let coach = session.coachName { Text("Coach \(coach)").font(.footnote).foregroundStyle(FC.label2) }
                 CapacityBar(booked: session.bookedCount, capacity: session.capacity)
             }
@@ -170,8 +171,8 @@ private struct ClassRow: View {
         case (.booked, _): Chip(text: "Booked", color: FC.green, systemImage: "checkmark")
         case (.attended, _): Chip(text: "Attended", color: FC.green, systemImage: "checkmark")
         case (.waitlisted, _): Chip(text: session.myWaitlistPosition.map { "Waitlist #\($0)" } ?? "Waitlisted", color: FC.orange)
-        case (_, .book): Text("Reserve").font(.footnote.weight(.semibold)).foregroundStyle(FC.redHi).padding(.horizontal, 12).frame(height: 28).background(FC.red.opacity(0.16), in: Capsule())
-        case (_, .joinWaitlist): Text("Waitlist").font(.footnote.weight(.semibold)).padding(.horizontal, 12).frame(height: 28).background(FC.fill, in: Capsule())
+        case (_, .book): Text("Reserve").font(.footnote.weight(.semibold)).foregroundStyle(.black).padding(.horizontal, 12).frame(height: 30).background(.white, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        case (_, .joinWaitlist): Text("Waitlist").font(.footnote.weight(.semibold)).padding(.horizontal, 12).frame(height: 30).background(FC.fill, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         case (_, .unavailable(let reason)): Text(reason).font(.footnote).foregroundStyle(FC.label3)
         default: EmptyView()
         }
@@ -212,25 +213,30 @@ struct ClassDetailView: View {
                     HeroBackdrop(photo: .matching(live.title, live.trackName), tint: Color(hex: live.trackColor)).frame(height: 360)
                     VStack(alignment: .leading, spacing: 8) {
                         TrackChip(name: live.trackName, hex: live.trackColor)
-                        Text("\(live.title) · \(DateText.time(live.startsAt, in: model.timeZone))").font(.title.bold())
-                        Text("\(DateText.day(DayDate(live.startsAt, in: model.timeZone), in: model.timeZone)) · \(live.durationMinutes) min")
-                            .font(.subheadline).foregroundStyle(FC.label2)
+                        Text(live.title.uppercased()).font(FC.display(48)).lineLimit(2).minimumScaleFactor(0.7).accessibilityLabel(live.title)
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Text(DateText.time(live.startsAt, in: model.timeZone)).font(FC.metric(24))
+                            Text("\(DateText.day(DayDate(live.startsAt, in: model.timeZone), in: model.timeZone)) · \(live.durationMinutes) min")
+                                .font(.subheadline).foregroundStyle(FC.label2)
+                        }
                     }
                     .padding(.horizontal, 20)
                     .padding(.bottom, 8)
                 }
                 .padding(.horizontal, -16)
 
-                FCard {
+                FCard(spacing: 16) {
                     HStack(spacing: 12) {
-                        Text(initials(live.coachName)).font(.subheadline.weight(.bold)).frame(width: 44, height: 44).background(FC.redFill.opacity(0.45), in: Circle())
+                        Text(initials(live.coachName)).font(.subheadline.weight(.bold)).frame(width: 44, height: 44).background(FC.bg4, in: Circle())
                         VStack(alignment: .leading, spacing: 2) {
                             Text(live.coachName.map { "Coach \($0)" } ?? "Coach to be confirmed").font(.headline)
                             Text(ClassBooking.spotsLabel(for: live)).font(.footnote).foregroundStyle(FC.label2)
                         }
                         Spacer()
-                        Text("\(live.bookedCount)/\(live.capacity)").font(.subheadline.monospacedDigit()).foregroundStyle(live.isFull ? FC.orange : FC.label2)
+                        Text("\(live.bookedCount)/\(live.capacity)").font(FC.metric(24)).foregroundStyle(live.isFull ? FC.orange : .white)
+                            .accessibilityLabel("\(live.bookedCount) of \(live.capacity) places taken")
                     }
+                    Ticks(filled: live.bookedCount, total: live.capacity, color: live.isFull ? FC.orange : .white.opacity(0.82), height: 20, wide: true)
                 }
 
                 if let preview {
@@ -242,9 +248,9 @@ struct ClassDetailView: View {
                                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(FC.label3)
                             }
                             Text(preview.title).font(.subheadline.weight(.semibold))
-                            ForEach(preview.items.prefix(4)) { item in
+                            ForEach(Array(preview.items.prefix(4).enumerated()), id: \.element.id) { index, item in
                                 HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                    Circle().fill(Color(hex: live.trackColor)).frame(width: 5, height: 5)
+                                    Text(BlockLetter.at(index)).font(FC.display(18)).foregroundStyle(FC.label3).frame(width: 16, alignment: .leading)
                                     Text([item.title, item.prescription].compactMap { $0 }.joined(separator: " · ")).font(.subheadline).lineLimit(2)
                                 }
                             }
@@ -444,7 +450,7 @@ private struct ReserveSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Reserve your spot").font(.title2.bold()).padding(.top, 8)
+            Text("Reserve your spot").font(FC.display(28)).padding(.top, 8)
             HStack(spacing: 12) {
                 Capsule().fill(Color(hex: session.trackColor)).frame(width: 4, height: 40)
                 VStack(alignment: .leading, spacing: 2) {
@@ -494,7 +500,7 @@ private struct WaitlistSheet: View {
     var body: some View {
         let position = session.waitlistCount + 1
         VStack(alignment: .leading, spacing: 16) {
-            Text("\(session.title) is full").font(.title2.bold()).padding(.top, 8)
+            Text("\(session.title) is full").font(FC.display(28)).padding(.top, 8)
             HStack(spacing: 14) {
                 Text("#\(position)").font(FC.metric(28)).foregroundStyle(FC.orange)
                     .frame(width: 72, height: 72)
